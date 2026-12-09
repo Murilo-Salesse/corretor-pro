@@ -3,7 +3,7 @@ spring:
     name: backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/corretorpro}
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/corretorpro}
     username: ${DB_USERNAME:corretorpro}
     password: ${DB_PASSWORD:corretorpro}
 
