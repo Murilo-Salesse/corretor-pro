@@ -27,5 +27,7 @@ Health check: http://localhost:8080/actuator/health
 ## Conventions
 
 - Code (classes, variables, tables, columns) in **English**.
+- Backend organized **by layer** under `br.com.corretorpro`:
+  `config`, `controller`, `dto`, `entity` (+ `entity/enums`), `exception`, `repository`, `security`, `service`.
 - Database schema versioned **only** via Flyway (`backend/src/main/resources/db/migration`),
   naming: `V{n}__description.sql`. Hibernate runs with `ddl-auto: validate`.
