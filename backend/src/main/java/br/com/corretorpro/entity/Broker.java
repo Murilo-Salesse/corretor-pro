@@ -67,4 +67,13 @@ public class Broker extends BaseEntity {
 
     @Column(length = 100)
     private String instagram;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(length = 2)
+    private String state;
+
+    @Column(name = "business_hours", length = 200)
+    private String businessHours;
 }

@@ -21,7 +21,10 @@ public record PublicPortalResponse(
             String bannerUrl,
             String primaryColor,
             String bio,
-            String instagram
+            String instagram,
+            String city,
+            String state,
+            String businessHours
     ) {
         public static PublicBrokerProfile from(Broker broker) {
             return new PublicBrokerProfile(
@@ -34,7 +37,10 @@ public record PublicPortalResponse(
                     broker.getBannerUrl(),
                     broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041",
                     broker.getBio(),
-                    broker.getInstagram()
+                    broker.getInstagram(),
+                    broker.getCity(),
+                    broker.getState(),
+                    broker.getBusinessHours()
             );
         }
     }

@@ -6,6 +6,7 @@ import { Broker, BrokerPlan, BrokerRole, ProblemDetail } from '../../../core/mod
 import { AdminBrokerService } from '../../../core/services/admin-broker.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
 
 @Component({
   selector: 'app-admin-brokers',
@@ -49,7 +50,7 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">WhatsApp</label>
-              <input formControlName="phone" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+              <input formControlName="phone" (input)="onPhoneInput($event)" maxlength="15" placeholder="(18) 99999-9999" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">CRECI</label>
@@ -204,6 +205,13 @@ export class AdminBrokersComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadBrokers();
+  }
+
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatPhoneBR(input.value);
+    input.value = formatted;
+    this.form.controls.phone.setValue(formatted, { emitEvent: false });
   }
 
   loadBrokers(): void {

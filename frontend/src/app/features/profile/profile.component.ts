@@ -6,6 +6,7 @@ import { ProblemDetail } from '../../core/models/auth.models';
 import { AuthService } from '../../core/services/auth.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 import { UploadService } from '../../core/services/upload.service';
+import { formatPhoneBR } from '../../core/utils/phone-mask.util';
 
 @Component({
   selector: 'app-profile',
@@ -50,11 +51,23 @@ import { UploadService } from '../../core/services/upload.service';
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">WhatsApp / Telefone</label>
-              <input formControlName="phone" placeholder="(18) 99999-9999" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+              <input formControlName="phone" (input)="onPhoneInput($event)" maxlength="15" placeholder="(18) 99999-9999" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Instagram</label>
               <input formControlName="instagram" placeholder="@seuinstagram" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Cidade de Atuação</label>
+              <input formControlName="city" placeholder="Ex: Birigui" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Estado (UF)</label>
+              <input formControlName="state" (input)="onUfInput($event)" maxlength="2" placeholder="SP" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm uppercase focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="md:col-span-2 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Horário de Funcionamento</label>
+              <input formControlName="businessHours" placeholder="Ex: Seg. a Sex.: 08:30 às 17:30 • Sáb.: 09:00 às 11:00" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
             </div>
             <div class="md:col-span-2 space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Bio / Apresentação no Portal</label>
@@ -181,13 +194,16 @@ export class ProfileComponent implements OnInit {
     primaryColor: ['#CFA041'],
     bio: [''],
     instagram: [''],
+    city: [''],
+    state: [''],
+    businessHours: [''],
   });
 
   ngOnInit(): void {
     this.auth.refreshMe().subscribe((b) => {
       this.form.patchValue({
         name: b.name,
-        phone: b.phone ?? '',
+        phone: b.phone ? formatPhoneBR(b.phone) : '',
         creci: b.creci ?? '',
         slug: b.slug ?? '',
         logoUrl: b.logoUrl ?? '',
@@ -195,8 +211,25 @@ export class ProfileComponent implements OnInit {
         primaryColor: b.primaryColor || '#CFA041',
         bio: b.bio ?? '',
         instagram: b.instagram ?? '',
+        city: b.city ?? '',
+        state: b.state ?? '',
+        businessHours: b.businessHours ?? '',
       });
     });
+  }
+
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatPhoneBR(input.value);
+    input.value = formatted;
+    this.form.controls.phone.setValue(formatted, { emitEvent: false });
+  }
+
+  onUfInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 2);
+    input.value = cleaned;
+    this.form.controls.state.setValue(cleaned, { emitEvent: false });
   }
 
   onUploadFile(event: Event, target: 'logoUrl' | 'bannerUrl'): void {
@@ -234,6 +267,9 @@ export class ProfileComponent implements OnInit {
         primaryColor: raw.primaryColor || '#CFA041',
         bio: raw.bio || null,
         instagram: raw.instagram || null,
+        city: raw.city || null,
+        state: raw.state ? raw.state.toUpperCase() : null,
+        businessHours: raw.businessHours || null,
       })
       .subscribe({
         next: () => {

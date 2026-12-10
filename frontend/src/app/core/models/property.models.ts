@@ -26,6 +26,8 @@ export interface PropertySummary {
   neighborhood: string | null;
   city: string;
   state: string;
+  latitude: number | null;
+  longitude: number | null;
   coverPhotoUrl: string | null;
   createdAt: string;
 }
@@ -145,6 +147,9 @@ export interface PublicPortal {
     primaryColor: string;
     bio: string | null;
     instagram: string | null;
+    city: string | null;
+    state: string | null;
+    businessHours: string | null;
   };
   properties: PageResponse<PropertySummary>;
 }

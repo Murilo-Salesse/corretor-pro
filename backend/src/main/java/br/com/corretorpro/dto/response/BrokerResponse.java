@@ -23,6 +23,9 @@ public record BrokerResponse(
         String primaryColor,
         String bio,
         String instagram,
+        String city,
+        String state,
+        String businessHours,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -42,6 +45,9 @@ public record BrokerResponse(
                 broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041",
                 broker.getBio(),
                 broker.getInstagram(),
+                broker.getCity(),
+                broker.getState(),
+                broker.getBusinessHours(),
                 broker.getCreatedAt()
         );
     }

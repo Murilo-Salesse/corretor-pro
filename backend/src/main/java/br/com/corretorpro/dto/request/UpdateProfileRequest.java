@@ -15,6 +15,9 @@ public record UpdateProfileRequest(
         @Pattern(regexp = "^$|^#[0-9A-Fa-f]{6}$", message = "Cor inválida (use formato #RRGGBB)")
         String primaryColor,
         @Size(max = 1000) String bio,
-        @Size(max = 100) String instagram
+        @Size(max = 100) String instagram,
+        @Size(max = 100) String city,
+        @Pattern(regexp = "^$|^[A-Za-z]{2}$", message = "UF deve conter 2 letras") String state,
+        @Size(max = 200) String businessHours
 ) {
 }

@@ -50,10 +50,17 @@ public class DevDataSeeder implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         // 1. Admin
         brokerRepository.findByEmail("admin@corretorpro.local").ifPresent(admin -> {
+            if (admin.getCity() == null) {
+                admin.setCity("Birigui");
+                admin.setState("SP");
+                admin.setBusinessHours("Seg. a Sex.: 08:30 às 17:30 • Sáb.: 09:00 às 11:00");
+                brokerRepository.save(admin);
+            }
             if (propertyRepository.countByBrokerId(admin.getId()) < 3) {
                 seedPropertiesForAdmin(admin);
                 log.info("Seeded sample properties for ADMIN");
             }
+            backfillCoordinates(admin.getId());
         });
 
         // 2. Corretor Essencial
@@ -107,6 +114,40 @@ public class DevDataSeeder implements ApplicationRunner {
                     LeadStage.PROPOSAL, PropertyPurpose.SALE, PropertyType.APARTMENT, new BigDecimal("720000"),
                     "Interessada em cobertura ou apartamento amplo.");
             log.info("Seeded sample properties for PRO broker");
+        }
+        if (pro.getCity() == null) {
+            pro.setCity("Araçatuba");
+            pro.setState("SP");
+            pro.setBusinessHours("Seg. a Sex.: 08:00 às 18:00 • Sáb.: 09:00 às 12:00");
+            brokerRepository.save(pro);
+        }
+        if (essential.getCity() == null) {
+            essential.setCity("Araçatuba");
+            essential.setState("SP");
+            essential.setBusinessHours("Seg. a Sex.: 09:00 às 18:00");
+            brokerRepository.save(essential);
+        }
+        backfillCoordinates(essential.getId());
+        backfillCoordinates(pro.getId());
+    }
+
+    private void backfillCoordinates(java.util.UUID brokerId) {
+        double[][] coords = {
+                {-21.2089, -50.4328}, // Araçatuba Centro
+                {-21.2195, -50.4480}, // Jd Nova Yorque
+                {-21.2886, -50.3400}, // Birigui Centro
+                {-21.2010, -50.4215}, // Jd América
+                {-21.2310, -50.4190}, // Habiana
+        };
+        List<Property> list = propertyRepository.findAllByBrokerId(brokerId, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        for (int i = 0; i < list.size(); i++) {
+            Property p = list.get(i);
+            if (p.getLatitude() == null || p.getLongitude() == null) {
+                double[] pt = coords[i % coords.length];
+                p.setLatitude(BigDecimal.valueOf(pt[0]));
+                p.setLongitude(BigDecimal.valueOf(pt[1]));
+                propertyRepository.save(p);
+            }
         }
     }
 

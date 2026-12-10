@@ -25,6 +25,8 @@ public record PropertySummaryResponse(
         String neighborhood,
         String city,
         String state,
+        BigDecimal latitude,
+        BigDecimal longitude,
         String coverPhotoUrl,
         OffsetDateTime createdAt
 ) {
@@ -45,6 +47,8 @@ public record PropertySummaryResponse(
                 property.getNeighborhood(),
                 property.getCity(),
                 property.getState(),
+                property.getLatitude(),
+                property.getLongitude(),
                 coverPhotoUrl,
                 property.getCreatedAt()
         );

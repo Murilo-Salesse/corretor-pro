@@ -14,6 +14,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { LeadService } from '../../../core/services/lead.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
 
 @Component({
   selector: 'app-leads-kanban',
@@ -112,7 +113,7 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">WhatsApp / Telefone</label>
-              <input formControlName="phone" placeholder="(18) 99999-9999" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+              <input formControlName="phone" (input)="onPhoneInput($event)" maxlength="15" placeholder="(18) 99999-9999" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">E-mail</label>
@@ -494,6 +495,13 @@ export class LeadsKanbanComponent implements OnInit {
 
   loadLeads(): void {
     this.leadService.list().subscribe((list) => this.leads.set(list));
+  }
+
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatPhoneBR(input.value);
+    input.value = formatted;
+    this.form.controls.phone.setValue(formatted, { emitEvent: false });
   }
 
   openCreateForm(): void {

@@ -17,6 +17,9 @@ export interface Broker {
   primaryColor: string;
   bio: string | null;
   instagram: string | null;
+  city: string | null;
+  state: string | null;
+  businessHours: string | null;
   createdAt: string;
 }
 
@@ -30,6 +33,9 @@ export interface UpdateProfileRequest {
   primaryColor?: string | null;
   bio?: string | null;
   instagram?: string | null;
+  city?: string | null;
+  state?: string | null;
+  businessHours?: string | null;
 }
 
 export interface CreateBrokerRequest {

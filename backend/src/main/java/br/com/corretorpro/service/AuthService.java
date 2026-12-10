@@ -83,6 +83,9 @@ public class AuthService {
         broker.setCreci(StringUtils.hasText(request.creci()) ? request.creci().trim() : null);
         broker.setBio(StringUtils.hasText(request.bio()) ? request.bio().trim() : null);
         broker.setInstagram(StringUtils.hasText(request.instagram()) ? request.instagram().trim() : null);
+        broker.setCity(StringUtils.hasText(request.city()) ? request.city().trim() : null);
+        broker.setState(StringUtils.hasText(request.state()) ? request.state().trim().toUpperCase(Locale.ROOT) : null);
+        broker.setBusinessHours(StringUtils.hasText(request.businessHours()) ? request.businessHours().trim() : null);
 
         // White-label branding only for PRO / ENTERPRISE
         if (broker.getPlan() != null && broker.getPlan().supportsWhiteLabel()) {
