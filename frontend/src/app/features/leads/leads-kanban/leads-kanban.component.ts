@@ -1,0 +1,667 @@
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { LEAD_STAGES, Lead, LeadStage } from '../../../core/models/lead.models';
+import {
+  PROPERTY_PURPOSE_LABELS,
+  PROPERTY_TYPE_LABELS,
+  PropertyPurpose,
+  PropertySummary,
+  PropertyType,
+} from '../../../core/models/property.models';
+import { LeadService } from '../../../core/services/lead.service';
+import { PropertyService } from '../../../core/services/property.service';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+
+@Component({
+  selector: 'app-leads-kanban',
+  standalone: true,
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, RouterLink],
+  template: `
+    <div class="space-y-6 animate-fade-up">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-light text-[#1B2430]">Clientes &amp; Funil</h1>
+          <div class="flex items-center gap-2 mt-1.5">
+            <span class="w-12 h-[2px] bg-[#CFA041]"></span>
+            <span class="text-xs text-slate-500">Arraste os cards entre as etapas ou encontre imóveis compatíveis</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="openCreateForm()"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+        >
+          {{ showForm() && !editingLeadId() ? 'Fechar formulário' : '+ Novo Cliente' }}
+        </button>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-sm p-4 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Leads Ativos</div>
+          <div class="text-2xl font-bold text-[#1B2430] mt-1">{{ activeLeadsCount() }}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-sm p-4 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Visita / Proposta</div>
+          <div class="text-2xl font-bold text-[#CFA041] mt-1">{{ hotLeadsCount() }}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-sm p-4 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Fechados</div>
+          <div class="text-2xl font-bold text-emerald-700 mt-1">{{ closedWonCount() }}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-sm p-4 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Potencial em Carteira</div>
+          <div class="text-2xl font-bold text-[#1B2430] mt-1">
+            {{ pipelineBudget() | currency:'BRL':'symbol':'1.0-0' }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Search (full width up to filters) & Source Filter -->
+      <div class="bg-white border border-slate-200 rounded-sm p-3.5 shadow-xs flex flex-col sm:flex-row gap-3 items-center">
+        <input
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          placeholder="Buscar cliente por nome, telefone, e-mail ou imóvel..."
+          class="w-full sm:flex-1 h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+        />
+        <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+          <button
+            type="button"
+            (click)="sourceFilter.set('ALL')"
+            class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
+            [class]="sourceFilter() === 'ALL' ? 'bg-[#1B2430] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            (click)="sourceFilter.set('PUBLIC_PORTAL')"
+            class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
+            [class]="sourceFilter() === 'PUBLIC_PORTAL' ? 'bg-[#CFA041] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+          >
+            Portal
+          </button>
+          <button
+            type="button"
+            (click)="sourceFilter.set('MANUAL')"
+            class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
+            [class]="sourceFilter() === 'MANUAL' ? 'bg-[#1B2430] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+          >
+            Manual
+          </button>
+        </div>
+      </div>
+
+      <!-- Create / Edit Lead Form -->
+      @if (showForm()) {
+        <form [formGroup]="form" (ngSubmit)="saveLead()" class="bg-white border border-slate-200 border-t-4 border-t-[#CFA041] rounded-sm p-6 shadow-xs space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">
+            {{ editingLeadId() ? 'Editar Cliente / Lead' : 'Cadastrar Novo Cliente / Lead' }}
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Nome *</label>
+              <input formControlName="name" placeholder="Nome do cliente" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">WhatsApp / Telefone</label>
+              <input formControlName="phone" placeholder="(18) 99999-9999" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">E-mail</label>
+              <input type="email" formControlName="email" placeholder="cliente@email.com" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Interesse</label>
+              <select formControlName="desiredPurpose" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
+                <option value="">Qualquer</option>
+                <option value="SALE">Comprar</option>
+                <option value="RENT">Alugar</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Tipo de Imóvel</label>
+              <select formControlName="desiredType" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
+                <option value="">Qualquer</option>
+                @for (entry of typeEntries; track entry[0]) {
+                  <option [value]="entry[0]">{{ entry[1] }}</option>
+                }
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Orçamento Máx. (R$)</label>
+              <input type="number" formControlName="maxBudget" placeholder="500000" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="md:col-span-3 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Observações</label>
+              <textarea formControlName="notes" rows="2" placeholder="O que o cliente procura..." class="w-full p-2.5 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"></textarea>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2">
+            <button type="button" (click)="closeForm()" class="px-4 py-2 rounded-sm border border-slate-300 text-xs font-semibold uppercase text-slate-600 cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="saving() || form.invalid" class="px-5 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer">
+              {{ saving() ? 'Salvando...' : (editingLeadId() ? 'Salvar Alterações' : 'Salvar Lead') }}
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- Kanban Board (3 columns x 2 rows with Drag & Drop) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+        @for (col of stages; track col.key) {
+          <div
+            class="bg-white border rounded-sm shadow-xs transition-all duration-200 border-t-4"
+            [class]="col.accent + (dragOverStage() === col.key ? ' border-[#CFA041] ring-2 ring-[#CFA041]/30 bg-amber-50/20' : ' border-slate-200')"
+            (dragover)="onDragOver($event, col.key)"
+            (dragleave)="onDragLeave(col.key)"
+            (drop)="onDrop($event, col.key)"
+          >
+            <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-[#1B2430]">{{ col.label }}</h2>
+              <span class="px-2.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 text-xs font-semibold">
+                {{ leadsByStage()[col.key].length }}
+              </span>
+            </div>
+
+            <div class="p-3.5 space-y-3 min-h-[240px]">
+              @for (lead of leadsByStage()[col.key]; track lead.id) {
+                <div
+                  draggable="true"
+                  (dragstart)="onDragStart(lead)"
+                  (dragend)="onDragEnd()"
+                  class="bg-[#F6F7F9] border border-slate-200/90 rounded-sm p-4 space-y-3 hover:border-[#CFA041] hover:shadow-sm transition-all cursor-grab active:cursor-grabbing"
+                >
+                  <!-- Top row: Avatar + Name + Edit/Delete -->
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="h-9 w-9 shrink-0 rounded-full bg-[#1B2430] text-[#CFA041] flex items-center justify-center text-xs font-bold">
+                        {{ initials(lead.name) }}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="font-semibold text-sm text-[#1B2430] truncate">{{ lead.name }}</div>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                          <span
+                            class="px-1.5 py-0.5 rounded-sm text-[10px] font-semibold uppercase"
+                            [class]="lead.source === 'PUBLIC_PORTAL' ? 'bg-[#CFA041]/15 text-[#9c7422]' : 'bg-slate-200/80 text-slate-600'"
+                          >
+                            {{ lead.source === 'PUBLIC_PORTAL' ? 'Portal' : 'Manual' }}
+                          </span>
+                          @if (lead.phone) {
+                            <span class="text-xs text-slate-500 truncate">{{ lead.phone }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        (click)="openEditForm(lead)"
+                        title="Editar cliente"
+                        class="p-1 text-slate-400 hover:text-[#1B2430] transition-colors cursor-pointer"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="deleteLead(lead)"
+                        title="Excluir"
+                        class="p-1 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Linked property -->
+                  @if (lead.propertyTitle) {
+                    <div class="text-xs bg-white border border-slate-200 rounded-sm px-2.5 py-1.5 text-slate-700">
+                      <span class="font-bold text-[#CFA041]">{{ lead.propertyCode }}</span> • {{ lead.propertyTitle }}
+                    </div>
+                  }
+
+                  <!-- Criteria tags -->
+                  @if (lead.maxBudget || lead.desiredPurpose || lead.desiredType) {
+                    <div class="flex flex-wrap gap-1.5 text-[11px]">
+                      @if (lead.desiredPurpose) {
+                        <span class="px-2 py-0.5 rounded-sm bg-white border border-slate-200 text-slate-700">
+                          {{ purposeLabels[lead.desiredPurpose] }}
+                        </span>
+                      }
+                      @if (lead.desiredType) {
+                        <span class="px-2 py-0.5 rounded-sm bg-white border border-slate-200 text-slate-700">
+                          {{ typeLabels[lead.desiredType] }}
+                        </span>
+                      }
+                      @if (lead.maxBudget) {
+                        <span class="px-2 py-0.5 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold">
+                          Até {{ lead.maxBudget | currency:'BRL':'symbol':'1.0-0' }}
+                        </span>
+                      }
+                    </div>
+                  }
+
+                  @if (lead.notes) {
+                    <p class="text-xs text-slate-600 line-clamp-2">{{ lead.notes }}</p>
+                  }
+
+                  <!-- Actions Row: WhatsApp icon + Email icon + Match button -->
+                  <div class="flex items-center gap-2 pt-1">
+                    @if (whatsappUrl(lead); as wa) {
+                      <a
+                        [href]="wa"
+                        target="_blank"
+                        rel="noopener"
+                        title="Abrir WhatsApp"
+                        class="h-8 w-9 shrink-0 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white flex items-center justify-center transition-colors"
+                      >
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.11.55 4.17 1.6 5.99L0 24l6.22-1.63a11.9 11.9 0 0 0 5.84 1.49h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.5-8.43zM12.07 21.84h-.01a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.69.97.99-3.6-.24-.37a9.86 9.86 0 0 1-1.52-5.3c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7.01c0 5.46-4.44 9.88-9.93 9.88z"/>
+                        </svg>
+                      </a>
+                    } @else {
+                      <span
+                        title="Sem telefone cadastrado"
+                        class="h-8 w-9 shrink-0 rounded-sm bg-slate-200 text-slate-400 flex items-center justify-center cursor-not-allowed"
+                      >
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.11.55 4.17 1.6 5.99L0 24l6.22-1.63a11.9 11.9 0 0 0 5.84 1.49h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.5-8.43z"/>
+                        </svg>
+                      </span>
+                    }
+
+                    @if (lead.email) {
+                      <a
+                        [href]="'mailto:' + lead.email"
+                        title="Enviar e-mail"
+                        class="h-8 w-9 shrink-0 rounded-sm bg-white border border-slate-300 hover:border-[#CFA041] text-[#1B2430] flex items-center justify-center transition-colors"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                      </a>
+                    } @else {
+                      <span
+                        title="Sem e-mail cadastrado"
+                        class="h-8 w-9 shrink-0 rounded-sm bg-slate-200 text-slate-400 flex items-center justify-center cursor-not-allowed"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                      </span>
+                    }
+
+                    <button
+                      type="button"
+                      (click)="openMatches(lead)"
+                      class="flex-1 h-8 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Match ({{ countMatches(lead) }})
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <div class="text-center text-xs text-slate-400 py-10 border border-dashed border-slate-200 rounded-sm">
+                  Arraste um lead para cá
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Match Drawer (light, clean backdrop) -->
+      @if (selectedLeadForMatch(); as lead) {
+        <div class="fixed inset-0 z-50 bg-slate-900/20 backdrop-blur-[1px] flex justify-end" (click)="selectedLeadForMatch.set(null)">
+          <div
+            class="w-full max-w-xl bg-white h-full shadow-2xl border-l border-slate-200 p-6 overflow-y-auto space-y-5"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="flex items-start justify-between border-b border-slate-200 pb-4">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#CFA041]">Match Automático</span>
+                <h2 class="text-xl font-semibold text-[#1B2430]">Imóveis para {{ lead.name }}</h2>
+              </div>
+              <button type="button" (click)="selectedLeadForMatch.set(null)" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">
+                ✕
+              </button>
+            </div>
+
+            @if (matchedProperties(lead).length === 0) {
+              <div class="text-center py-12 text-sm text-slate-500">
+                Nenhum imóvel disponível combina com os critérios deste cliente no momento.
+              </div>
+            } @else {
+              <div class="space-y-3">
+                @for (prop of matchedProperties(lead); track prop.id) {
+                  <div class="border border-slate-200 rounded-sm p-3.5 flex gap-3.5 items-center hover:border-[#CFA041] transition-colors">
+                    <div class="w-20 h-20 shrink-0 rounded-sm bg-slate-100 overflow-hidden">
+                      @if (prop.coverPhotoUrl) {
+                        <img [src]="prop.coverPhotoUrl" [alt]="prop.title" class="w-full h-full object-cover" />
+                      }
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="text-xs font-semibold text-[#CFA041]">{{ prop.code }} • {{ purposeLabels[prop.purpose] }}</div>
+                      <div class="font-semibold text-sm text-[#1B2430] truncate">{{ prop.title }}</div>
+                      <div class="text-xs text-slate-500 truncate">{{ prop.neighborhood ? prop.neighborhood + ', ' : '' }}{{ prop.city }}</div>
+                      <div class="text-sm font-bold text-[#1B2430] mt-1">
+                        @if (prop.salePrice) { {{ prop.salePrice | currency:'BRL':'symbol':'1.0-0' }} }
+                        @if (prop.rentPrice) { {{ prop.rentPrice | currency:'BRL':'symbol':'1.0-0' }}/mês }
+                      </div>
+                    </div>
+                    <div class="flex flex-col gap-1.5 shrink-0">
+                      <a
+                        [routerLink]="['/p', prop.id]"
+                        target="_blank"
+                        class="px-3 py-1.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-[11px] font-semibold uppercase text-center transition-colors"
+                      >
+                        Abrir
+                      </a>
+                      <button
+                        type="button"
+                        (click)="notifyClient(lead, prop)"
+                        class="px-3 py-1.5 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white text-[11px] font-semibold uppercase text-center transition-colors cursor-pointer"
+                      >
+                        {{ notifiedPropId() === prop.id ? '✓ Copiado!' : 'Avisar cliente' }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  `,
+})
+export class LeadsKanbanComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly leadService = inject(LeadService);
+  private readonly propertyService = inject(PropertyService);
+  private readonly ui = inject(UiFeedbackService);
+
+  readonly stages = LEAD_STAGES;
+  readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
+  readonly typeLabels = PROPERTY_TYPE_LABELS;
+  readonly purposeLabels = PROPERTY_PURPOSE_LABELS;
+
+  readonly leads = signal<Lead[]>([]);
+  readonly availableProperties = signal<PropertySummary[]>([]);
+  readonly showForm = signal(false);
+  readonly editingLeadId = signal<string | null>(null);
+  readonly saving = signal(false);
+  readonly searchTerm = signal('');
+  readonly sourceFilter = signal<'ALL' | 'PUBLIC_PORTAL' | 'MANUAL'>('ALL');
+
+  readonly draggedLead = signal<Lead | null>(null);
+  readonly dragOverStage = signal<LeadStage | null>(null);
+  readonly selectedLeadForMatch = signal<Lead | null>(null);
+  readonly notifiedPropId = signal<string | null>(null);
+
+  readonly filteredLeads = computed(() => {
+    const q = this.searchTerm().trim().toLowerCase();
+    const src = this.sourceFilter();
+    return this.leads().filter((l) => {
+      if (src !== 'ALL' && l.source !== src) return false;
+      if (!q) return true;
+      return (
+        l.name.toLowerCase().includes(q) ||
+        (l.phone?.toLowerCase().includes(q) ?? false) ||
+        (l.email?.toLowerCase().includes(q) ?? false) ||
+        (l.propertyTitle?.toLowerCase().includes(q) ?? false) ||
+        (l.propertyCode?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  });
+
+  readonly leadsByStage = computed(() => {
+    const grouped: Record<LeadStage, Lead[]> = {
+      NEW: [],
+      CONTACTED: [],
+      VISIT: [],
+      PROPOSAL: [],
+      CLOSED_WON: [],
+      CLOSED_LOST: [],
+    };
+    for (const lead of this.filteredLeads()) {
+      grouped[lead.stage].push(lead);
+    }
+    return grouped;
+  });
+
+  readonly activeLeadsCount = computed(
+    () => this.leads().filter((l) => l.stage !== 'CLOSED_WON' && l.stage !== 'CLOSED_LOST').length,
+  );
+  readonly hotLeadsCount = computed(
+    () => this.leads().filter((l) => l.stage === 'VISIT' || l.stage === 'PROPOSAL').length,
+  );
+  readonly closedWonCount = computed(() => this.leads().filter((l) => l.stage === 'CLOSED_WON').length);
+  readonly pipelineBudget = computed(() =>
+    this.leads()
+      .filter((l) => l.stage !== 'CLOSED_LOST' && l.maxBudget)
+      .reduce((acc, l) => acc + (l.maxBudget ?? 0), 0),
+  );
+
+  readonly form = this.fb.group({
+    name: ['', Validators.required],
+    phone: [''],
+    email: ['', Validators.email],
+    desiredPurpose: ['' as PropertyPurpose | ''],
+    desiredType: ['' as PropertyType | ''],
+    maxBudget: [null as number | null],
+    notes: [''],
+  });
+
+  ngOnInit(): void {
+    this.loadLeads();
+    this.propertyService.list({ status: 'AVAILABLE', size: 100 }).subscribe((res) => {
+      this.availableProperties.set(res.content);
+    });
+  }
+
+  loadLeads(): void {
+    this.leadService.list().subscribe((list) => this.leads.set(list));
+  }
+
+  openCreateForm(): void {
+    if (this.showForm() && !this.editingLeadId()) {
+      this.closeForm();
+      return;
+    }
+    this.editingLeadId.set(null);
+    this.form.reset({
+      name: '',
+      phone: '',
+      email: '',
+      desiredPurpose: '',
+      desiredType: '',
+      maxBudget: null,
+      notes: '',
+    });
+    this.showForm.set(true);
+  }
+
+  openEditForm(lead: Lead): void {
+    this.editingLeadId.set(lead.id);
+    this.form.patchValue({
+      name: lead.name,
+      phone: lead.phone ?? '',
+      email: lead.email ?? '',
+      desiredPurpose: lead.desiredPurpose ?? '',
+      desiredType: lead.desiredType ?? '',
+      maxBudget: lead.maxBudget,
+      notes: lead.notes ?? '',
+    });
+    this.showForm.set(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  closeForm(): void {
+    this.showForm.set(false);
+    this.editingLeadId.set(null);
+    this.form.reset();
+  }
+
+  saveLead(): void {
+    if (this.form.invalid || this.saving()) return;
+    this.saving.set(true);
+    const raw = this.form.getRawValue();
+    const payload = {
+      name: raw.name!,
+      phone: raw.phone?.trim() || null,
+      email: raw.email?.trim() || null,
+      desiredPurpose: raw.desiredPurpose || null,
+      desiredType: raw.desiredType || null,
+      maxBudget: raw.maxBudget,
+      notes: raw.notes?.trim() || null,
+    };
+
+    const id = this.editingLeadId();
+    const req$ = id ? this.leadService.update(id, payload) : this.leadService.create(payload);
+
+    req$.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.ui.success(id ? 'Lead atualizado com sucesso!' : 'Novo lead cadastrado!');
+        this.closeForm();
+        this.loadLeads();
+      },
+      error: () => {
+        this.saving.set(false);
+        this.ui.error('Não foi possível salvar o lead.');
+      },
+    });
+  }
+
+  onDragStart(lead: Lead): void {
+    this.draggedLead.set(lead);
+  }
+
+  onDragEnd(): void {
+    this.draggedLead.set(null);
+    this.dragOverStage.set(null);
+  }
+
+  onDragOver(event: DragEvent, stage: LeadStage): void {
+    event.preventDefault();
+    this.dragOverStage.set(stage);
+  }
+
+  onDragLeave(stage: LeadStage): void {
+    if (this.dragOverStage() === stage) {
+      this.dragOverStage.set(null);
+    }
+  }
+
+  onDrop(event: DragEvent, targetStage: LeadStage): void {
+    event.preventDefault();
+    const lead = this.draggedLead();
+    this.dragOverStage.set(null);
+    this.draggedLead.set(null);
+    if (lead && lead.stage !== targetStage) {
+      const stageLabel = this.stages.find((s) => s.key === targetStage)?.label ?? targetStage;
+      this.leadService.updateStage(lead.id, targetStage).subscribe({
+        next: () => {
+          this.ui.info(`${lead.name} movido para "${stageLabel}".`);
+          this.loadLeads();
+        },
+        error: () => this.ui.error('Não foi possível mover o lead.'),
+      });
+    }
+  }
+
+  async deleteLead(lead: Lead): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Excluir cliente',
+      message: `Tem certeza que deseja excluir o lead "${lead.name}" do funil?`,
+      confirmLabel: 'Excluir',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    this.leadService.delete(lead.id).subscribe({
+      next: () => {
+        this.ui.success('Lead excluído com sucesso.');
+        this.loadLeads();
+      },
+      error: () => this.ui.error('Não foi possível excluir o lead.'),
+    });
+  }
+
+  openMatches(lead: Lead): void {
+    this.selectedLeadForMatch.set(lead);
+  }
+
+  notifyClient(lead: Lead, prop: PropertySummary): void {
+    const link = `${window.location.origin}/p/${prop.id}`;
+    const price = prop.salePrice
+      ? prop.salePrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+      : prop.rentPrice
+        ? `${prop.rentPrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}/mês`
+        : '';
+    const message = `Olá ${lead.name}! Separei este imóvel que combina com o que você procura:\n\n🏠 ${prop.title} (${prop.code})\n📍 ${prop.neighborhood ? prop.neighborhood + ', ' : ''}${prop.city}/${prop.state}${price ? '\n💰 ' + price : ''}\n\nVeja fotos e detalhes: ${link}`;
+
+    const wa = this.whatsappUrl(lead);
+    if (wa) {
+      window.open(`${wa}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+      return;
+    }
+    if (lead.email) {
+      window.location.href = `mailto:${lead.email}?subject=${encodeURIComponent('Imóvel selecionado para você: ' + prop.title)}&body=${encodeURIComponent(message)}`;
+      return;
+    }
+    navigator.clipboard.writeText(message);
+    this.notifiedPropId.set(prop.id);
+    this.ui.success('Mensagem com detalhes do imóvel copiada!');
+    setTimeout(() => this.notifiedPropId.set(null), 2000);
+  }
+
+  matchedProperties(lead: Lead): PropertySummary[] {
+    return this.availableProperties().filter((p) => {
+      if (lead.desiredPurpose) {
+        if (lead.desiredPurpose === 'SALE' && p.purpose === 'RENT') return false;
+        if (lead.desiredPurpose === 'RENT' && p.purpose === 'SALE') return false;
+      }
+      if (lead.desiredType && p.type !== lead.desiredType) return false;
+      if (lead.maxBudget) {
+        const relevantPrice =
+          lead.desiredPurpose === 'RENT' ? p.rentPrice : p.salePrice ?? p.rentPrice;
+        if (relevantPrice && relevantPrice > lead.maxBudget * 1.1) return false;
+      }
+      return true;
+    });
+  }
+
+  countMatches(lead: Lead): number {
+    return this.matchedProperties(lead).length;
+  }
+
+  initials(name: string): string {
+    return name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join('');
+  }
+
+  whatsappUrl(lead: Lead): string | null {
+    const digits = lead.phone?.replace(/\D/g, '');
+    if (!digits) return null;
+    const full = digits.startsWith('55') ? digits : `55${digits}`;
+    return `https://wa.me/${full}`;
+  }
+}

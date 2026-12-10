@@ -1,18 +1,26 @@
 package br.com.corretorpro.controller;
 
+import br.com.corretorpro.dto.request.PublicLeadRequest;
+import br.com.corretorpro.dto.response.LeadResponse;
 import br.com.corretorpro.dto.response.PublicPortalResponse;
 import br.com.corretorpro.dto.response.PublicPropertyResponse;
 import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyType;
+import br.com.corretorpro.service.LeadService;
 import br.com.corretorpro.service.PropertyService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
@@ -26,10 +34,18 @@ import java.util.UUID;
 public class PublicPropertyController {
 
     private final PropertyService propertyService;
+    private final LeadService leadService;
 
     @GetMapping("/properties/{id}")
     public PublicPropertyResponse getById(@PathVariable UUID id) {
         return propertyService.getPublicById(id);
+    }
+
+    @PostMapping("/properties/{id}/leads")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LeadResponse createPublicLead(@PathVariable UUID id,
+                                         @Valid @RequestBody PublicLeadRequest request) {
+        return leadService.captureFromPublicProperty(id, request);
     }
 
     @GetMapping("/brokers/{brokerId}/properties")

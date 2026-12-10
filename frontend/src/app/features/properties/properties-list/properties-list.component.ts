@@ -13,6 +13,7 @@ import {
 } from '../../../core/models/property.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { PropertyService } from '../../../core/services/property.service';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-properties-list',
@@ -285,6 +286,7 @@ import { PropertyService } from '../../../core/services/property.service';
 })
 export class PropertiesListComponent implements OnInit {
   private readonly propertyService = inject(PropertyService);
+  private readonly ui = inject(UiFeedbackService);
   readonly auth = inject(AuthService);
 
   readonly properties = signal<PropertySummary[]>([]);
@@ -340,6 +342,7 @@ export class PropertiesListComponent implements OnInit {
     const url = `${window.location.origin}/corretor/${brokerId}`;
     navigator.clipboard.writeText(url);
     this.portalCopied.set(true);
+    this.ui.success('Link do seu portal copiado!');
     setTimeout(() => this.portalCopied.set(false), 2000);
   }
 
@@ -347,12 +350,26 @@ export class PropertiesListComponent implements OnInit {
     const url = `${window.location.origin}/p/${id}`;
     navigator.clipboard.writeText(url);
     this.copiedId.set(id);
+    this.ui.success('Link do imóvel copiado para enviar no WhatsApp!');
     setTimeout(() => this.copiedId.set(null), 2000);
   }
 
-  deleteProperty(item: PropertySummary): void {
-    if (!confirm(`Excluir o imóvel "${item.title}" (${item.code})?`)) return;
-    this.propertyService.delete(item.id).subscribe(() => this.loadProperties());
+  async deleteProperty(item: PropertySummary): Promise<void> {
+    const confirmed = await this.ui.confirm({
+      title: 'Excluir imóvel',
+      message: `Tem certeza que deseja excluir "${item.title}" (${item.code})? Essa ação não pode ser desfeita.`,
+      confirmLabel: 'Excluir',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    this.propertyService.delete(item.id).subscribe({
+      next: () => {
+        this.ui.success('Imóvel excluído com sucesso.');
+        this.loadProperties();
+      },
+      error: () => this.ui.error('Não foi possível excluir o imóvel.'),
+    });
   }
 
   statusClass(status: PropertyStatus): string {

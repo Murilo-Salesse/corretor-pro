@@ -1,0 +1,132 @@
+package br.com.corretorpro.service;
+
+import br.com.corretorpro.dto.request.LeadRequest;
+import br.com.corretorpro.dto.request.PublicLeadRequest;
+import br.com.corretorpro.dto.response.LeadResponse;
+import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.Lead;
+import br.com.corretorpro.entity.Property;
+import br.com.corretorpro.entity.enums.LeadSource;
+import br.com.corretorpro.entity.enums.LeadStage;
+import br.com.corretorpro.entity.enums.PropertyStatus;
+import br.com.corretorpro.exception.ResourceNotFoundException;
+import br.com.corretorpro.repository.BrokerRepository;
+import br.com.corretorpro.repository.LeadRepository;
+import br.com.corretorpro.repository.PropertyRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class LeadService {
+
+    private final LeadRepository leadRepository;
+    private final PropertyRepository propertyRepository;
+    private final BrokerRepository brokerRepository;
+
+    @Transactional(readOnly = true)
+    public List<LeadResponse> listByBroker(UUID brokerId) {
+        return leadRepository.findAllByBrokerIdOrderByCreatedAtDesc(brokerId)
+                .stream()
+                .map(LeadResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public LeadResponse create(UUID brokerId, LeadRequest request) {
+        Broker broker = brokerRepository.getReferenceById(brokerId);
+        Property property = resolveOwnedProperty(brokerId, request.propertyId());
+
+        Lead lead = new Lead();
+        lead.setBroker(broker);
+        lead.setProperty(property);
+        lead.setName(request.name().trim());
+        lead.setPhone(request.phone());
+        lead.setEmail(request.email());
+        lead.setStage(request.stage() != null ? request.stage() : LeadStage.NEW);
+        lead.setSource(request.source() != null ? request.source() : LeadSource.MANUAL);
+        lead.setNotes(request.notes());
+        lead.setDesiredPurpose(request.desiredPurpose());
+        lead.setDesiredType(request.desiredType());
+        lead.setMaxBudget(request.maxBudget());
+        lead.setDesiredCity(request.desiredCity());
+        lead.setMinBedrooms(request.minBedrooms());
+
+        return LeadResponse.from(leadRepository.saveAndFlush(lead));
+    }
+
+    @Transactional
+    public LeadResponse captureFromPublicProperty(UUID propertyId, PublicLeadRequest request) {
+        Property property = propertyRepository.findByIdAndStatus(propertyId, PropertyStatus.AVAILABLE)
+                .filter(p -> p.getBroker().isActive())
+                .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
+
+        Lead lead = new Lead();
+        lead.setBroker(property.getBroker());
+        lead.setProperty(property);
+        lead.setName(request.name().trim());
+        lead.setPhone(request.phone().trim());
+        lead.setEmail(request.email());
+        lead.setStage(LeadStage.NEW);
+        lead.setSource(LeadSource.PUBLIC_PORTAL);
+        lead.setNotes(request.message());
+        lead.setDesiredPurpose(property.getPurpose());
+        lead.setDesiredType(property.getType());
+        lead.setDesiredCity(property.getCity());
+
+        return LeadResponse.from(leadRepository.saveAndFlush(lead));
+    }
+
+    @Transactional
+    public LeadResponse update(UUID brokerId, UUID leadId, LeadRequest request) {
+        Lead lead = leadRepository.findByIdAndBrokerId(leadId, brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
+        Property property = resolveOwnedProperty(brokerId, request.propertyId());
+
+        lead.setProperty(property);
+        lead.setName(request.name().trim());
+        lead.setPhone(request.phone());
+        lead.setEmail(request.email());
+        if (request.stage() != null) {
+            lead.setStage(request.stage());
+        }
+        if (request.source() != null) {
+            lead.setSource(request.source());
+        }
+        lead.setNotes(request.notes());
+        lead.setDesiredPurpose(request.desiredPurpose());
+        lead.setDesiredType(request.desiredType());
+        lead.setMaxBudget(request.maxBudget());
+        lead.setDesiredCity(request.desiredCity());
+        lead.setMinBedrooms(request.minBedrooms());
+
+        return LeadResponse.from(leadRepository.saveAndFlush(lead));
+    }
+
+    @Transactional
+    public LeadResponse updateStage(UUID brokerId, UUID leadId, LeadStage stage) {
+        Lead lead = leadRepository.findByIdAndBrokerId(leadId, brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
+        lead.setStage(stage);
+        return LeadResponse.from(leadRepository.saveAndFlush(lead));
+    }
+
+    @Transactional
+    public void delete(UUID brokerId, UUID leadId) {
+        Lead lead = leadRepository.findByIdAndBrokerId(leadId, brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
+        leadRepository.delete(lead);
+    }
+
+    private Property resolveOwnedProperty(UUID brokerId, UUID propertyId) {
+        if (propertyId == null) {
+            return null;
+        }
+        return propertyRepository.findByIdAndBrokerId(propertyId, brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
+    }
+}

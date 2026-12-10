@@ -13,6 +13,7 @@ import {
   PropertyType,
 } from '../../../core/models/property.models';
 import { PropertyService } from '../../../core/services/property.service';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 interface ViaCepResponse {
   cep?: string;
@@ -388,6 +389,7 @@ export class PropertyFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly propertyService = inject(PropertyService);
+  private readonly ui = inject(UiFeedbackService);
 
   readonly propertyId = signal<string | null>(null);
   readonly isEdit = signal(false);
@@ -613,12 +615,15 @@ export class PropertyFormComponent implements OnInit {
     req$.subscribe({
       next: () => {
         this.saving.set(false);
+        this.ui.success(this.isEdit() ? 'Imóvel atualizado com sucesso!' : 'Imóvel cadastrado com sucesso!');
         this.router.navigate(['/properties']);
       },
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         const problem = err.error as ProblemDetail | undefined;
-        this.errorMessage.set(problem?.detail || 'Não foi possível salvar o imóvel.');
+        const msg = problem?.detail || 'Não foi possível salvar o imóvel.';
+        this.errorMessage.set(msg);
+        this.ui.error(msg);
       },
     });
   }
@@ -626,23 +631,47 @@ export class PropertyFormComponent implements OnInit {
   addPhoto(): void {
     const id = this.propertyId();
     if (!id || !this.newPhotoUrl.trim()) return;
-    this.propertyService.addPhoto(id, this.newPhotoUrl.trim(), this.newPhotoCaption.trim() || undefined).subscribe(() => {
-      this.newPhotoUrl = '';
-      this.newPhotoCaption = '';
-      this.loadProperty(id);
+    this.propertyService.addPhoto(id, this.newPhotoUrl.trim(), this.newPhotoCaption.trim() || undefined).subscribe({
+      next: () => {
+        this.newPhotoUrl = '';
+        this.newPhotoCaption = '';
+        this.ui.success('Foto adicionada à galeria!');
+        this.loadProperty(id);
+      },
+      error: () => this.ui.error('Não foi possível adicionar a foto.'),
     });
   }
 
   setCover(photoId: string): void {
     const id = this.propertyId();
     if (!id) return;
-    this.propertyService.setCoverPhoto(id, photoId).subscribe(() => this.loadProperty(id));
+    this.propertyService.setCoverPhoto(id, photoId).subscribe({
+      next: () => {
+        this.ui.success('Foto de capa atualizada!');
+        this.loadProperty(id);
+      },
+      error: () => this.ui.error('Não foi possível alterar a capa.'),
+    });
   }
 
-  removePhoto(photoId: string): void {
+  async removePhoto(photoId: string): Promise<void> {
     const id = this.propertyId();
     if (!id) return;
-    this.propertyService.removePhoto(id, photoId).subscribe(() => this.loadProperty(id));
+    const confirmed = await this.ui.confirm({
+      title: 'Remover foto',
+      message: 'Deseja remover esta foto da galeria do imóvel?',
+      confirmLabel: 'Remover',
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    this.propertyService.removePhoto(id, photoId).subscribe({
+      next: () => {
+        this.ui.success('Foto removida.');
+        this.loadProperty(id);
+      },
+      error: () => this.ui.error('Não foi possível remover a foto.'),
+    });
   }
 
   private setCurrencyDisplay(field: 'salePrice' | 'rentPrice' | 'condoFee' | 'propertyTax', value: string): void {

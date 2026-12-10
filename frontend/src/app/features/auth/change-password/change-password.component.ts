@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ProblemDetail } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
 @Component({
   selector: 'app-change-password',
@@ -78,6 +79,7 @@ import { AuthService } from '../../../core/services/auth.service';
 export class ChangePasswordComponent {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly ui = inject(UiFeedbackService);
   readonly auth = inject(AuthService);
 
   readonly loading = signal(false);
@@ -104,6 +106,7 @@ export class ChangePasswordComponent {
     this.auth.changePassword({ currentPassword, newPassword }).subscribe({
       next: () => {
         this.loading.set(false);
+        this.ui.success('Senha alterada com sucesso!');
         this.router.navigate(['/properties']);
       },
       error: (err: HttpErrorResponse) => {
