@@ -1,0 +1,79 @@
+package br.com.corretorpro.dto.response;
+
+import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.Property;
+import br.com.corretorpro.entity.PropertyPhoto;
+import br.com.corretorpro.entity.enums.PropertyPurpose;
+import br.com.corretorpro.entity.enums.PropertyType;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Public view of an AVAILABLE property (for shareable WhatsApp links).
+ * Exposes only public broker contact details (name, phone, CRECI).
+ */
+public record PublicPropertyResponse(
+        UUID id,
+        String code,
+        String title,
+        String description,
+        PropertyType type,
+        PropertyPurpose purpose,
+        BigDecimal salePrice,
+        BigDecimal rentPrice,
+        BigDecimal condoFee,
+        BigDecimal propertyTax,
+        Integer bedrooms,
+        Integer suites,
+        Integer bathrooms,
+        Integer parkingSpaces,
+        BigDecimal totalArea,
+        BigDecimal builtArea,
+        boolean furnished,
+        boolean acceptsPets,
+        String neighborhood,
+        String city,
+        String state,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        List<PropertyPhotoResponse> photos,
+        PublicBrokerInfo broker
+) {
+    public record PublicBrokerInfo(String name, String phone, String creci) {
+        public static PublicBrokerInfo from(Broker broker) {
+            return new PublicBrokerInfo(broker.getName(), broker.getPhone(), broker.getCreci());
+        }
+    }
+
+    public static PublicPropertyResponse from(Property property, List<PropertyPhoto> photos) {
+        return new PublicPropertyResponse(
+                property.getId(),
+                property.getCode(),
+                property.getTitle(),
+                property.getDescription(),
+                property.getType(),
+                property.getPurpose(),
+                property.getSalePrice(),
+                property.getRentPrice(),
+                property.getCondoFee(),
+                property.getPropertyTax(),
+                property.getBedrooms(),
+                property.getSuites(),
+                property.getBathrooms(),
+                property.getParkingSpaces(),
+                property.getTotalArea(),
+                property.getBuiltArea(),
+                property.isFurnished(),
+                property.isAcceptsPets(),
+                property.getNeighborhood(),
+                property.getCity(),
+                property.getState(),
+                property.getLatitude(),
+                property.getLongitude(),
+                photos.stream().map(PropertyPhotoResponse::from).toList(),
+                PublicBrokerInfo.from(property.getBroker())
+        );
+    }
+}

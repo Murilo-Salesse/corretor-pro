@@ -6,6 +6,7 @@ import br.com.corretorpro.dto.response.PageResponse;
 import br.com.corretorpro.dto.response.PropertyPhotoResponse;
 import br.com.corretorpro.dto.response.PropertyResponse;
 import br.com.corretorpro.dto.response.PropertySummaryResponse;
+import br.com.corretorpro.dto.response.PublicPropertyResponse;
 import br.com.corretorpro.entity.Broker;
 import br.com.corretorpro.entity.Property;
 import br.com.corretorpro.entity.PropertyPhoto;
@@ -127,6 +128,15 @@ public class PropertyService {
         Property property = findOwnedOrThrow(brokerId, propertyId);
         List<PropertyPhoto> photos = photoRepository.findAllByPropertyIdOrderByPositionAscCreatedAtAsc(propertyId);
         return PropertyResponse.from(property, photos);
+    }
+
+    @Transactional(readOnly = true)
+    public PublicPropertyResponse getPublicById(UUID propertyId) {
+        Property property = propertyRepository.findByIdAndStatus(propertyId, PropertyStatus.AVAILABLE)
+                .filter(p -> p.getBroker().isActive())
+                .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
+        List<PropertyPhoto> photos = photoRepository.findAllByPropertyIdOrderByPositionAscCreatedAtAsc(propertyId);
+        return PublicPropertyResponse.from(property, photos);
     }
 
     @Transactional
