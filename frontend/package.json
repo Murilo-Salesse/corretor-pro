@@ -29,6 +29,8 @@
     "@angular/forms": "^20.3.0",
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
+    "@ng-icons/core": "^32.5.0",
+    "@ng-icons/lucide": "^32.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-angular": "^1.0.0",
@@ -51,6 +53,7 @@
     "karma-jasmine-html-reporter": "~2.1.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
+    "tailwindcss-animate": "^1.0.7",
     "typescript": "~5.9.2"
   }
 }

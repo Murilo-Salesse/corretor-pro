@@ -1,4 +1,4 @@
-import type { ZardI18nInterface } from '@/shared/components/i18n.types';
+import type { ZardI18nInterface } from '../i18n.types';
 
 export const de_DE: ZardI18nInterface = {
   locale: 'de-DE',
