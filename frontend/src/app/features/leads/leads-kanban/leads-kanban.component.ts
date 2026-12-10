@@ -332,70 +332,74 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
           </div>
         }
       </div>
+    </div>
 
-      <!-- Match Drawer (light, clean backdrop) -->
-      @if (selectedLeadForMatch(); as lead) {
-        <div class="fixed inset-0 z-50 bg-slate-900/20 backdrop-blur-[1px] flex justify-end" (click)="selectedLeadForMatch.set(null)">
-          <div
-            class="w-full max-w-xl bg-white h-full shadow-2xl border-l border-slate-200 p-6 overflow-y-auto space-y-5"
-            (click)="$event.stopPropagation()"
-          >
-            <div class="flex items-start justify-between border-b border-slate-200 pb-4">
-              <div>
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#CFA041]">Match Automático</span>
-                <h2 class="text-xl font-semibold text-[#1B2430]">Imóveis para {{ lead.name }}</h2>
-              </div>
-              <button type="button" (click)="selectedLeadForMatch.set(null)" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer">
-                ✕
-              </button>
+    <!-- True Full-Viewport Slide-Over Drawer (outside animate-fade-up so fixed isn't trapped) -->
+    @if (selectedLeadForMatch(); as lead) {
+      <div class="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[1px] flex justify-end" (click)="selectedLeadForMatch.set(null)">
+        <aside
+          class="w-full max-w-md sm:max-w-lg bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col animate-slide-in-right"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="px-6 py-5 bg-[#1B2430] text-white flex items-start justify-between border-b-2 border-[#CFA041]">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-widest text-[#CFA041]">Match Automático</span>
+              <h2 class="text-lg font-semibold mt-0.5">Imóveis para {{ lead.name }}</h2>
             </div>
+            <button
+              type="button"
+              (click)="selectedLeadForMatch.set(null)"
+              class="h-8 w-8 rounded-sm hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
 
+          <div class="flex-1 overflow-y-auto p-6 space-y-3">
             @if (matchedProperties(lead).length === 0) {
               <div class="text-center py-12 text-sm text-slate-500">
                 Nenhum imóvel disponível combina com os critérios deste cliente no momento.
               </div>
             } @else {
-              <div class="space-y-3">
-                @for (prop of matchedProperties(lead); track prop.id) {
-                  <div class="border border-slate-200 rounded-sm p-3.5 flex gap-3.5 items-center hover:border-[#CFA041] transition-colors">
-                    <div class="w-20 h-20 shrink-0 rounded-sm bg-slate-100 overflow-hidden">
-                      @if (prop.coverPhotoUrl) {
-                        <img [src]="prop.coverPhotoUrl" [alt]="prop.title" class="w-full h-full object-cover" />
-                      }
-                    </div>
-                    <div class="flex-1 min-w-0">
-                      <div class="text-xs font-semibold text-[#CFA041]">{{ prop.code }} • {{ purposeLabels[prop.purpose] }}</div>
-                      <div class="font-semibold text-sm text-[#1B2430] truncate">{{ prop.title }}</div>
-                      <div class="text-xs text-slate-500 truncate">{{ prop.neighborhood ? prop.neighborhood + ', ' : '' }}{{ prop.city }}</div>
-                      <div class="text-sm font-bold text-[#1B2430] mt-1">
-                        @if (prop.salePrice) { {{ prop.salePrice | currency:'BRL':'symbol':'1.0-0' }} }
-                        @if (prop.rentPrice) { {{ prop.rentPrice | currency:'BRL':'symbol':'1.0-0' }}/mês }
-                      </div>
-                    </div>
-                    <div class="flex flex-col gap-1.5 shrink-0">
-                      <a
-                        [routerLink]="['/p', prop.id]"
-                        target="_blank"
-                        class="px-3 py-1.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-[11px] font-semibold uppercase text-center transition-colors"
-                      >
-                        Abrir
-                      </a>
-                      <button
-                        type="button"
-                        (click)="notifyClient(lead, prop)"
-                        class="px-3 py-1.5 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white text-[11px] font-semibold uppercase text-center transition-colors cursor-pointer"
-                      >
-                        {{ notifiedPropId() === prop.id ? '✓ Copiado!' : 'Avisar cliente' }}
-                      </button>
+              @for (prop of matchedProperties(lead); track prop.id) {
+                <div class="border border-slate-200 rounded-sm p-3.5 flex gap-3.5 items-center hover:border-[#CFA041] transition-colors">
+                  <div class="w-20 h-20 shrink-0 rounded-sm bg-slate-100 overflow-hidden">
+                    @if (prop.coverPhotoUrl) {
+                      <img [src]="prop.coverPhotoUrl" [alt]="prop.title" class="w-full h-full object-cover" />
+                    }
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-xs font-semibold text-[#CFA041]">{{ prop.code }} • {{ purposeLabels[prop.purpose] }}</div>
+                    <div class="font-semibold text-sm text-[#1B2430] truncate">{{ prop.title }}</div>
+                    <div class="text-xs text-slate-500 truncate">{{ prop.neighborhood ? prop.neighborhood + ', ' : '' }}{{ prop.city }}</div>
+                    <div class="text-sm font-bold text-[#1B2430] mt-1">
+                      @if (prop.salePrice) { {{ prop.salePrice | currency:'BRL':'symbol':'1.0-0' }} }
+                      @if (prop.rentPrice) { {{ prop.rentPrice | currency:'BRL':'symbol':'1.0-0' }}/mês }
                     </div>
                   </div>
-                }
-              </div>
+                  <div class="flex flex-col gap-1.5 shrink-0">
+                    <a
+                      [routerLink]="['/p', prop.id]"
+                      target="_blank"
+                      class="px-3 py-1.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-[11px] font-semibold uppercase text-center transition-colors"
+                    >
+                      Abrir
+                    </a>
+                    <button
+                      type="button"
+                      (click)="notifyClient(lead, prop)"
+                      class="px-3 py-1.5 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white text-[11px] font-semibold uppercase text-center transition-colors cursor-pointer"
+                    >
+                      {{ notifiedPropId() === prop.id ? '✓ Copiado!' : 'Avisar cliente' }}
+                    </button>
+                  </div>
+                </div>
+              }
             }
           </div>
-        </div>
-      }
-    </div>
+        </aside>
+      </div>
+    }
   `,
 })
 export class LeadsKanbanComponent implements OnInit {
