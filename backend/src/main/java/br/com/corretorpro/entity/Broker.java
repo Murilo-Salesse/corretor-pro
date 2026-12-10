@@ -39,4 +39,8 @@ public class Broker extends BaseEntity {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    /** True when the password was set by an admin and must be changed on next login. */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
 }

@@ -1,0 +1,63 @@
+package br.com.corretorpro.service;
+
+import br.com.corretorpro.dto.request.ChangePasswordRequest;
+import br.com.corretorpro.dto.request.LoginRequest;
+import br.com.corretorpro.dto.response.AuthResponse;
+import br.com.corretorpro.dto.response.BrokerResponse;
+import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.exception.BadRequestException;
+import br.com.corretorpro.exception.InvalidCredentialsException;
+import br.com.corretorpro.exception.ResourceNotFoundException;
+import br.com.corretorpro.repository.BrokerRepository;
+import br.com.corretorpro.security.TokenService;
+import br.com.corretorpro.security.TokenService.IssuedToken;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final BrokerRepository brokerRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request) {
+        Broker broker = brokerRepository.findByEmail(BrokerService.normalizeEmail(request.email()))
+                .filter(Broker::isActive)
+                .filter(b -> passwordEncoder.matches(request.password(), b.getPasswordHash()))
+                .orElseThrow(InvalidCredentialsException::new);
+
+        IssuedToken token = tokenService.generate(broker);
+        return AuthResponse.bearer(token.value(), token.expiresAt(), BrokerResponse.from(broker));
+    }
+
+    @Transactional(readOnly = true)
+    public BrokerResponse me(UUID brokerId) {
+        return brokerRepository.findById(brokerId)
+                .map(BrokerResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+    }
+
+    @Transactional
+    public void changePassword(UUID brokerId, ChangePasswordRequest request) {
+        Broker broker = brokerRepository.findById(brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+
+        if (!passwordEncoder.matches(request.currentPassword(), broker.getPasswordHash())) {
+            throw new BadRequestException("Senha atual incorreta");
+        }
+        if (passwordEncoder.matches(request.newPassword(), broker.getPasswordHash())) {
+            throw new BadRequestException("A nova senha deve ser diferente da senha atual");
+        }
+
+        broker.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        broker.setMustChangePassword(false);
+        brokerRepository.save(broker);
+    }
+}

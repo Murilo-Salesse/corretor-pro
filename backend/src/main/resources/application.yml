@@ -25,6 +25,22 @@ spring:
 server:
   port: ${PORT:8080}
 
+app:
+  # First ADMIN, created on startup only if no ADMIN exists.
+  # Local defaults below; in production set ADMIN_EMAIL / ADMIN_PASSWORD before the first boot.
+  bootstrap-admin:
+    name: ${ADMIN_NAME:Administrador}
+    email: ${ADMIN_EMAIL:admin@corretorpro.local}
+    password: ${ADMIN_PASSWORD:admin12345}
+  security:
+    jwt:
+      # HS256 key: at least 32 chars. ALWAYS override JWT_SECRET in production.
+      secret: ${JWT_SECRET:dev-only-secret-change-me-please-0123456789abcdef}
+      issuer: corretor-pro
+      expiration: ${JWT_EXPIRATION:8h}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
 management:
   endpoints:
     web:
