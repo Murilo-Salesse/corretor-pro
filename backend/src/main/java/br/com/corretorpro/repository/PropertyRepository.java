@@ -4,11 +4,12 @@ import br.com.corretorpro.entity.Property;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Optional;
 import java.util.UUID;
 
-public interface PropertyRepository extends JpaRepository<Property, UUID> {
+public interface PropertyRepository extends JpaRepository<Property, UUID>, JpaSpecificationExecutor<Property> {
 
     Page<Property> findAllByBrokerId(UUID brokerId, Pageable pageable);
 
@@ -16,4 +17,6 @@ public interface PropertyRepository extends JpaRepository<Property, UUID> {
     Optional<Property> findByIdAndBrokerId(UUID id, UUID brokerId);
 
     boolean existsByBrokerIdAndCode(UUID brokerId, String code);
+
+    boolean existsByBrokerIdAndCodeAndIdNot(UUID brokerId, String code, UUID id);
 }
