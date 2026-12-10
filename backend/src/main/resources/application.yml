@@ -31,6 +31,10 @@ server:
   port: ${PORT:8080}
 
 app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  notifications:
+    resend-api-key: ${RESEND_API_KEY:}
+    from-email: ${MAIL_FROM:Kaza <onboarding@resend.dev>}
   # First ADMIN, created on startup only if no ADMIN exists.
   # Local defaults below; in production set ADMIN_EMAIL / ADMIN_PASSWORD before the first boot.
   bootstrap-admin:

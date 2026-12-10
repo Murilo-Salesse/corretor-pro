@@ -27,6 +27,7 @@ public class LeadService {
     private final LeadRepository leadRepository;
     private final PropertyRepository propertyRepository;
     private final BrokerRepository brokerRepository;
+    private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public List<LeadResponse> listByBroker(UUID brokerId) {
@@ -78,7 +79,9 @@ public class LeadService {
         lead.setDesiredType(property.getType());
         lead.setDesiredCity(property.getCity());
 
-        return LeadResponse.from(leadRepository.saveAndFlush(lead));
+        Lead saved = leadRepository.saveAndFlush(lead);
+        notificationService.notifyNewPortalLead(property.getBroker(), property, saved);
+        return LeadResponse.from(saved);
     }
 
     @Transactional

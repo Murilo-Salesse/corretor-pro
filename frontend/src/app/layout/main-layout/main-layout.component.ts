@@ -1,6 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { LeadService } from '../../core/services/lead.service';
+import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 
 @Component({
@@ -27,9 +29,14 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
               <a
                 routerLink="/leads"
                 routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors inline-flex items-center gap-1.5"
               >
-                Clientes
+                <span>Clientes</span>
+                @if (newLeadsCount() > 0) {
+                  <span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold leading-none">
+                    {{ newLeadsCount() }}
+                  </span>
+                }
               </a>
               <a
                 routerLink="/visits"
@@ -62,7 +69,7 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
               <div class="hidden md:flex items-center gap-2 text-sm">
                 <span class="font-medium text-white">{{ broker.name }}</span>
                 <span class="px-2 py-0.5 rounded-sm text-[11px] font-semibold uppercase tracking-wider bg-white/10 text-[#CFA041]">
-                  {{ broker.role === 'ADMIN' ? 'Admin' : 'Corretor' }}
+                  {{ broker.role === 'ADMIN' ? 'Admin' : broker.plan }}
                 </span>
               </div>
             }
@@ -83,6 +90,42 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
     </div>
   `,
 })
-export class MainLayoutComponent {
+export class MainLayoutComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
+  private readonly leadService = inject(LeadService);
+  private readonly ui = inject(UiFeedbackService);
+
+  readonly newLeadsCount = signal(0);
+  private knownLeadIds = new Set<string>();
+  private initialized = false;
+  private pollTimer?: ReturnType<typeof setInterval>;
+
+  ngOnInit(): void {
+    this.checkLeads();
+    this.pollTimer = setInterval(() => this.checkLeads(), 15000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+  }
+
+  private checkLeads(): void {
+    if (!this.auth.isAuthenticated()) return;
+    this.leadService.list().subscribe({
+      next: (leads) => {
+        this.newLeadsCount.set(leads.filter((l) => l.stage === 'NEW').length);
+
+        if (this.initialized) {
+          for (const lead of leads) {
+            if (!this.knownLeadIds.has(lead.id) && lead.source === 'PUBLIC_PORTAL') {
+              const ref = lead.propertyCode ? ` (${lead.propertyCode})` : '';
+              this.ui.info(`Novo interesse recebido: ${lead.name}${ref}!`);
+            }
+          }
+        }
+        this.knownLeadIds = new Set(leads.map((l) => l.id));
+        this.initialized = true;
+      },
+    });
+  }
 }

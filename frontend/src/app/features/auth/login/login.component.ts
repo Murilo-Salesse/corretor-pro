@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ZardInputComponent } from '@/shared/components/input';
 import { ProblemDetail } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
@@ -21,7 +21,7 @@ interface PricingTier {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, ZardInputComponent, FaqScrollerComponent, BrandLogoComponent],
+  imports: [ReactiveFormsModule, ZardInputComponent, FaqScrollerComponent, BrandLogoComponent, RouterLink],
   template: `
     <div class="min-h-screen flex flex-col bg-white text-slate-800">
       <!-- Floating Morphing Header -->
@@ -445,7 +445,10 @@ interface PricingTier {
 
           <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <span>© 2026 Kaza. Todos os direitos reservados.</span>
-            <span>Feito para corretores de imóveis • Multi-tenant seguro</span>
+            <div class="flex items-center gap-4">
+              <a routerLink="/termos" class="hover:text-white transition-colors">Termos de Uso</a>
+              <a routerLink="/privacidade" class="hover:text-white transition-colors">Política de Privacidade (LGPD)</a>
+            </div>
           </div>
         </div>
       </footer>

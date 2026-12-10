@@ -33,6 +33,7 @@ public final class ProblemDetailFactory {
             case 413 -> "Conteúdo muito grande";
             case 415 -> "Tipo de conteúdo não suportado";
             case 422 -> "Não foi possível processar";
+            case 429 -> "Muitas requisições";
             default -> status.is5xxServerError() ? "Erro interno" : "Erro";
         };
     }

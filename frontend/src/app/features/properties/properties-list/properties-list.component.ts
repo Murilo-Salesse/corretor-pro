@@ -11,6 +11,7 @@ import {
   PropertySummary,
   PropertyType,
 } from '../../../core/models/property.models';
+import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
@@ -347,10 +348,10 @@ export class PropertiesListComponent implements OnInit {
   }
 
   copyPublicLink(id: string): void {
-    const url = `${window.location.origin}/p/${id}`;
+    const url = `${environment.shareBaseUrl}/${id}`;
     navigator.clipboard.writeText(url);
     this.copiedId.set(id);
-    this.ui.success('Link do imóvel copiado para enviar no WhatsApp!');
+    this.ui.success('Link com prévia para WhatsApp copiado!');
     setTimeout(() => this.copiedId.set(null), 2000);
   }
 

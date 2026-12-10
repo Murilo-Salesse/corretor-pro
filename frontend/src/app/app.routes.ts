@@ -4,6 +4,7 @@ import { AdminBrokersComponent } from './features/admin/admin-brokers/admin-brok
 import { ChangePasswordComponent } from './features/auth/change-password/change-password.component';
 import { LoginComponent } from './features/auth/login/login.component';
 import { LeadsKanbanComponent } from './features/leads/leads-kanban/leads-kanban.component';
+import { LegalComponent } from './features/legal/legal.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { PropertiesListComponent } from './features/properties/properties-list/properties-list.component';
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
@@ -17,6 +18,8 @@ export const routes: Routes = [
   { path: 'change-password', component: ChangePasswordComponent, canActivate: [changePasswordGuard] },
   { path: 'p/:id', component: PublicPropertyComponent },
   { path: 'corretor/:brokerId', component: PublicPortalComponent },
+  { path: 'termos', component: LegalComponent },
+  { path: 'privacidade', component: LegalComponent },
   {
     path: '',
     component: MainLayoutComponent,

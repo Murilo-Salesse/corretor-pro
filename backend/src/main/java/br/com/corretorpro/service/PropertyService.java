@@ -11,6 +11,7 @@ import br.com.corretorpro.dto.response.PublicPropertyResponse;
 import br.com.corretorpro.entity.Broker;
 import br.com.corretorpro.entity.Property;
 import br.com.corretorpro.entity.PropertyPhoto;
+import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyStatus;
 import br.com.corretorpro.entity.enums.PropertyType;
@@ -43,16 +44,25 @@ public class PropertyService {
     private final PropertyPhotoRepository photoRepository;
     private final BrokerRepository brokerRepository;
 
+    private static final long ESSENTIAL_PROPERTY_LIMIT = 30;
+
     @Transactional
     public PropertyResponse create(UUID brokerId, PropertyRequest request) {
         validatePrices(request);
+
+        Broker broker = brokerRepository.findById(brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        if (broker.getPlan() == BrokerPlan.ESSENTIAL
+                && propertyRepository.countByBrokerId(brokerId) >= ESSENTIAL_PROPERTY_LIMIT) {
+            throw new BadRequestException(
+                    "Limite de 30 imóveis do plano Essencial atingido. Faça upgrade para o plano Profissional.");
+        }
 
         String code = resolveCode(brokerId, request.code(), request.type());
         if (propertyRepository.existsByBrokerIdAndCode(brokerId, code)) {
             throw new ConflictException("Já existe um imóvel com o código " + code);
         }
 
-        Broker broker = brokerRepository.getReferenceById(brokerId);
         Property property = new Property();
         property.setBroker(broker);
         property.setCode(code);

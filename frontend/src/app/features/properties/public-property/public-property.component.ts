@@ -1,8 +1,9 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 import {
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_TYPE_LABELS,
@@ -361,6 +362,13 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
                       <textarea formControlName="message" rows="3" class="w-full p-2.5 mt-1 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"></textarea>
                     </div>
 
+                    <label class="flex items-start gap-2 text-xs text-slate-500 cursor-pointer">
+                      <input type="checkbox" formControlName="acceptedPrivacy" class="mt-0.5 accent-[#CFA041]" />
+                      <span>
+                        Concordo com a <a routerLink="/privacidade" target="_blank" class="underline text-[#1B2430]">Política de Privacidade</a>.
+                      </span>
+                    </label>
+
                     <button
                       type="submit"
                       [disabled]="sendingLead() || leadForm.invalid"
@@ -416,6 +424,7 @@ export class PublicPropertyComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly titleService = inject(Title);
   private readonly propertyService = inject(PropertyService);
   private readonly leadService = inject(LeadService);
   private readonly ui = inject(UiFeedbackService);
@@ -437,6 +446,7 @@ export class PublicPropertyComponent implements OnInit {
     phone: ['', Validators.required],
     email: ['', Validators.email],
     message: ['Olá, estou interessado nesse imóvel que encontrei no portal. Aguardo seu retorno.'],
+    acceptedPrivacy: [true, Validators.requiredTrue],
   });
 
   ngOnInit(): void {
@@ -450,6 +460,7 @@ export class PublicPropertyComponent implements OnInit {
     this.propertyService.getPublicById(id).subscribe({
       next: (prop) => {
         this.property.set(prop);
+        this.titleService.setTitle(`${prop.title} — ${prop.broker.name}`);
         this.loading.set(false);
       },
       error: () => {
@@ -479,9 +490,11 @@ export class PublicPropertyComponent implements OnInit {
   }
 
   copyLink(): void {
-    navigator.clipboard.writeText(window.location.href);
+    const id = this.property()?.id;
+    const url = id ? `${environment.shareBaseUrl}/${id}` : window.location.href;
+    navigator.clipboard.writeText(url);
     this.copied.set(true);
-    this.ui.success('Link do imóvel copiado!');
+    this.ui.success('Link com prévia para WhatsApp copiado!');
     setTimeout(() => this.copied.set(false), 2000);
   }
 
@@ -523,7 +536,8 @@ export class PublicPropertyComponent implements OnInit {
   }
 
   shareWhatsappUrl(prop: PublicProperty): string {
-    const text = encodeURIComponent(`Olha esse imóvel: ${prop.title} - ${window.location.href}`);
+    const shareUrl = `${environment.shareBaseUrl}/${prop.id}`;
+    const text = encodeURIComponent(`Olha esse imóvel: ${prop.title} - ${shareUrl}`);
     return `https://wa.me/?text=${text}`;
   }
 }

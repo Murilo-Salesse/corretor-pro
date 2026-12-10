@@ -2,6 +2,7 @@ package br.com.corretorpro.config;
 
 import br.com.corretorpro.repository.BrokerRepository;
 import br.com.corretorpro.security.BrokerAccountFilter;
+import br.com.corretorpro.security.RateLimitFilter;
 import br.com.corretorpro.security.SecurityProblemHandlers;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -44,6 +45,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ROUTES = {
             "/api/auth/login",
             "/api/public/**",
+            "/share/**",
             "/uploads/**",
             "/actuator/health"
     };
@@ -74,6 +76,7 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(SecurityProblemHandlers.authenticationEntryPoint())
                         .accessDeniedHandler(SecurityProblemHandlers.accessDeniedHandler()))
+                .addFilterBefore(new RateLimitFilter(), BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new BrokerAccountFilter(brokerRepository), BearerTokenAuthenticationFilter.class)
                 .build();
     }
