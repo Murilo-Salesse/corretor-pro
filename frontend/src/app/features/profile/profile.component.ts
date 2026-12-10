@@ -118,24 +118,47 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
-                <div class="space-y-1">
-                  <label class="text-xs font-semibold uppercase text-slate-600">Abre às</label>
-                  <select [(ngModel)]="openTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                    @for (t of timeOptions; track t) {
-                      <option [value]="t">{{ t }}</option>
-                    }
-                  </select>
+              @if (hasWeekdaySelected()) {
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
+                  <div class="space-y-1">
+                    <label class="text-xs font-semibold uppercase text-slate-600">Seg a Sex — Abre às</label>
+                    <select [(ngModel)]="openTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
+                      @for (t of timeOptions; track t) {
+                        <option [value]="t">{{ t }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="text-xs font-semibold uppercase text-slate-600">Seg a Sex — Fecha às</label>
+                    <select [(ngModel)]="closeTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
+                      @for (t of timeOptions; track t) {
+                        <option [value]="t">{{ t }}</option>
+                      }
+                    </select>
+                  </div>
                 </div>
-                <div class="space-y-1">
-                  <label class="text-xs font-semibold uppercase text-slate-600">Fecha às</label>
-                  <select [(ngModel)]="closeTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                    @for (t of timeOptions; track t) {
-                      <option [value]="t">{{ t }}</option>
-                    }
-                  </select>
+              }
+
+              @if (hasWeekendSelected()) {
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md pt-2 border-t border-slate-100">
+                  <div class="space-y-1">
+                    <label class="text-xs font-semibold uppercase text-[#CFA041]">Fim de semana — Abre às</label>
+                    <select [(ngModel)]="weekendOpenTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
+                      @for (t of timeOptions; track t) {
+                        <option [value]="t">{{ t }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="space-y-1">
+                    <label class="text-xs font-semibold uppercase text-[#CFA041]">Fim de semana — Fecha às</label>
+                    <select [(ngModel)]="weekendCloseTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
+                      @for (t of timeOptions; track t) {
+                        <option [value]="t">{{ t }}</option>
+                      }
+                    </select>
+                  </div>
                 </div>
-              </div>
+              }
 
               @if (form.controls.businessHours.value) {
                 <div class="text-xs text-slate-600 bg-[#F6F7F9] border border-slate-200 rounded-sm px-3.5 py-2 inline-block">
@@ -293,6 +316,8 @@ export class ProfileComponent implements OnInit {
   readonly selectedDays = signal<string[]>(['Seg', 'Ter', 'Qua', 'Qui', 'Sex']);
   openTime = '08:30';
   closeTime = '18:00';
+  weekendOpenTime = '09:00';
+  weekendCloseTime = '12:00';
 
   readonly form = this.fb.group({
     name: ['', Validators.required],
@@ -337,6 +362,14 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  hasWeekdaySelected(): boolean {
+    return ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].some((d) => this.selectedDays().includes(d));
+  }
+
+  hasWeekendSelected(): boolean {
+    return this.selectedDays().includes('Sáb') || this.selectedDays().includes('Dom');
+  }
+
   toggleWeekday(day: string): void {
     this.selectedDays.update((list) =>
       list.includes(day) ? list.filter((d) => d !== day) : [...list, day],
@@ -345,34 +378,43 @@ export class ProfileComponent implements OnInit {
   }
 
   syncBusinessHours(): void {
-    const ordered = this.weekdayOptions.filter((d) => this.selectedDays().includes(d));
-    if (ordered.length === 0) {
-      this.form.controls.businessHours.setValue('');
-      return;
+    const parts: string[] = [];
+    const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].filter((d) => this.selectedDays().includes(d));
+    if (weekdays.length > 0) {
+      const label = weekdays.length === 5 ? 'Seg. a Sex.' : weekdays.join(', ');
+      parts.push(`${label}: ${this.openTime} às ${this.closeTime}`);
     }
-    const dayText =
-      ordered.length === 5 && ordered[0] === 'Seg' && ordered[4] === 'Sex'
-        ? 'Seg. a Sex.'
-        : ordered.length === 6 && ordered[0] === 'Seg' && ordered[5] === 'Sáb'
-          ? 'Seg. a Sáb.'
-          : ordered.join(', ');
-    this.form.controls.businessHours.setValue(`${dayText} • ${this.openTime} às ${this.closeTime}`);
+
+    const weekend = ['Sáb', 'Dom'].filter((d) => this.selectedDays().includes(d));
+    if (weekend.length > 0) {
+      const label = weekend.length === 2 ? 'Sáb. e Dom.' : `${weekend[0]}.`;
+      parts.push(`${label}: ${this.weekendOpenTime} às ${this.weekendCloseTime}`);
+    }
+
+    this.form.controls.businessHours.setValue(parts.join(' • '));
   }
 
   private parseExistingHours(raw: string | null): void {
     if (!raw) return;
     const foundDays = this.weekdayOptions.filter((d) => raw.includes(d));
+    const days = new Set<string>(foundDays);
     if (raw.includes('Seg. a Sex.')) {
-      this.selectedDays.set(['Seg', 'Ter', 'Qua', 'Qui', 'Sex']);
-    } else if (raw.includes('Seg. a Sáb.')) {
-      this.selectedDays.set(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
-    } else if (foundDays.length > 0) {
-      this.selectedDays.set(foundDays);
+      ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].forEach((d) => days.add(d));
+    }
+    if (raw.includes('Seg. a Sáb.')) {
+      ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].forEach((d) => days.add(d));
+    }
+    if (days.size > 0) {
+      this.selectedDays.set(this.weekdayOptions.filter((d) => days.has(d)));
     }
     const times = raw.match(/\d{2}:\d{2}/g);
     if (times && times.length >= 2) {
       if (this.timeOptions.includes(times[0])) this.openTime = times[0];
       if (this.timeOptions.includes(times[1])) this.closeTime = times[1];
+    }
+    if (times && times.length >= 4) {
+      if (this.timeOptions.includes(times[2])) this.weekendOpenTime = times[2];
+      if (this.timeOptions.includes(times[3])) this.weekendCloseTime = times[3];
     }
   }
 
