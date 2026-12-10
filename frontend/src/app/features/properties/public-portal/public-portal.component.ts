@@ -493,11 +493,14 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           </div>
         </section>
 
-        <!-- Category Cards -->
+        <!-- Category Cards (Clean architectural photo cards with crisp SVG icons) -->
         <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-12 pb-4">
           <div class="text-center max-w-xl mx-auto mb-8 animate-fade-up">
             <h2 class="text-2xl sm:text-3xl font-light text-[#1B2430]">O imóvel certo para cada momento</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Explore nossas categorias e filtre com um clique.</p>
+            <div class="flex flex-col items-center gap-1 my-2.5">
+              <span class="w-14 h-[2px]" [style.background-color]="accentColor()"></span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">Explore nossas categorias e filtre com um clique.</p>
           </div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -505,30 +508,46 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               <button
                 type="button"
                 (click)="filterByCategory(cat.type)"
-                class="group bg-white border rounded-xl overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 text-center cursor-pointer flex flex-col animate-fade-up"
+                class="group relative h-56 sm:h-64 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left cursor-pointer border-2 animate-fade-up"
                 [style.animation-delay]="(i * 70) + 'ms'"
-                [style.border-color]="type === cat.type ? accentColor() : '#e2e8f0'"
+                [style.border-color]="type === cat.type ? accentColor() : 'transparent'"
               >
-                <div class="h-32 sm:h-36 w-full overflow-hidden bg-slate-200">
-                  <img [src]="cat.image" [alt]="cat.label" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                </div>
-                <div class="px-4 pb-5 pt-0 flex-1 flex flex-col items-center">
-                  <div
-                    class="-mt-5 h-10 w-10 rounded-full bg-white border-2 flex items-center justify-center text-sm shadow-sm"
-                    [style.border-color]="accentColor()"
-                    [style.color]="accentColor()"
-                  >
-                    {{ cat.icon }}
+                <img
+                  [src]="cat.image"
+                  [alt]="cat.label"
+                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10 group-hover:from-black/90 transition-colors"></div>
+
+                <!-- Top-right count pill -->
+                <span
+                  class="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-sm"
+                  [style.background-color]="type === cat.type ? accentColor() : 'rgba(255,255,255,0.92)'"
+                  [class]="type === cat.type ? 'text-white' : 'text-[#1B2430]'"
+                >
+                  {{ formatCategoryCount(cat.type) }}
+                </span>
+
+                <!-- Bottom content -->
+                <div class="absolute inset-x-0 bottom-0 p-5 text-white space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-7 h-7 rounded-md flex items-center justify-center text-white shrink-0"
+                      [style.background-color]="accentColor()"
+                    >
+                      @if (cat.type === 'HOUSE') {
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/></svg>
+                      } @else if (cat.type === 'APARTMENT') {
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1"/></svg>
+                      } @else if (cat.type === 'LAND') {
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 20l6-6 4 4 8-10"/></svg>
+                      } @else {
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                      }
+                    </span>
+                    <h3 class="font-semibold text-base sm:text-lg leading-tight">{{ cat.label }}</h3>
                   </div>
-                  <h3 class="font-semibold text-[#1B2430] mt-2">{{ cat.label }}</h3>
-                  <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ cat.subtitle }}</p>
-                  <span
-                    class="mt-3 px-3 py-1 rounded-full border text-[11px] font-semibold uppercase tracking-wider"
-                    [style.border-color]="accentColor()"
-                    [style.color]="accentColor()"
-                  >
-                    {{ countByCategory(cat.type) }} imóvel(is)
-                  </span>
+                  <p class="text-xs text-white/80 line-clamp-2 leading-relaxed">{{ cat.subtitle }}</p>
                 </div>
               </button>
             }
@@ -946,6 +965,12 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
     this.type = this.type === t ? '' : t;
     this.loadPortal();
     setTimeout(() => document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' }), 100);
+  }
+
+  formatCategoryCount(t: PropertyType): string {
+    const n = this.countByCategory(t);
+    if (n === 0) return 'Explorar';
+    return n === 1 ? '1 imóvel' : `${n} imóveis`;
   }
 
   countByCategory(t: PropertyType): number {
