@@ -6,6 +6,7 @@ import br.com.corretorpro.dto.response.PageResponse;
 import br.com.corretorpro.dto.response.PropertyPhotoResponse;
 import br.com.corretorpro.dto.response.PropertyResponse;
 import br.com.corretorpro.dto.response.PropertySummaryResponse;
+import br.com.corretorpro.dto.response.PublicPortalResponse;
 import br.com.corretorpro.dto.response.PublicPropertyResponse;
 import br.com.corretorpro.entity.Broker;
 import br.com.corretorpro.entity.Property;
@@ -139,6 +140,26 @@ public class PropertyService {
         return PublicPropertyResponse.from(property, photos);
     }
 
+    @Transactional(readOnly = true)
+    public PublicPortalResponse getPublicPortal(UUID brokerId,
+                                                PropertyType type,
+                                                PropertyPurpose purpose,
+                                                String search,
+                                                Pageable pageable) {
+        Broker broker = brokerRepository.findById(brokerId)
+                .filter(Broker::isActive)
+                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+
+        PageResponse<PropertySummaryResponse> properties = list(
+                brokerId, PropertyStatus.AVAILABLE, type, purpose, null, null, search, pageable);
+
+        return new PublicPortalResponse(
+                new PublicPortalResponse.PublicBrokerProfile(
+                        broker.getId(), broker.getName(), broker.getPhone(), broker.getCreci()),
+                properties
+        );
+    }
+
     @Transactional
     public PropertyResponse update(UUID brokerId, UUID propertyId, PropertyRequest request) {
         validatePrices(request);
@@ -249,8 +270,8 @@ public class PropertyService {
         if (request.status() != null) {
             property.setStatus(request.status());
         }
-        property.setSalePrice(request.salePrice());
-        property.setRentPrice(request.rentPrice());
+        property.setSalePrice(request.purpose().isForSale() ? request.salePrice() : null);
+        property.setRentPrice(request.purpose().isForRent() ? request.rentPrice() : null);
         property.setCondoFee(request.condoFee());
         property.setPropertyTax(request.propertyTax());
         property.setBedrooms(request.bedrooms());

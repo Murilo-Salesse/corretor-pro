@@ -7,6 +7,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -20,9 +21,9 @@ public record PropertyRequest(
         @NotNull PropertyPurpose purpose,
         PropertyStatus status,
 
-        // prices
-        @DecimalMin(value = "0.01") BigDecimal salePrice,
-        @DecimalMin(value = "0.01") BigDecimal rentPrice,
+        // prices (required > 0 according to purpose is enforced in PropertyService)
+        @DecimalMin(value = "0.00") BigDecimal salePrice,
+        @DecimalMin(value = "0.00") BigDecimal rentPrice,
         @DecimalMin(value = "0.00") BigDecimal condoFee,
         @DecimalMin(value = "0.00") BigDecimal propertyTax,
 
@@ -37,13 +38,13 @@ public record PropertyRequest(
         Boolean acceptsPets,
 
         // address
-        @Size(max = 9) String zipCode,
+        @Pattern(regexp = "^$|^[0-9]{5}-?[0-9]{3}$", message = "CEP inválido") @Size(max = 9) String zipCode,
         @Size(max = 150) String street,
         @Size(max = 20) String number,
         @Size(max = 100) String complement,
         @Size(max = 100) String neighborhood,
         @NotBlank @Size(max = 100) String city,
-        @NotBlank @Size(min = 2, max = 2) String state,
+        @NotBlank @Pattern(regexp = "^[A-Za-z]{2}$", message = "UF deve conter 2 letras") String state,
         BigDecimal latitude,
         BigDecimal longitude
 ) {

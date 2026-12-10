@@ -1,0 +1,670 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ProblemDetail } from '../../../core/models/auth.models';
+import {
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_TYPE_LABELS,
+  PropertyPhoto,
+  PropertyPurpose,
+  PropertyRequest,
+  PropertyStatus,
+  PropertyType,
+} from '../../../core/models/property.models';
+import { PropertyService } from '../../../core/services/property.service';
+
+interface ViaCepResponse {
+  cep?: string;
+  logradouro?: string;
+  bairro?: string;
+  localidade?: string;
+  uf?: string;
+  erro?: boolean;
+}
+
+@Component({
+  selector: 'app-property-form',
+  standalone: true,
+  imports: [ReactiveFormsModule, FormsModule, RouterLink],
+  template: `
+    <div class="max-w-6xl mx-auto space-y-6 animate-fade-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <a routerLink="/properties" class="text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-[#CFA041]">
+            ← Voltar para imóveis
+          </a>
+          <h1 class="text-2xl sm:text-3xl font-light text-[#1B2430] mt-1">
+            {{ isEdit() ? 'Editar Imóvel' : 'Novo Imóvel' }}
+          </h1>
+          <div class="w-12 h-[2px] bg-[#CFA041] mt-1.5"></div>
+        </div>
+
+        @if (isEdit() && propertyId()) {
+          <a
+            [routerLink]="['/p', propertyId()]"
+            target="_blank"
+            class="px-4 py-2 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+          >
+            Ver página pública
+          </a>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <div class="rounded-sm bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="bg-white border border-slate-200 rounded-sm shadow-xs p-6 sm:p-8 space-y-8">
+        <!-- Dados principais -->
+        <section class="space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430] border-b border-slate-100 pb-2">
+            Informações Principais
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-3 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Código (opcional)</label>
+              <input formControlName="code" placeholder="Auto" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+
+            <div class="md:col-span-9 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Título *</label>
+              <input formControlName="title" placeholder="Ex: Apartamento 3 dormitórios no Centro" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+              @if (form.controls.title.touched && form.controls.title.invalid) {
+                <p class="text-xs text-red-600">Informe o título do imóvel.</p>
+              }
+            </div>
+
+            <div class="md:col-span-4 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Tipo *</label>
+              <select formControlName="type" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
+                @for (entry of typeEntries; track entry[0]) {
+                  <option [value]="entry[0]">{{ entry[1] }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="md:col-span-4 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Finalidade *</label>
+              <select formControlName="purpose" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
+                <option value="SALE">Venda</option>
+                <option value="RENT">Aluguel</option>
+                <option value="SALE_AND_RENT">Venda e Aluguel</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-4 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Status</label>
+              <select formControlName="status" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
+                @for (entry of statusEntries; track entry[0]) {
+                  <option [value]="entry[0]">{{ entry[1] }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="md:col-span-12 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Descrição</label>
+              <textarea formControlName="description" rows="4" placeholder="Detalhes do imóvel, diferenciais, proximidades..." class="w-full p-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Valores (Collapsible, 2 per row) -->
+        <section class="border border-slate-200 rounded-sm overflow-hidden">
+          <button
+            type="button"
+            (click)="pricesOpen.set(!pricesOpen())"
+            class="w-full px-5 py-3.5 bg-[#F6F7F9] hover:bg-slate-100 flex items-center justify-between text-left transition-colors cursor-pointer"
+          >
+            <span class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Valores (R$)</span>
+            <svg
+              class="w-4 h-4 text-slate-500 transition-transform duration-200"
+              [class.rotate-180]="pricesOpen()"
+              fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            >
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          @if (pricesOpen()) {
+            <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5 bg-white">
+              @if (isForSale()) {
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Valor de Venda (R$) *</label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">R$</span>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      [value]="salePriceDisplay()"
+                      (input)="onCurrencyInput($event, 'salePrice')"
+                      placeholder="650.000,00"
+                      class="w-full h-11 pl-10 pr-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                    />
+                  </div>
+                </div>
+              }
+
+              @if (isForRent()) {
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Valor de Aluguel (R$) *</label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">R$</span>
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      [value]="rentPriceDisplay()"
+                      (input)="onCurrencyInput($event, 'rentPrice')"
+                      placeholder="2.500,00"
+                      class="w-full h-11 pl-10 pr-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                    />
+                  </div>
+                </div>
+              }
+
+              <div class="space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Condomínio (R$)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">R$</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    [value]="condoFeeDisplay()"
+                    (input)="onCurrencyInput($event, 'condoFee')"
+                    placeholder="450,00"
+                    class="w-full h-11 pl-10 pr-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">IPTU Anual (R$)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">R$</span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    [value]="propertyTaxDisplay()"
+                    (input)="onCurrencyInput($event, 'propertyTax')"
+                    placeholder="1.800,00"
+                    class="w-full h-11 pl-10 pr-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- Características (Collapsible, 2 per row) -->
+        <section class="border border-slate-200 rounded-sm overflow-hidden">
+          <button
+            type="button"
+            (click)="featuresOpen.set(!featuresOpen())"
+            class="w-full px-5 py-3.5 bg-[#F6F7F9] hover:bg-slate-100 flex items-center justify-between text-left transition-colors cursor-pointer"
+          >
+            <span class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Características</span>
+            <svg
+              class="w-4 h-4 text-slate-500 transition-transform duration-200"
+              [class.rotate-180]="featuresOpen()"
+              fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            >
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          @if (featuresOpen()) {
+            <div class="p-5 space-y-5 bg-white">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Quartos</label>
+                  <input type="text" inputmode="numeric" formControlName="bedrooms" (input)="onlyDigits($event, 'bedrooms')" placeholder="Ex: 3" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Suítes</label>
+                  <input type="text" inputmode="numeric" formControlName="suites" (input)="onlyDigits($event, 'suites')" placeholder="Ex: 1" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Banheiros</label>
+                  <input type="text" inputmode="numeric" formControlName="bathrooms" (input)="onlyDigits($event, 'bathrooms')" placeholder="Ex: 2" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Vagas de Garagem</label>
+                  <input type="text" inputmode="numeric" formControlName="parkingSpaces" (input)="onlyDigits($event, 'parkingSpaces')" placeholder="Ex: 2" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Área Total (m²)</label>
+                  <input type="text" inputmode="decimal" formControlName="totalArea" (input)="onlyDecimal($event, 'totalArea')" placeholder="Ex: 180" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Área Construída (m²)</label>
+                  <input type="text" inputmode="decimal" formControlName="builtArea" (input)="onlyDecimal($event, 'builtArea')" placeholder="Ex: 145" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-6 pt-1">
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input type="checkbox" formControlName="furnished" class="accent-[#CFA041] w-4 h-4" />
+                  Mobiliado
+                </label>
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input type="checkbox" formControlName="acceptsPets" class="accent-[#CFA041] w-4 h-4" />
+                  Aceita pets
+                </label>
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- Endereço + ViaCEP -->
+        <section class="space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430] border-b border-slate-100 pb-2">
+            Endereço
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-3 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">CEP</label>
+              <div class="relative">
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  formControlName="zipCode"
+                  (input)="onCepInput($event)"
+                  maxlength="9"
+                  placeholder="00000-000"
+                  class="w-full h-11 px-3 pr-9 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                />
+                @if (cepLoading()) {
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 border-2 border-[#CFA041] border-t-transparent rounded-full animate-spin"></span>
+                }
+              </div>
+              @if (cepError()) {
+                <p class="text-xs text-red-600">{{ cepError() }}</p>
+              }
+            </div>
+            <div class="md:col-span-7 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Rua / Logradouro</label>
+              <input formControlName="street" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="md:col-span-2 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Número</label>
+              <input formControlName="number" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="md:col-span-4 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Bairro</label>
+              <input formControlName="neighborhood" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+            </div>
+            <div class="md:col-span-6 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Cidade *</label>
+              <input formControlName="city" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+              @if (form.controls.city.touched && form.controls.city.invalid) {
+                <p class="text-xs text-red-600">Informe a cidade.</p>
+              }
+            </div>
+            <div class="md:col-span-2 space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">UF *</label>
+              <input formControlName="state" (input)="onlyLettersUf($event)" maxlength="2" placeholder="SP" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm uppercase focus:outline-none focus:border-[#CFA041]" />
+              @if (form.controls.state.touched && form.controls.state.invalid) {
+                <p class="text-xs text-red-600">2 letras (ex: SP).</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Submit -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <a routerLink="/properties" class="px-5 py-2.5 rounded-sm border border-slate-300 text-slate-700 text-xs font-semibold uppercase tracking-wider hover:bg-slate-50">
+            Cancelar
+          </a>
+          <button
+            type="submit"
+            [disabled]="saving() || form.invalid"
+            class="px-6 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            {{ saving() ? 'Salvando...' : (isEdit() ? 'Salvar Alterações' : 'Cadastrar Imóvel') }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Photos Manager (available when editing) -->
+      @if (isEdit() && propertyId()) {
+        <section class="bg-white border border-slate-200 rounded-sm shadow-xs p-6 sm:p-8 space-y-5">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Fotos do Imóvel</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Cole a URL da imagem para adicionar à galeria e escolha a foto de capa.</p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="url" [(ngModel)]="newPhotoUrl" placeholder="https://..." class="flex-1 h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            <input type="text" [(ngModel)]="newPhotoCaption" placeholder="Legenda (opcional)" class="sm:w-52 h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            <button
+              type="button"
+              (click)="addPhoto()"
+              [disabled]="!newPhotoUrl.trim()"
+              class="h-10 px-5 rounded-sm bg-[#1B2430] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            >
+              Adicionar
+            </button>
+          </div>
+
+          @if (photos().length > 0) {
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              @for (photo of photos(); track photo.id) {
+                <div class="border border-slate-200 rounded-sm overflow-hidden">
+                  <div class="relative h-32 bg-slate-100">
+                    <img [src]="photo.url" [alt]="photo.caption || 'Foto'" class="w-full h-full object-cover" />
+                    @if (photo.cover) {
+                      <span class="absolute top-2 left-2 px-2 py-0.5 rounded-sm bg-[#CFA041] text-white text-[10px] font-bold uppercase">
+                        Capa
+                      </span>
+                    }
+                  </div>
+                  <div class="p-2 flex items-center justify-between text-xs">
+                    @if (!photo.cover) {
+                      <button type="button" (click)="setCover(photo.id)" class="text-[#1B2430] hover:text-[#CFA041] font-medium cursor-pointer">
+                        Definir capa
+                      </button>
+                    } @else {
+                      <span class="text-slate-400">Capa atual</span>
+                    }
+                    <button type="button" (click)="removePhoto(photo.id)" class="text-red-600 hover:text-red-700 cursor-pointer">
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  `,
+})
+export class PropertyFormComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly propertyService = inject(PropertyService);
+
+  readonly propertyId = signal<string | null>(null);
+  readonly isEdit = signal(false);
+  readonly saving = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly photos = signal<PropertyPhoto[]>([]);
+
+  readonly pricesOpen = signal(true);
+  readonly featuresOpen = signal(true);
+  readonly cepLoading = signal(false);
+  readonly cepError = signal<string | null>(null);
+
+  readonly salePriceDisplay = signal('');
+  readonly rentPriceDisplay = signal('');
+  readonly condoFeeDisplay = signal('');
+  readonly propertyTaxDisplay = signal('');
+
+  newPhotoUrl = '';
+  newPhotoCaption = '';
+
+  readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
+  readonly statusEntries = Object.entries(PROPERTY_STATUS_LABELS);
+
+  readonly form = this.fb.group({
+    code: [''],
+    title: ['', [Validators.required, Validators.maxLength(150)]],
+    description: [''],
+    type: ['HOUSE' as PropertyType, Validators.required],
+    purpose: ['SALE' as PropertyPurpose, Validators.required],
+    status: ['AVAILABLE' as PropertyStatus],
+    salePrice: [null as number | null],
+    rentPrice: [null as number | null],
+    condoFee: [null as number | null],
+    propertyTax: [null as number | null],
+    bedrooms: [''],
+    suites: [''],
+    bathrooms: [''],
+    parkingSpaces: [''],
+    totalArea: [''],
+    builtArea: [''],
+    furnished: [false],
+    acceptsPets: [false],
+    zipCode: [''],
+    street: [''],
+    number: [''],
+    complement: [''],
+    neighborhood: [''],
+    city: ['', Validators.required],
+    state: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)]],
+  });
+
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) {
+      this.propertyId.set(id);
+      this.isEdit.set(true);
+      this.loadProperty(id);
+    }
+  }
+
+  isForSale(): boolean {
+    const p = this.form.controls.purpose.value;
+    return p === 'SALE' || p === 'SALE_AND_RENT';
+  }
+
+  isForRent(): boolean {
+    const p = this.form.controls.purpose.value;
+    return p === 'RENT' || p === 'SALE_AND_RENT';
+  }
+
+  onCurrencyInput(event: Event, field: 'salePrice' | 'rentPrice' | 'condoFee' | 'propertyTax'): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '');
+    if (!digits) {
+      this.setCurrencyDisplay(field, '');
+      this.form.controls[field].setValue(null);
+      return;
+    }
+    const numericValue = Number(digits) / 100;
+    const formatted = this.formatBrl(numericValue);
+    this.setCurrencyDisplay(field, formatted);
+    input.value = formatted;
+    this.form.controls[field].setValue(numericValue);
+  }
+
+  onlyDigits(event: Event, field: 'bedrooms' | 'suites' | 'bathrooms' | 'parkingSpaces'): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/\D/g, '');
+    input.value = cleaned;
+    this.form.controls[field].setValue(cleaned, { emitEvent: false });
+  }
+
+  onlyDecimal(event: Event, field: 'totalArea' | 'builtArea'): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/[^0-9.,]/g, '');
+    input.value = cleaned;
+    this.form.controls[field].setValue(cleaned, { emitEvent: false });
+  }
+
+  onlyLettersUf(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const cleaned = input.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 2);
+    input.value = cleaned;
+    this.form.controls.state.setValue(cleaned, { emitEvent: false });
+  }
+
+  onCepInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '').slice(0, 8);
+    const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    input.value = formatted;
+    this.form.controls.zipCode.setValue(formatted, { emitEvent: false });
+    this.cepError.set(null);
+
+    if (digits.length === 8) {
+      this.lookupCep(digits);
+    }
+  }
+
+  private lookupCep(digits: string): void {
+    this.cepLoading.set(true);
+    this.cepError.set(null);
+    this.http.get<ViaCepResponse>(`https://viacep.com.br/ws/${digits}/json/`).subscribe({
+      next: (res) => {
+        this.cepLoading.set(false);
+        if (res.erro) {
+          this.cepError.set('CEP não encontrado.');
+          return;
+        }
+        this.form.patchValue({
+          street: res.logradouro || this.form.controls.street.value,
+          neighborhood: res.bairro || this.form.controls.neighborhood.value,
+          city: res.localidade || this.form.controls.city.value,
+          state: res.uf || this.form.controls.state.value,
+        });
+      },
+      error: () => {
+        this.cepLoading.set(false);
+        this.cepError.set('Erro ao consultar o CEP.');
+      },
+    });
+  }
+
+  private loadProperty(id: string): void {
+    this.propertyService.getById(id).subscribe({
+      next: (p) => {
+        this.form.patchValue({
+          code: p.code,
+          title: p.title,
+          description: p.description ?? '',
+          type: p.type,
+          purpose: p.purpose,
+          status: p.status,
+          salePrice: p.salePrice,
+          rentPrice: p.rentPrice,
+          condoFee: p.condoFee,
+          propertyTax: p.propertyTax,
+          bedrooms: p.bedrooms !== null ? String(p.bedrooms) : '',
+          suites: p.suites !== null ? String(p.suites) : '',
+          bathrooms: p.bathrooms !== null ? String(p.bathrooms) : '',
+          parkingSpaces: p.parkingSpaces !== null ? String(p.parkingSpaces) : '',
+          totalArea: p.totalArea !== null ? String(p.totalArea) : '',
+          builtArea: p.builtArea !== null ? String(p.builtArea) : '',
+          furnished: p.furnished,
+          acceptsPets: p.acceptsPets,
+          zipCode: p.zipCode ?? '',
+          street: p.street ?? '',
+          number: p.number ?? '',
+          complement: p.complement ?? '',
+          neighborhood: p.neighborhood ?? '',
+          city: p.city,
+          state: p.state,
+        });
+        this.salePriceDisplay.set(p.salePrice ? this.formatBrl(p.salePrice) : '');
+        this.rentPriceDisplay.set(p.rentPrice ? this.formatBrl(p.rentPrice) : '');
+        this.condoFeeDisplay.set(p.condoFee ? this.formatBrl(p.condoFee) : '');
+        this.propertyTaxDisplay.set(p.propertyTax ? this.formatBrl(p.propertyTax) : '');
+        this.photos.set(p.photos);
+      },
+      error: () => this.router.navigate(['/properties']),
+    });
+  }
+
+  onSubmit(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.saving()) return;
+    this.saving.set(true);
+    this.errorMessage.set(null);
+
+    const raw = this.form.getRawValue();
+    const payload: PropertyRequest = {
+      code: raw.code?.trim() || null,
+      title: raw.title!,
+      description: raw.description?.trim() || null,
+      type: raw.type!,
+      purpose: raw.purpose!,
+      status: raw.status || 'AVAILABLE',
+      salePrice: this.isForSale() ? raw.salePrice : null,
+      rentPrice: this.isForRent() ? raw.rentPrice : null,
+      condoFee: raw.condoFee,
+      propertyTax: raw.propertyTax,
+      bedrooms: this.parseIntOrNull(raw.bedrooms),
+      suites: this.parseIntOrNull(raw.suites),
+      bathrooms: this.parseIntOrNull(raw.bathrooms),
+      parkingSpaces: this.parseIntOrNull(raw.parkingSpaces),
+      totalArea: this.parseDecimalOrNull(raw.totalArea),
+      builtArea: this.parseDecimalOrNull(raw.builtArea),
+      furnished: !!raw.furnished,
+      acceptsPets: !!raw.acceptsPets,
+      zipCode: raw.zipCode?.trim() || null,
+      street: raw.street?.trim() || null,
+      number: raw.number?.trim() || null,
+      complement: raw.complement?.trim() || null,
+      neighborhood: raw.neighborhood?.trim() || null,
+      city: raw.city!,
+      state: raw.state!.toUpperCase(),
+    };
+
+    const req$ = this.isEdit() && this.propertyId()
+      ? this.propertyService.update(this.propertyId()!, payload)
+      : this.propertyService.create(payload);
+
+    req$.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.router.navigate(['/properties']);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.saving.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.errorMessage.set(problem?.detail || 'Não foi possível salvar o imóvel.');
+      },
+    });
+  }
+
+  addPhoto(): void {
+    const id = this.propertyId();
+    if (!id || !this.newPhotoUrl.trim()) return;
+    this.propertyService.addPhoto(id, this.newPhotoUrl.trim(), this.newPhotoCaption.trim() || undefined).subscribe(() => {
+      this.newPhotoUrl = '';
+      this.newPhotoCaption = '';
+      this.loadProperty(id);
+    });
+  }
+
+  setCover(photoId: string): void {
+    const id = this.propertyId();
+    if (!id) return;
+    this.propertyService.setCoverPhoto(id, photoId).subscribe(() => this.loadProperty(id));
+  }
+
+  removePhoto(photoId: string): void {
+    const id = this.propertyId();
+    if (!id) return;
+    this.propertyService.removePhoto(id, photoId).subscribe(() => this.loadProperty(id));
+  }
+
+  private setCurrencyDisplay(field: 'salePrice' | 'rentPrice' | 'condoFee' | 'propertyTax', value: string): void {
+    if (field === 'salePrice') this.salePriceDisplay.set(value);
+    if (field === 'rentPrice') this.rentPriceDisplay.set(value);
+    if (field === 'condoFee') this.condoFeeDisplay.set(value);
+    if (field === 'propertyTax') this.propertyTaxDisplay.set(value);
+  }
+
+  private formatBrl(value: number): string {
+    return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  private parseIntOrNull(val: string | null | undefined): number | null {
+    if (!val || !val.trim()) return null;
+    const n = parseInt(val.trim(), 10);
+    return Number.isNaN(n) ? null : n;
+  }
+
+  private parseDecimalOrNull(val: string | null | undefined): number | null {
+    if (!val || !val.trim()) return null;
+    const n = parseFloat(val.trim().replace(',', '.'));
+    return Number.isNaN(n) ? null : n;
+  }
+}
