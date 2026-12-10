@@ -63,12 +63,37 @@ import { UploadService } from '../../core/services/upload.service';
           </div>
         </section>
 
-        <!-- White-label Branding -->
+        <!-- White-label Branding (PRO / ENTERPRISE only) -->
         <section class="space-y-4">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430] border-b border-slate-100 pb-2">
-            Identidade Visual do Portal Público
-          </h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">
+              Identidade Visual do Portal Público
+            </h2>
+            @if (isEssential()) {
+              <span class="px-2.5 py-0.5 rounded-sm bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold uppercase tracking-wider">
+                🔒 Plano Profissional
+              </span>
+            }
+          </div>
+
+          @if (isEssential()) {
+            <div class="rounded-sm bg-[#F6F7F9] border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="text-sm text-slate-600 space-y-1">
+                <p class="font-semibold text-[#1B2430]">Seu plano atual é o Essencial.</p>
+                <p class="text-xs leading-relaxed">
+                  Seu portal público funciona com o visual padrão da Kaza. Para personalizar <strong>logo, banner, cor de destaque e link amigável</strong>, mude para o plano <strong>Profissional</strong>.
+                </p>
+              </div>
+              <button
+                type="button"
+                (click)="ui.openUpgradeModal('a personalização do seu portal')"
+                class="shrink-0 px-4 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Melhorar plano →
+              </button>
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Link personalizado (/corretor/...)</label>
               <input formControlName="slug" placeholder="ex: joao-imoveis" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
@@ -113,6 +138,7 @@ import { UploadService } from '../../core/services/upload.service';
               }
             </div>
           </div>
+          }
         </section>
 
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
@@ -134,12 +160,16 @@ import { UploadService } from '../../core/services/upload.service';
 export class ProfileComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly uploadService = inject(UploadService);
-  private readonly ui = inject(UiFeedbackService);
+  readonly ui = inject(UiFeedbackService);
   readonly auth = inject(AuthService);
 
   readonly saving = signal(false);
   readonly uploadingLogo = signal(false);
   readonly uploadingBanner = signal(false);
+
+  isEssential(): boolean {
+    return this.auth.broker()?.plan === 'ESSENTIAL';
+  }
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],

@@ -26,6 +26,15 @@ export class UiFeedbackService {
 
   readonly toasts = signal<ToastItem[]>([]);
   readonly activeConfirm = signal<ActiveConfirm | null>(null);
+  readonly upgradeModalFeature = signal<string | null>(null);
+
+  openUpgradeModal(featureName?: string): void {
+    this.upgradeModalFeature.set(featureName || 'este recurso');
+  }
+
+  closeUpgradeModal(): void {
+    this.upgradeModalFeature.set(null);
+  }
 
   success(message: string): void {
     this.showToast(message, 'success');

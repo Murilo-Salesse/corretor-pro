@@ -10,6 +10,7 @@ import {
   PropertySummary,
   PropertyType,
 } from '../../../core/models/property.models';
+import { AuthService } from '../../../core/services/auth.service';
 import { LeadService } from '../../../core/services/lead.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
@@ -303,13 +304,23 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
                       </span>
                     }
 
-                    <button
-                      type="button"
-                      (click)="openMatches(lead)"
-                      class="flex-1 h-8 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
-                    >
-                      Match ({{ countMatches(lead) }})
-                    </button>
+                    @if (isEssential()) {
+                      <button
+                        type="button"
+                        (click)="ui.openUpgradeModal('o Match Automático de imóveis')"
+                        class="flex-1 h-8 rounded-sm bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                      >
+                        🔒 Match • Melhorar plano
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="openMatches(lead)"
+                        class="flex-1 h-8 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                      >
+                        Match ({{ countMatches(lead) }})
+                      </button>
+                    }
                   </div>
                 </div>
               } @empty {
@@ -391,7 +402,12 @@ export class LeadsKanbanComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly leadService = inject(LeadService);
   private readonly propertyService = inject(PropertyService);
-  private readonly ui = inject(UiFeedbackService);
+  private readonly auth = inject(AuthService);
+  readonly ui = inject(UiFeedbackService);
+
+  isEssential(): boolean {
+    return this.auth.broker()?.plan === 'ESSENTIAL';
+  }
 
   readonly stages = LEAD_STAGES;
   readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);

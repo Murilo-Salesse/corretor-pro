@@ -1,23 +1,19 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BrandLogoComponent],
   template: `
     <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
       <header class="sticky top-0 z-40 bg-[#1B2430] text-white shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div class="flex items-center gap-6">
-            <a routerLink="/properties" class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-sm">
-              <svg class="w-5 h-5 text-[#CFA041]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-              </svg>
-              <span class="text-sm font-extrabold tracking-wide text-[#1B2430]">
-                CORRETOR<span class="text-[#CFA041]">PRO</span>
-              </span>
+            <a routerLink="/properties" class="hover:opacity-90 transition-opacity">
+              <app-brand-logo theme="dark" size="sm" />
             </a>
 
             <nav class="hidden sm:flex items-center gap-1 text-sm font-medium">

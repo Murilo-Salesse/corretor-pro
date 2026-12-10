@@ -50,6 +50,8 @@ export interface PropertyDetail {
   builtArea: number | null;
   furnished: boolean;
   acceptsPets: boolean;
+  amenities: string[];
+  nearbyPlaces: string[];
   zipCode: string | null;
   street: string | null;
   number: string | null;
@@ -83,14 +85,21 @@ export interface PublicProperty {
   builtArea: number | null;
   furnished: boolean;
   acceptsPets: boolean;
+  amenities: string[];
+  nearbyPlaces: string[];
+  street: string | null;
   neighborhood: string | null;
   city: string;
   state: string;
   photos: PropertyPhoto[];
   broker: {
+    id: string;
+    slug: string | null;
     name: string;
     phone: string | null;
     creci: string | null;
+    logoUrl: string | null;
+    primaryColor: string;
   };
 }
 
@@ -113,6 +122,8 @@ export interface PropertyRequest {
   builtArea?: number | null;
   furnished?: boolean;
   acceptsPets?: boolean;
+  amenities?: string[];
+  nearbyPlaces?: string[];
   zipCode?: string | null;
   street?: string | null;
   number?: string | null;
@@ -169,3 +180,39 @@ export const PROPERTY_STATUS_LABELS: Record<PropertyStatus, string> = {
   RENTED: 'Alugado',
   INACTIVE: 'Inativo',
 };
+
+export const PROPERTY_AMENITIES: string[] = [
+  'Churrasqueira',
+  'Piscina',
+  'Área Gourmet',
+  'Playground',
+  'Quadra',
+  'Academia',
+  'Salão de Festas',
+  'Portaria 24h',
+  'Ar Condicionado',
+  'Energia Solar',
+  'Varanda',
+  'Escritório',
+  'Quintal',
+  'Elevador',
+  'Pet Place',
+  'Bicicletário',
+  'Mini Mercado',
+  'Jardim',
+];
+
+export const NEARBY_PLACES: string[] = [
+  'Supermercado',
+  'Escola',
+  'Farmácia',
+  'Hospital',
+  'Shopping',
+  'Academia',
+  'Restaurantes',
+  'Padaria',
+  'Parque / Praça',
+  'Ponto de Ônibus',
+  'Banco',
+  'Faculdade',
+];

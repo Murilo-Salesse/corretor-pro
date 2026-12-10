@@ -22,4 +22,6 @@ public interface PropertyRepository extends JpaRepository<Property, UUID>, JpaSp
     boolean existsByBrokerIdAndCodeAndIdNot(UUID brokerId, String code, UUID id);
 
     Optional<Property> findByIdAndStatus(UUID id, PropertyStatus status);
+
+    long countByBrokerId(UUID brokerId);
 }

@@ -81,12 +81,16 @@ public class AuthService {
         broker.setName(request.name().trim());
         broker.setPhone(StringUtils.hasText(request.phone()) ? request.phone().trim() : null);
         broker.setCreci(StringUtils.hasText(request.creci()) ? request.creci().trim() : null);
-        broker.setSlug(normalizedSlug);
-        broker.setLogoUrl(StringUtils.hasText(request.logoUrl()) ? request.logoUrl().trim() : null);
-        broker.setBannerUrl(StringUtils.hasText(request.bannerUrl()) ? request.bannerUrl().trim() : null);
-        broker.setPrimaryColor(StringUtils.hasText(request.primaryColor()) ? request.primaryColor().trim() : "#CFA041");
         broker.setBio(StringUtils.hasText(request.bio()) ? request.bio().trim() : null);
         broker.setInstagram(StringUtils.hasText(request.instagram()) ? request.instagram().trim() : null);
+
+        // White-label branding only for PRO / ENTERPRISE
+        if (broker.getPlan() != null && broker.getPlan().supportsWhiteLabel()) {
+            broker.setSlug(normalizedSlug);
+            broker.setLogoUrl(StringUtils.hasText(request.logoUrl()) ? request.logoUrl().trim() : null);
+            broker.setBannerUrl(StringUtils.hasText(request.bannerUrl()) ? request.bannerUrl().trim() : null);
+            broker.setPrimaryColor(StringUtils.hasText(request.primaryColor()) ? request.primaryColor().trim() : "#CFA041");
+        }
 
         return BrokerResponse.from(brokerRepository.saveAndFlush(broker));
     }

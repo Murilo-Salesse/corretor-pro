@@ -86,6 +86,12 @@ public class Property extends BaseEntity {
     @Column(name = "accepts_pets", nullable = false)
     private boolean acceptsPets;
 
+    @Column(columnDefinition = "TEXT")
+    private String amenities;
+
+    @Column(name = "nearby_places", columnDefinition = "TEXT")
+    private String nearbyPlaces;
+
     // ---- address ----
     @Column(name = "zip_code", length = 9)
     private String zipCode;

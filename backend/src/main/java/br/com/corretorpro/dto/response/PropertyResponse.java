@@ -31,6 +31,8 @@ public record PropertyResponse(
         BigDecimal builtArea,
         boolean furnished,
         boolean acceptsPets,
+        List<String> amenities,
+        List<String> nearbyPlaces,
         String zipCode,
         String street,
         String number,
@@ -65,6 +67,8 @@ public record PropertyResponse(
                 property.getBuiltArea(),
                 property.isFurnished(),
                 property.isAcceptsPets(),
+                splitPipe(property.getAmenities()),
+                splitPipe(property.getNearbyPlaces()),
                 property.getZipCode(),
                 property.getStreet(),
                 property.getNumber(),
@@ -78,5 +82,13 @@ public record PropertyResponse(
                 property.getCreatedAt(),
                 property.getUpdatedAt()
         );
+    }
+
+    public static List<String> splitPipe(String raw) {
+        if (raw == null || raw.isBlank()) return List.of();
+        return java.util.Arrays.stream(raw.split("\\|"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 }

@@ -1,5 +1,6 @@
 package br.com.corretorpro.entity;
 
+import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,6 +37,10 @@ public class Broker extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private BrokerRole role = BrokerRole.BROKER;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private BrokerPlan plan = BrokerPlan.PRO;
 
     @Column(nullable = false)
     private boolean active = true;

@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Broker, BrokerRole, ProblemDetail } from '../../../core/models/auth.models';
+import { Broker, BrokerPlan, BrokerRole, ProblemDetail } from '../../../core/models/auth.models';
 import { AdminBrokerService } from '../../../core/services/admin-broker.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
@@ -56,6 +56,14 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
               <input formControlName="creci" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
             </div>
             <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Plano</label>
+              <select formControlName="plan" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
+                <option value="ESSENTIAL">Essencial</option>
+                <option value="PRO">Profissional</option>
+                <option value="ENTERPRISE">Imobiliária</option>
+              </select>
+            </div>
+            <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Perfil</label>
               <select formControlName="role" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
                 <option value="BROKER">Corretor</option>
@@ -79,6 +87,7 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
             <tr>
               <th class="px-4 py-3">Nome</th>
               <th class="px-4 py-3">E-mail</th>
+              <th class="px-4 py-3">Plano</th>
               <th class="px-4 py-3">CRECI / WhatsApp</th>
               <th class="px-4 py-3">Status</th>
               <th class="px-4 py-3">Criado em</th>
@@ -95,6 +104,16 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
                   </span>
                 </td>
                 <td class="px-4 py-3 text-slate-600">{{ b.email }}</td>
+                <td class="px-4 py-3">
+                  <select
+                    (change)="changePlan(b, $event)"
+                    class="h-8 px-2 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#1B2430] focus:outline-none focus:border-[#CFA041]"
+                  >
+                    <option value="ESSENTIAL" [selected]="b.plan === 'ESSENTIAL'">Essencial</option>
+                    <option value="PRO" [selected]="b.plan === 'PRO'">Profissional</option>
+                    <option value="ENTERPRISE" [selected]="b.plan === 'ENTERPRISE'">Imobiliária</option>
+                  </select>
+                </td>
                 <td class="px-4 py-3 text-xs text-slate-500">
                   {{ b.creci || '-' }} {{ b.phone ? '• ' + b.phone : '' }}
                 </td>
@@ -180,6 +199,7 @@ export class AdminBrokersComponent implements OnInit {
     phone: [''],
     creci: [''],
     role: ['BROKER' as BrokerRole],
+    plan: ['PRO' as BrokerPlan],
   });
 
   ngOnInit(): void {
@@ -202,6 +222,7 @@ export class AdminBrokersComponent implements OnInit {
         phone: raw.phone || null,
         creci: raw.creci || null,
         role: raw.role,
+        plan: raw.plan,
       })
       .subscribe({
         next: () => {
@@ -217,6 +238,17 @@ export class AdminBrokersComponent implements OnInit {
           this.ui.error(problem?.detail || 'Não foi possível criar o corretor.');
         },
       });
+  }
+
+  changePlan(broker: Broker, event: Event): void {
+    const plan = (event.target as HTMLSelectElement).value as BrokerPlan;
+    this.adminService.updatePlan(broker.id, plan).subscribe({
+      next: () => {
+        this.ui.success(`Plano de ${broker.name} alterado para ${plan}!`);
+        this.loadBrokers();
+      },
+      error: () => this.ui.error('Não foi possível alterar o plano.'),
+    });
   }
 
   async toggleStatus(broker: Broker): Promise<void> {

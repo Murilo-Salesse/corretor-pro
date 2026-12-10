@@ -1,6 +1,7 @@
 package br.com.corretorpro.dto.response;
 
 import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
 
 import java.time.OffsetDateTime;
@@ -13,6 +14,7 @@ public record BrokerResponse(
         String phone,
         String creci,
         BrokerRole role,
+        BrokerPlan plan,
         boolean active,
         boolean mustChangePassword,
         String slug,
@@ -31,6 +33,7 @@ public record BrokerResponse(
                 broker.getPhone(),
                 broker.getCreci(),
                 broker.getRole(),
+                broker.getPlan() != null ? broker.getPlan() : BrokerPlan.PRO,
                 broker.isActive(),
                 broker.isMustChangePassword(),
                 broker.getSlug(),

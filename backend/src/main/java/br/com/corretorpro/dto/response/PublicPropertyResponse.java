@@ -33,6 +33,9 @@ public record PublicPropertyResponse(
         BigDecimal builtArea,
         boolean furnished,
         boolean acceptsPets,
+        List<String> amenities,
+        List<String> nearbyPlaces,
+        String street,
         String neighborhood,
         String city,
         String state,
@@ -42,6 +45,8 @@ public record PublicPropertyResponse(
         PublicBrokerInfo broker
 ) {
     public record PublicBrokerInfo(
+            UUID id,
+            String slug,
             String name,
             String phone,
             String creci,
@@ -50,6 +55,8 @@ public record PublicPropertyResponse(
     ) {
         public static PublicBrokerInfo from(Broker broker) {
             return new PublicBrokerInfo(
+                    broker.getId(),
+                    broker.getSlug(),
                     broker.getName(),
                     broker.getPhone(),
                     broker.getCreci(),
@@ -79,6 +86,9 @@ public record PublicPropertyResponse(
                 property.getBuiltArea(),
                 property.isFurnished(),
                 property.isAcceptsPets(),
+                PropertyResponse.splitPipe(property.getAmenities()),
+                PropertyResponse.splitPipe(property.getNearbyPlaces()),
+                property.getStreet(),
                 property.getNeighborhood(),
                 property.getCity(),
                 property.getState(),

@@ -1,5 +1,6 @@
 package br.com.corretorpro.dto.request;
 
+import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -15,6 +16,7 @@ public record CreateBrokerRequest(
         @NotBlank @Size(min = 8, max = 72) String password, // BCrypt ignores bytes after 72
         @Size(max = 20) String phone,
         @Size(max = 20) String creci,
-        BrokerRole role
+        BrokerRole role,
+        BrokerPlan plan
 ) {
 }

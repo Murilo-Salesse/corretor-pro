@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Broker, CreateBrokerRequest } from '../models/auth.models';
+import { Broker, BrokerPlan, CreateBrokerRequest } from '../models/auth.models';
 import { PageResponse } from '../models/property.models';
 
 @Injectable({ providedIn: 'root' })
@@ -20,6 +20,10 @@ export class AdminBrokerService {
 
   updateStatus(id: string, active: boolean): Observable<Broker> {
     return this.http.patch<Broker>(`${this.apiUrl}/${id}/status`, { active });
+  }
+
+  updatePlan(id: string, plan: BrokerPlan): Observable<Broker> {
+    return this.http.patch<Broker>(`${this.apiUrl}/${id}/plan`, { plan });
   }
 
   resetPassword(id: string, newPassword: string): Observable<Broker> {

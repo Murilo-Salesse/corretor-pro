@@ -1,7 +1,8 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_TYPE_LABELS,
@@ -14,29 +15,45 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 @Component({
   selector: 'app-public-property',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
   template: `
     <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
-      <!-- Clean Header -->
-      <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+      <!-- Header matching the broker's public portal -->
+      <header class="bg-[#1B2430] text-white sticky top-0 z-40 shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-2.5">
-            <svg class="w-6 h-6 text-[#CFA041]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-            </svg>
-            <div class="leading-none">
-              <span class="block text-sm font-extrabold tracking-wide text-[#1B2430]">
-                {{ property()?.broker?.name || 'CorretorPro' }}
-              </span>
-              @if (property()?.broker?.creci) {
-                <span class="block text-[10px] font-semibold text-[#CFA041]">CRECI {{ property()!.broker.creci }}</span>
-              }
-            </div>
+          <div class="flex items-center gap-4">
+            @if (property(); as prop) {
+              <a
+                [routerLink]="['/corretor', prop.broker.slug || prop.broker.id]"
+                class="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-sm hover:opacity-95 transition-opacity"
+              >
+                @if (prop.broker.logoUrl) {
+                  <img [src]="prop.broker.logoUrl" [alt]="prop.broker.name" class="h-8 max-w-[130px] object-contain" />
+                } @else {
+                  <svg class="w-5 h-5" [style.color]="accentColor()" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
+                  </svg>
+                  <div class="leading-none">
+                    <span class="block text-sm font-extrabold text-[#1B2430]">{{ prop.broker.name }}</span>
+                    @if (prop.broker.creci) {
+                      <span class="block text-[10px] font-semibold" [style.color]="accentColor()">CRECI {{ prop.broker.creci }}</span>
+                    }
+                  </div>
+                }
+              </a>
+
+              <a
+                [routerLink]="['/corretor', prop.broker.slug || prop.broker.id]"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-white/20 hover:bg-white/10 text-xs font-semibold uppercase tracking-wider text-white transition-colors"
+              >
+                ← Voltar
+              </a>
+            }
           </div>
 
           @if (property(); as prop) {
             <div class="flex items-center gap-3">
-              <span class="hidden sm:inline text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span class="hidden md:inline text-xs font-semibold uppercase tracking-wider" [style.color]="accentColor()">
                 Ref. {{ prop.code }}
               </span>
               @if (whatsappBaseUrl(prop); as wa) {
@@ -44,7 +61,7 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
                   [href]="wa"
                   target="_blank"
                   rel="noopener"
-                  class="px-3.5 py-1.5 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-semibold transition-colors"
+                  class="px-3.5 py-2 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
                 >
                   WhatsApp
                 </a>
@@ -64,9 +81,18 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
           </div>
         </div>
       } @else if (property(); as prop) {
-        <!-- Panoramic Photo Strip -->
+        <!-- Panoramic Photo Strip OR Satellite View -->
         <section class="relative w-full bg-slate-200">
-          @if (prop.photos.length > 0) {
+          @if (heroMode() === 'satellite') {
+            <div class="w-full h-72 sm:h-96 bg-slate-900">
+              <iframe
+                [src]="satelliteEmbedUrl(prop)"
+                class="w-full h-full border-0"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+              ></iframe>
+            </div>
+          } @else if (prop.photos.length > 0) {
             <div class="grid grid-cols-1 md:grid-cols-3 gap-1 h-72 sm:h-96 overflow-hidden">
               @for (photo of prop.photos.slice(0, 3); track photo.id; let idx = $index) {
                 <button
@@ -84,25 +110,36 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
                 </button>
               }
             </div>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 relative">
-              <div class="absolute bottom-4 left-4 sm:left-6 flex items-center gap-2">
-                <span class="px-3 py-1 rounded-sm bg-[#1B2430]/90 text-white text-xs font-semibold uppercase tracking-wider">
-                  {{ purposeLabels[prop.purpose] }}
-                </span>
-                <button
-                  type="button"
-                  (click)="openLightbox(0)"
-                  class="px-3 py-1 rounded-sm bg-white/95 hover:bg-white text-[#1B2430] text-xs font-semibold shadow-sm cursor-pointer"
-                >
-                  {{ prop.photos.length }} foto(s)
-                </button>
-              </div>
-            </div>
           } @else {
             <div class="h-64 flex items-center justify-center text-slate-400 text-sm">
               Sem fotos cadastradas para este imóvel
             </div>
           }
+
+          <!-- Raised badges (never clipped by the overlapping card) + Photos/Satellite toggle -->
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 relative">
+            <div class="absolute bottom-10 left-4 sm:left-6 flex flex-wrap items-center gap-2 z-20">
+              <span class="px-3 py-1 rounded-sm bg-[#1B2430]/95 text-white text-xs font-semibold uppercase tracking-wider shadow-sm">
+                {{ purposeLabels[prop.purpose] }}
+              </span>
+              <button
+                type="button"
+                (click)="heroMode.set('photos')"
+                class="px-3 py-1 rounded-sm text-xs font-semibold shadow-sm cursor-pointer transition-colors"
+                [class]="heroMode() === 'photos' ? 'bg-white text-[#1B2430]' : 'bg-[#1B2430]/80 text-white hover:bg-[#1B2430]'"
+              >
+                📷 Fotos ({{ prop.photos.length }})
+              </button>
+              <button
+                type="button"
+                (click)="heroMode.set('satellite')"
+                class="px-3 py-1 rounded-sm text-xs font-semibold shadow-sm cursor-pointer transition-colors"
+                [class]="heroMode() === 'satellite' ? 'bg-white text-[#1B2430]' : 'bg-[#1B2430]/80 text-white hover:bg-[#1B2430]'"
+              >
+                🛰 Satélite
+              </button>
+            </div>
+          </div>
         </section>
 
         <!-- Main Content + Sticky Sidebar -->
@@ -112,7 +149,7 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
             <div class="lg:col-span-8 space-y-5">
               <!-- Title Card -->
               <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#CFA041]">
+                <span class="text-xs font-semibold uppercase tracking-wider" [style.color]="accentColor()">
                   {{ typeLabels[prop.type] }} • Ref. {{ prop.code }}
                 </span>
                 <h1 class="text-2xl sm:text-3xl font-semibold text-[#1B2430] mt-1">{{ prop.title }}</h1>
@@ -172,9 +209,48 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
                 </div>
               }
 
+              <!-- Amenities Card -->
+              @if (prop.amenities && prop.amenities.length > 0) {
+                <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs space-y-4">
+                  <h2 class="text-lg font-semibold text-[#1B2430]">Instalações e Diferenciais</h2>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+                    @for (item of prop.amenities; track item) {
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold" [style.color]="accentColor()">✓</span>
+                        <span>{{ item }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Nearby Places Card -->
+              @if (prop.nearbyPlaces && prop.nearbyPlaces.length > 0) {
+                <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs space-y-4">
+                  <h2 class="text-lg font-semibold text-[#1B2430]">Nas proximidades do imóvel</h2>
+                  <div class="flex flex-wrap gap-2">
+                    @for (place of prop.nearbyPlaces; track place) {
+                      <span class="px-3 py-1.5 rounded-sm bg-[#F6F7F9] border border-slate-200 text-xs font-medium text-slate-700">
+                        📍 {{ place }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+
               <!-- Areas & Location -->
               <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs space-y-4">
-                <h2 class="text-lg font-semibold text-[#1B2430]">Áreas e Localização</h2>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <h2 class="text-lg font-semibold text-[#1B2430]">Áreas e Localização</h2>
+                  <a
+                    [href]="googleMapsUrl(prop)"
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                  >
+                    📍 Ver no Maps
+                  </a>
+                </div>
                 <div class="grid sm:grid-cols-3 gap-4 text-sm">
                   @if (prop.totalArea !== null) {
                     <div class="p-3 border border-slate-100 rounded-sm">
@@ -230,7 +306,7 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 
             <!-- Right Sticky Sidebar: Price + Broker + Lead Form -->
             <aside class="lg:col-span-4 lg:sticky lg:top-20">
-              <div class="bg-white border border-slate-200 border-t-4 border-t-[#CFA041] rounded-sm p-6 shadow-md space-y-5">
+              <div class="bg-white border border-slate-200 border-t-4 rounded-sm p-6 shadow-md space-y-5" [style.border-top-color]="accentColor()">
                 <!-- Price -->
                 <div class="space-y-1 pb-4 border-b border-slate-100">
                   @if (prop.salePrice) {
@@ -339,11 +415,13 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 export class PublicPropertyComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly propertyService = inject(PropertyService);
   private readonly leadService = inject(LeadService);
   private readonly ui = inject(UiFeedbackService);
 
   readonly property = signal<PublicProperty | null>(null);
+  readonly heroMode = signal<'photos' | 'satellite'>('photos');
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly lightboxIndex = signal<number | null>(null);
@@ -379,6 +457,21 @@ export class PublicPropertyComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  accentColor(): string {
+    return this.property()?.broker?.primaryColor || '#CFA041';
+  }
+
+  googleMapsUrl(prop: PublicProperty): string {
+    const query = [prop.street, prop.neighborhood, prop.city, prop.state, 'Brasil'].filter(Boolean).join(', ');
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  }
+
+  satelliteEmbedUrl(prop: PublicProperty): SafeResourceUrl {
+    const query = [prop.street, prop.neighborhood, prop.city, prop.state, 'Brasil'].filter(Boolean).join(', ');
+    const url = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=k&z=18&output=embed`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
   }
 
   openLightbox(index: number): void {

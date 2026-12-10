@@ -5,6 +5,7 @@ import br.com.corretorpro.dto.request.ResetPasswordRequest;
 import br.com.corretorpro.dto.response.BrokerResponse;
 import br.com.corretorpro.dto.response.PageResponse;
 import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
 import br.com.corretorpro.exception.BadRequestException;
 import br.com.corretorpro.exception.ConflictException;
@@ -43,6 +44,7 @@ public class BrokerService {
         broker.setPhone(request.phone());
         broker.setCreci(request.creci());
         broker.setRole(request.role() != null ? request.role() : BrokerRole.BROKER);
+        broker.setPlan(request.plan() != null ? request.plan() : BrokerPlan.PRO);
         broker.setMustChangePassword(true);
 
         return BrokerResponse.from(brokerRepository.saveAndFlush(broker));
@@ -61,6 +63,13 @@ public class BrokerService {
 
         Broker broker = findOrThrow(brokerId);
         broker.setActive(active);
+        return BrokerResponse.from(brokerRepository.saveAndFlush(broker));
+    }
+
+    @Transactional
+    public BrokerResponse updatePlan(UUID brokerId, BrokerPlan plan) {
+        Broker broker = findOrThrow(brokerId);
+        broker.setPlan(plan);
         return BrokerResponse.from(brokerRepository.saveAndFlush(broker));
     }
 

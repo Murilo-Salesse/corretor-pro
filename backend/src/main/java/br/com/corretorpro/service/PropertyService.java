@@ -289,6 +289,8 @@ public class PropertyService {
         property.setBuiltArea(request.builtArea());
         property.setFurnished(Boolean.TRUE.equals(request.furnished()));
         property.setAcceptsPets(Boolean.TRUE.equals(request.acceptsPets()));
+        property.setAmenities(joinPipe(request.amenities()));
+        property.setNearbyPlaces(joinPipe(request.nearbyPlaces()));
         property.setZipCode(request.zipCode());
         property.setStreet(request.street());
         property.setNumber(request.number());
@@ -298,6 +300,16 @@ public class PropertyService {
         property.setState(request.state().trim().toUpperCase(Locale.ROOT));
         property.setLatitude(request.latitude());
         property.setLongitude(request.longitude());
+    }
+
+    private String joinPipe(List<String> items) {
+        if (items == null || items.isEmpty()) return null;
+        String joined = items.stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .distinct()
+                .collect(java.util.stream.Collectors.joining("|"));
+        return joined.isEmpty() ? null : joined;
     }
 
     private String resolveCode(UUID brokerId, String requestedCode, PropertyType type) {

@@ -2,6 +2,7 @@ package br.com.corretorpro.controller;
 
 import br.com.corretorpro.dto.request.CreateBrokerRequest;
 import br.com.corretorpro.dto.request.ResetPasswordRequest;
+import br.com.corretorpro.dto.request.UpdateBrokerPlanRequest;
 import br.com.corretorpro.dto.request.UpdateBrokerStatusRequest;
 import br.com.corretorpro.dto.response.BrokerResponse;
 import br.com.corretorpro.dto.response.PageResponse;
@@ -49,6 +50,12 @@ public class AdminBrokerController {
     public BrokerResponse updateStatus(@PathVariable UUID id,
                                        @Valid @RequestBody UpdateBrokerStatusRequest request) {
         return brokerService.updateStatus(id, request.active(), currentBroker.id());
+    }
+
+    @PatchMapping("/{id}/plan")
+    public BrokerResponse updatePlan(@PathVariable UUID id,
+                                     @Valid @RequestBody UpdateBrokerPlanRequest request) {
+        return brokerService.updatePlan(id, request.plan());
     }
 
     @PostMapping("/{id}/reset-password")

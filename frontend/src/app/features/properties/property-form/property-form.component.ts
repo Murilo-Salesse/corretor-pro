@@ -4,6 +4,8 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProblemDetail } from '../../../core/models/auth.models';
 import {
+  NEARBY_PLACES,
+  PROPERTY_AMENITIES,
   PROPERTY_STATUS_LABELS,
   PROPERTY_TYPE_LABELS,
   PropertyPhoto,
@@ -12,6 +14,7 @@ import {
   PropertyStatus,
   PropertyType,
 } from '../../../core/models/property.models';
+import { AuthService } from '../../../core/services/auth.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { UploadService } from '../../../core/services/upload.service';
@@ -108,16 +111,26 @@ interface ViaCepResponse {
             </div>
 
             <div class="md:col-span-12 space-y-1">
-              <div class="flex items-center justify-between">
+              <div class="flex items-center justify-between gap-2">
                 <label class="text-xs font-semibold uppercase text-slate-600">Descrição</label>
-                <button
-                  type="button"
-                  (click)="generateDescription()"
-                  [disabled]="generatingDesc()"
-                  class="px-3 py-1 rounded-sm bg-[#1B2430] hover:bg-slate-800 disabled:opacity-50 text-[#CFA041] text-[11px] font-semibold uppercase tracking-wider cursor-pointer"
-                >
-                  {{ generatingDesc() ? 'Gerando...' : '✦ Gerar descrição com IA' }}
-                </button>
+                @if (isEssential()) {
+                  <button
+                    type="button"
+                    (click)="ui.openUpgradeModal('a geração de descrição com IA')"
+                    class="px-3 py-1 rounded-sm bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold uppercase tracking-wider cursor-pointer"
+                  >
+                    🔒 IA • Melhorar plano
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="generateDescription()"
+                    [disabled]="generatingDesc()"
+                    class="px-3 py-1 rounded-sm bg-[#1B2430] hover:bg-slate-800 disabled:opacity-50 text-[#CFA041] text-[11px] font-semibold uppercase tracking-wider cursor-pointer"
+                  >
+                    {{ generatingDesc() ? 'Gerando...' : '✦ Gerar descrição com IA' }}
+                  </button>
+                }
               </div>
               <textarea formControlName="description" rows="4" placeholder="Detalhes do imóvel, diferenciais, proximidades..." class="w-full p-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"></textarea>
             </div>
@@ -266,6 +279,44 @@ interface ViaCepResponse {
                   Aceita pets
                 </label>
               </div>
+
+              <!-- Quick-toggle Amenities -->
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <label class="text-xs font-semibold uppercase text-slate-600">Instalações / Diferenciais</label>
+                <div class="flex flex-wrap gap-2">
+                  @for (item of amenityOptions; track item) {
+                    <button
+                      type="button"
+                      (click)="toggleAmenity(item)"
+                      class="px-3 py-1.5 rounded-sm text-xs font-medium border transition-colors cursor-pointer"
+                      [class]="selectedAmenities().includes(item)
+                        ? 'bg-[#1B2430] text-[#CFA041] border-[#1B2430]'
+                        : 'bg-white text-slate-600 border-slate-300 hover:border-[#CFA041]'"
+                    >
+                      {{ selectedAmenities().includes(item) ? '✓ ' : '+ ' }}{{ item }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Quick-toggle Nearby Places -->
+              <div class="pt-3 border-t border-slate-100 space-y-2">
+                <label class="text-xs font-semibold uppercase text-slate-600">Nas proximidades do imóvel</label>
+                <div class="flex flex-wrap gap-2">
+                  @for (place of nearbyOptions; track place) {
+                    <button
+                      type="button"
+                      (click)="toggleNearby(place)"
+                      class="px-3 py-1.5 rounded-sm text-xs font-medium border transition-colors cursor-pointer"
+                      [class]="selectedNearby().includes(place)
+                        ? 'bg-[#CFA041] text-white border-[#CFA041]'
+                        : 'bg-white text-slate-600 border-slate-300 hover:border-[#CFA041]'"
+                    >
+                      {{ selectedNearby().includes(place) ? '✓ ' : '+ ' }}{{ place }}
+                    </button>
+                  }
+                </div>
+              </div>
             </div>
           }
         </section>
@@ -405,7 +456,12 @@ export class PropertyFormComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly propertyService = inject(PropertyService);
   private readonly uploadService = inject(UploadService);
-  private readonly ui = inject(UiFeedbackService);
+  private readonly auth = inject(AuthService);
+  readonly ui = inject(UiFeedbackService);
+
+  isEssential(): boolean {
+    return this.auth.broker()?.plan === 'ESSENTIAL';
+  }
 
   readonly propertyId = signal<string | null>(null);
   readonly isEdit = signal(false);
@@ -430,6 +486,10 @@ export class PropertyFormComponent implements OnInit {
 
   readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
   readonly statusEntries = Object.entries(PROPERTY_STATUS_LABELS);
+  readonly amenityOptions = PROPERTY_AMENITIES;
+  readonly nearbyOptions = NEARBY_PLACES;
+  readonly selectedAmenities = signal<string[]>([]);
+  readonly selectedNearby = signal<string[]>([]);
 
   readonly form = this.fb.group({
     code: [''],
@@ -585,6 +645,8 @@ export class PropertyFormComponent implements OnInit {
         this.rentPriceDisplay.set(p.rentPrice ? this.formatBrl(p.rentPrice) : '');
         this.condoFeeDisplay.set(p.condoFee ? this.formatBrl(p.condoFee) : '');
         this.propertyTaxDisplay.set(p.propertyTax ? this.formatBrl(p.propertyTax) : '');
+        this.selectedAmenities.set(p.amenities ?? []);
+        this.selectedNearby.set(p.nearbyPlaces ?? []);
         this.photos.set(p.photos);
       },
       error: () => this.router.navigate(['/properties']),
@@ -617,6 +679,8 @@ export class PropertyFormComponent implements OnInit {
       builtArea: this.parseDecimalOrNull(raw.builtArea),
       furnished: !!raw.furnished,
       acceptsPets: !!raw.acceptsPets,
+      amenities: this.selectedAmenities(),
+      nearbyPlaces: this.selectedNearby(),
       zipCode: raw.zipCode?.trim() || null,
       street: raw.street?.trim() || null,
       number: raw.number?.trim() || null,
@@ -756,6 +820,18 @@ export class PropertyFormComponent implements OnInit {
       },
       error: () => this.ui.error('Não foi possível remover a foto.'),
     });
+  }
+
+  toggleAmenity(item: string): void {
+    this.selectedAmenities.update((list) =>
+      list.includes(item) ? list.filter((i) => i !== item) : [...list, item],
+    );
+  }
+
+  toggleNearby(item: string): void {
+    this.selectedNearby.update((list) =>
+      list.includes(item) ? list.filter((i) => i !== item) : [...list, item],
+    );
   }
 
   private setCurrencyDisplay(field: 'salePrice' | 'rentPrice' | 'condoFee' | 'propertyTax', value: string): void {

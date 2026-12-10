@@ -1,4 +1,5 @@
 export type BrokerRole = 'ADMIN' | 'BROKER';
+export type BrokerPlan = 'ESSENTIAL' | 'PRO' | 'ENTERPRISE';
 
 export interface Broker {
   id: string;
@@ -7,6 +8,7 @@ export interface Broker {
   phone: string | null;
   creci: string | null;
   role: BrokerRole;
+  plan: BrokerPlan;
   active: boolean;
   mustChangePassword: boolean;
   slug: string | null;
@@ -37,6 +39,7 @@ export interface CreateBrokerRequest {
   phone?: string | null;
   creci?: string | null;
   role?: BrokerRole;
+  plan?: BrokerPlan;
 }
 
 export interface AuthResponse {

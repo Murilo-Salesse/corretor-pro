@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record PropertyRequest(
         /** Optional on create: auto-generated when blank. */
@@ -36,6 +37,8 @@ public record PropertyRequest(
         @DecimalMin(value = "0.01") BigDecimal builtArea,
         Boolean furnished,
         Boolean acceptsPets,
+        List<String> amenities,
+        List<String> nearbyPlaces,
 
         // address
         @Pattern(regexp = "^$|^[0-9]{5}-?[0-9]{3}$", message = "CEP inválido") @Size(max = 9) String zipCode,

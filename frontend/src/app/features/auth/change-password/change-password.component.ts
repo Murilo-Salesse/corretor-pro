@@ -6,21 +6,17 @@ import { ZardInputComponent } from '@/shared/components/input';
 import { ProblemDetail } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-change-password',
   standalone: true,
-  imports: [ReactiveFormsModule, ZardInputComponent],
+  imports: [ReactiveFormsModule, ZardInputComponent, BrandLogoComponent],
   template: `
     <div class="min-h-screen flex items-center justify-center bg-[#F6F7F9] p-4">
       <div class="w-full max-w-md bg-white rounded-sm shadow-xl p-6 sm:p-8 border-t-4 border-[#CFA041] animate-fade-up">
-        <div class="flex items-center gap-2 mb-5">
-          <svg class="w-6 h-6 text-[#CFA041]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-          </svg>
-          <span class="text-sm font-extrabold tracking-wide text-[#1B2430]">
-            CORRETOR<span class="text-[#CFA041]">PRO</span>
-          </span>
+        <div class="mb-5">
+          <app-brand-logo theme="light" size="sm" />
         </div>
 
         <h1 class="text-2xl font-semibold text-[#1B2430]">Alterar senha</h1>
