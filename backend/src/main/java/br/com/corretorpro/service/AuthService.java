@@ -86,6 +86,8 @@ public class AuthService {
         broker.setCity(StringUtils.hasText(request.city()) ? request.city().trim() : null);
         broker.setState(StringUtils.hasText(request.state()) ? request.state().trim().toUpperCase(Locale.ROOT) : null);
         broker.setBusinessHours(StringUtils.hasText(request.businessHours()) ? request.businessHours().trim() : null);
+        broker.setAboutPhotoUrl(StringUtils.hasText(request.aboutPhotoUrl()) ? request.aboutPhotoUrl().trim() : null);
+        broker.setStartedYear(request.startedYear());
 
         // White-label branding only for PRO / ENTERPRISE
         if (broker.getPlan() != null && broker.getPlan().supportsWhiteLabel()) {

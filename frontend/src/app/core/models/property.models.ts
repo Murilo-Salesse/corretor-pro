@@ -150,6 +150,8 @@ export interface PublicPortal {
     city: string | null;
     state: string | null;
     businessHours: string | null;
+    aboutPhotoUrl: string | null;
+    startedYear: number | null;
   };
   properties: PageResponse<PropertySummary>;
 }

@@ -26,6 +26,8 @@ public record BrokerResponse(
         String city,
         String state,
         String businessHours,
+        String aboutPhotoUrl,
+        Integer startedYear,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -48,6 +50,8 @@ public record BrokerResponse(
                 broker.getCity(),
                 broker.getState(),
                 broker.getBusinessHours(),
+                broker.getAboutPhotoUrl(),
+                broker.getStartedYear(),
                 broker.getCreatedAt()
         );
     }

@@ -127,6 +127,16 @@ public class DevDataSeeder implements ApplicationRunner {
             essential.setBusinessHours("Seg. a Sex.: 09:00 às 18:00");
             brokerRepository.save(essential);
         }
+        if (pro.getStartedYear() == null) {
+            pro.setStartedYear(2016);
+            pro.setAboutPhotoUrl("https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=900&q=80");
+            brokerRepository.save(pro);
+        }
+        if (essential.getStartedYear() == null) {
+            essential.setStartedYear(2020);
+            essential.setAboutPhotoUrl("https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=80");
+            brokerRepository.save(essential);
+        }
         backfillCoordinates(essential.getId());
         backfillCoordinates(pro.getId());
     }

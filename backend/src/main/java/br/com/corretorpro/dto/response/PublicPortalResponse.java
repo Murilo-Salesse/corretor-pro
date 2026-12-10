@@ -24,7 +24,9 @@ public record PublicPortalResponse(
             String instagram,
             String city,
             String state,
-            String businessHours
+            String businessHours,
+            String aboutPhotoUrl,
+            Integer startedYear
     ) {
         public static PublicBrokerProfile from(Broker broker) {
             return new PublicBrokerProfile(
@@ -40,7 +42,9 @@ public record PublicPortalResponse(
                     broker.getInstagram(),
                     broker.getCity(),
                     broker.getState(),
-                    broker.getBusinessHours()
+                    broker.getBusinessHours(),
+                    broker.getAboutPhotoUrl(),
+                    broker.getStartedYear()
             );
         }
     }

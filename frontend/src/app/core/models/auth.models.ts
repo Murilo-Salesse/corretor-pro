@@ -20,6 +20,8 @@ export interface Broker {
   city: string | null;
   state: string | null;
   businessHours: string | null;
+  aboutPhotoUrl: string | null;
+  startedYear: number | null;
   createdAt: string;
 }
 
@@ -36,6 +38,8 @@ export interface UpdateProfileRequest {
   city?: string | null;
   state?: string | null;
   businessHours?: string | null;
+  aboutPhotoUrl?: string | null;
+  startedYear?: number | null;
 }
 
 export interface CreateBrokerRequest {

@@ -76,4 +76,10 @@ public class Broker extends BaseEntity {
 
     @Column(name = "business_hours", length = 200)
     private String businessHours;
+
+    @Column(name = "about_photo_url", length = 500)
+    private String aboutPhotoUrl;
+
+    @Column(name = "started_year")
+    private Integer startedYear;
 }

@@ -18,6 +18,8 @@ public record UpdateProfileRequest(
         @Size(max = 100) String instagram,
         @Size(max = 100) String city,
         @Pattern(regexp = "^$|^[A-Za-z]{2}$", message = "UF deve conter 2 letras") String state,
-        @Size(max = 200) String businessHours
+        @Size(max = 200) String businessHours,
+        @Size(max = 500) String aboutPhotoUrl,
+        Integer startedYear
 ) {
 }
