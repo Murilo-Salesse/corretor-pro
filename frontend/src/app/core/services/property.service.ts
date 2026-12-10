@@ -88,4 +88,8 @@ export class PropertyService {
   removePhoto(propertyId: string, photoId: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${propertyId}/photos/${photoId}`);
   }
+
+  generateDescription(payload: Partial<PropertyRequest>): Observable<{ description: string }> {
+    return this.http.post<{ description: string }>(`${this.apiUrl}/generate-description`, payload);
+  }
 }

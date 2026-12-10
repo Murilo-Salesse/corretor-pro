@@ -1,5 +1,6 @@
 package br.com.corretorpro.controller;
 
+import br.com.corretorpro.dto.request.GenerateDescriptionRequest;
 import br.com.corretorpro.dto.request.PropertyPhotoRequest;
 import br.com.corretorpro.dto.request.PropertyRequest;
 import br.com.corretorpro.dto.request.UpdatePropertyStatusRequest;
@@ -11,6 +12,7 @@ import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyStatus;
 import br.com.corretorpro.entity.enums.PropertyType;
 import br.com.corretorpro.security.CurrentBroker;
+import br.com.corretorpro.service.AiDescriptionService;
 import br.com.corretorpro.service.PropertyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -38,7 +41,13 @@ import java.util.UUID;
 public class PropertyController {
 
     private final PropertyService propertyService;
+    private final AiDescriptionService aiDescriptionService;
     private final CurrentBroker currentBroker;
+
+    @PostMapping("/generate-description")
+    public Map<String, String> generateDescription(@RequestBody GenerateDescriptionRequest request) {
+        return Map.of("description", aiDescriptionService.generate(request));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

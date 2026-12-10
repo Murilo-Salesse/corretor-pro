@@ -1,0 +1,257 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Broker, BrokerRole, ProblemDetail } from '../../../core/models/auth.models';
+import { AdminBrokerService } from '../../../core/services/admin-broker.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+
+@Component({
+  selector: 'app-admin-brokers',
+  standalone: true,
+  imports: [ReactiveFormsModule, FormsModule, DatePipe],
+  template: `
+    <div class="space-y-6 animate-fade-up">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-light text-[#1B2430]">Corretores (Admin)</h1>
+          <div class="flex items-center gap-2 mt-1.5">
+            <span class="w-12 h-[2px] bg-[#CFA041]"></span>
+            <span class="text-xs text-slate-500">{{ brokers().length }} conta(s) cadastrada(s)</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="showForm.set(!showForm())"
+          class="px-5 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+        >
+          {{ showForm() ? 'Fechar' : '+ Novo Corretor' }}
+        </button>
+      </div>
+
+      @if (showForm()) {
+        <form [formGroup]="form" (ngSubmit)="createBroker()" class="bg-white border border-slate-200 border-t-4 border-t-[#CFA041] rounded-sm p-6 shadow-xs space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Criar conta de corretor</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Nome *</label>
+              <input formControlName="name" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">E-mail *</label>
+              <input type="email" formControlName="email" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Senha temporária (mín. 8) *</label>
+              <input type="text" formControlName="password" placeholder="Ex: corretor123" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">WhatsApp</label>
+              <input formControlName="phone" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">CRECI</label>
+              <input formControlName="creci" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Perfil</label>
+              <select formControlName="role" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
+                <option value="BROKER">Corretor</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" (click)="showForm.set(false)" class="px-4 py-2 rounded-sm border border-slate-300 text-xs font-semibold uppercase text-slate-600 cursor-pointer">Cancelar</button>
+            <button type="submit" [disabled]="saving() || form.invalid" class="px-5 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase cursor-pointer">
+              {{ saving() ? 'Criando...' : 'Criar conta' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- Brokers Table -->
+      <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#F6F7F9] border-b border-slate-200 text-xs uppercase text-slate-600">
+            <tr>
+              <th class="px-4 py-3">Nome</th>
+              <th class="px-4 py-3">E-mail</th>
+              <th class="px-4 py-3">CRECI / WhatsApp</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3">Criado em</th>
+              <th class="px-4 py-3 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (b of brokers(); track b.id) {
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-medium text-[#1B2430]">
+                  {{ b.name }}
+                  <span class="ml-1.5 px-1.5 py-0.5 rounded-sm text-[10px] font-semibold uppercase bg-slate-100 text-slate-600">
+                    {{ b.role }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-slate-600">{{ b.email }}</td>
+                <td class="px-4 py-3 text-xs text-slate-500">
+                  {{ b.creci || '-' }} {{ b.phone ? '• ' + b.phone : '' }}
+                </td>
+                <td class="px-4 py-3">
+                  <span
+                    class="px-2 py-0.5 rounded-sm text-xs font-semibold"
+                    [class]="b.active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'"
+                  >
+                    {{ b.active ? 'Ativo' : 'Desativado' }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-xs text-slate-500">{{ b.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="openResetModal(b)"
+                    class="px-2.5 py-1 rounded-sm border border-slate-300 hover:border-[#CFA041] text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    Redefinir senha
+                  </button>
+                  @if (b.id !== auth.broker()?.id) {
+                    <button
+                      type="button"
+                      (click)="toggleStatus(b)"
+                      class="px-2.5 py-1 rounded-sm text-xs font-semibold cursor-pointer"
+                      [class]="b.active ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                    >
+                      {{ b.active ? 'Desativar' : 'Ativar' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Reset Password Modal -->
+      @if (resetTarget(); as target) {
+        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4" (click)="resetTarget.set(null)">
+          <div class="bg-white rounded-sm shadow-2xl border border-slate-200 border-t-4 border-t-[#CFA041] max-w-md w-full p-6 space-y-4" (click)="$event.stopPropagation()">
+            <h3 class="text-lg font-semibold text-[#1B2430]">Redefinir senha de {{ target.name }}</h3>
+            <p class="text-xs text-slate-500">O corretor será obrigado a escolher uma nova senha no próximo login.</p>
+            <input
+              type="text"
+              [(ngModel)]="resetPasswordValue"
+              placeholder="Nova senha temporária (mín. 8 caracteres)"
+              class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm"
+            />
+            <div class="flex justify-end gap-2">
+              <button type="button" (click)="resetTarget.set(null)" class="px-4 py-2 rounded-sm border border-slate-300 text-xs font-semibold uppercase text-slate-600 cursor-pointer">Cancelar</button>
+              <button
+                type="button"
+                (click)="confirmResetPassword()"
+                [disabled]="resetPasswordValue.length < 8"
+                class="px-5 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase cursor-pointer"
+              >
+                Salvar senha
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  `,
+})
+export class AdminBrokersComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly adminService = inject(AdminBrokerService);
+  private readonly ui = inject(UiFeedbackService);
+  readonly auth = inject(AuthService);
+
+  readonly brokers = signal<Broker[]>([]);
+  readonly showForm = signal(false);
+  readonly saving = signal(false);
+  readonly resetTarget = signal<Broker | null>(null);
+  resetPasswordValue = '';
+
+  readonly form = this.fb.nonNullable.group({
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    phone: [''],
+    creci: [''],
+    role: ['BROKER' as BrokerRole],
+  });
+
+  ngOnInit(): void {
+    this.loadBrokers();
+  }
+
+  loadBrokers(): void {
+    this.adminService.list().subscribe((res) => this.brokers.set(res.content));
+  }
+
+  createBroker(): void {
+    if (this.form.invalid || this.saving()) return;
+    this.saving.set(true);
+    const raw = this.form.getRawValue();
+    this.adminService
+      .create({
+        name: raw.name,
+        email: raw.email,
+        password: raw.password,
+        phone: raw.phone || null,
+        creci: raw.creci || null,
+        role: raw.role,
+      })
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.form.reset({ role: 'BROKER' });
+          this.showForm.set(false);
+          this.ui.success('Conta de corretor criada com sucesso!');
+          this.loadBrokers();
+        },
+        error: (err: HttpErrorResponse) => {
+          this.saving.set(false);
+          const problem = err.error as ProblemDetail | undefined;
+          this.ui.error(problem?.detail || 'Não foi possível criar o corretor.');
+        },
+      });
+  }
+
+  async toggleStatus(broker: Broker): Promise<void> {
+    const action = broker.active ? 'desativar' : 'reativar';
+    const confirmed = await this.ui.confirm({
+      title: broker.active ? 'Desativar corretor' : 'Ativar corretor',
+      message: `Deseja ${action} a conta de ${broker.name}?`,
+      confirmLabel: broker.active ? 'Desativar' : 'Ativar',
+      danger: broker.active,
+    });
+    if (!confirmed) return;
+
+    this.adminService.updateStatus(broker.id, !broker.active).subscribe({
+      next: () => {
+        this.ui.success(`Corretor ${broker.active ? 'desativado' : 'ativado'} com sucesso.`);
+        this.loadBrokers();
+      },
+      error: () => this.ui.error('Não foi possível alterar o status.'),
+    });
+  }
+
+  openResetModal(broker: Broker): void {
+    this.resetPasswordValue = '';
+    this.resetTarget.set(broker);
+  }
+
+  confirmResetPassword(): void {
+    const target = this.resetTarget();
+    if (!target || this.resetPasswordValue.length < 8) return;
+    this.adminService.resetPassword(target.id, this.resetPasswordValue).subscribe({
+      next: () => {
+        this.resetTarget.set(null);
+        this.ui.success(`Senha de ${target.name} redefinida!`);
+      },
+      error: () => this.ui.error('Não foi possível redefinir a senha.'),
+    });
+  }
+}

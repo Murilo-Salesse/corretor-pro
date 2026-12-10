@@ -35,6 +35,29 @@ import { AuthService } from '../../core/services/auth.service';
               >
                 Clientes
               </a>
+              <a
+                routerLink="/visits"
+                routerLinkActive="bg-[#CFA041] text-white"
+                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Visitas
+              </a>
+              <a
+                routerLink="/profile"
+                routerLinkActive="bg-[#CFA041] text-white"
+                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Meu Perfil
+              </a>
+              @if (auth.isAdmin()) {
+                <a
+                  routerLink="/admin/brokers"
+                  routerLinkActive="bg-[#CFA041] text-white"
+                  class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                >
+                  Admin
+                </a>
+              }
             </nav>
           </div>
 

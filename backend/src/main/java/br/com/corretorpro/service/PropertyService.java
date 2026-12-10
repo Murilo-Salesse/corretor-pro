@@ -141,23 +141,30 @@ public class PropertyService {
     }
 
     @Transactional(readOnly = true)
-    public PublicPortalResponse getPublicPortal(UUID brokerId,
+    public PublicPortalResponse getPublicPortal(String brokerKey,
                                                 PropertyType type,
                                                 PropertyPurpose purpose,
                                                 String search,
                                                 Pageable pageable) {
-        Broker broker = brokerRepository.findById(brokerId)
-                .filter(Broker::isActive)
-                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        Broker broker = resolveActiveBroker(brokerKey);
 
         PageResponse<PropertySummaryResponse> properties = list(
-                brokerId, PropertyStatus.AVAILABLE, type, purpose, null, null, search, pageable);
+                broker.getId(), PropertyStatus.AVAILABLE, type, purpose, null, null, search, pageable);
 
-        return new PublicPortalResponse(
-                new PublicPortalResponse.PublicBrokerProfile(
-                        broker.getId(), broker.getName(), broker.getPhone(), broker.getCreci()),
-                properties
-        );
+        return new PublicPortalResponse(PublicPortalResponse.PublicBrokerProfile.from(broker), properties);
+    }
+
+    private Broker resolveActiveBroker(String brokerKey) {
+        try {
+            UUID id = UUID.fromString(brokerKey);
+            return brokerRepository.findById(id)
+                    .filter(Broker::isActive)
+                    .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        } catch (IllegalArgumentException ignored) {
+            return brokerRepository.findBySlug(brokerKey)
+                    .filter(Broker::isActive)
+                    .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        }
     }
 
     @Transactional

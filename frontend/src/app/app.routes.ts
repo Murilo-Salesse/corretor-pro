@@ -1,12 +1,15 @@
 import { Routes } from '@angular/router';
-import { authGuard, changePasswordGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, changePasswordGuard, guestGuard } from './core/guards/auth.guard';
+import { AdminBrokersComponent } from './features/admin/admin-brokers/admin-brokers.component';
 import { ChangePasswordComponent } from './features/auth/change-password/change-password.component';
 import { LoginComponent } from './features/auth/login/login.component';
 import { LeadsKanbanComponent } from './features/leads/leads-kanban/leads-kanban.component';
+import { ProfileComponent } from './features/profile/profile.component';
 import { PropertiesListComponent } from './features/properties/properties-list/properties-list.component';
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
 import { PublicPortalComponent } from './features/properties/public-portal/public-portal.component';
 import { PublicPropertyComponent } from './features/properties/public-property/public-property.component';
+import { VisitsComponent } from './features/visits/visits.component';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
 export const routes: Routes = [
@@ -23,6 +26,9 @@ export const routes: Routes = [
       { path: 'properties/new', component: PropertyFormComponent },
       { path: 'properties/:id/edit', component: PropertyFormComponent },
       { path: 'leads', component: LeadsKanbanComponent },
+      { path: 'visits', component: VisitsComponent },
+      { path: 'profile', component: ProfileComponent },
+      { path: 'admin/brokers', component: AdminBrokersComponent, canActivate: [adminGuard] },
       { path: '', pathMatch: 'full', redirectTo: 'properties' },
     ],
   },

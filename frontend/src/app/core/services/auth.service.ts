@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, Broker, ChangePasswordRequest, LoginRequest } from '../models/auth.models';
+import { AuthResponse, Broker, ChangePasswordRequest, LoginRequest, UpdateProfileRequest } from '../models/auth.models';
 
 const TOKEN_KEY = 'corretorpro_token';
 const BROKER_KEY = 'corretorpro_broker';
@@ -49,6 +49,15 @@ export class AuthService {
 
   refreshMe(): Observable<Broker> {
     return this.http.get<Broker>(`${this.apiUrl}/me`).pipe(
+      tap((broker) => {
+        localStorage.setItem(BROKER_KEY, JSON.stringify(broker));
+        this._broker.set(broker);
+      }),
+    );
+  }
+
+  updateProfile(request: UpdateProfileRequest): Observable<Broker> {
+    return this.http.put<Broker>(`${this.apiUrl}/profile`, request).pipe(
       tap((broker) => {
         localStorage.setItem(BROKER_KEY, JSON.stringify(broker));
         this._broker.set(broker);

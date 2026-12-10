@@ -2,6 +2,7 @@ package br.com.corretorpro.controller;
 
 import br.com.corretorpro.dto.request.ChangePasswordRequest;
 import br.com.corretorpro.dto.request.LoginRequest;
+import br.com.corretorpro.dto.request.UpdateProfileRequest;
 import br.com.corretorpro.dto.response.AuthResponse;
 import br.com.corretorpro.dto.response.BrokerResponse;
 import br.com.corretorpro.security.CurrentBroker;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -40,5 +42,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(currentBroker.id(), request);
+    }
+
+    @PutMapping("/profile")
+    public BrokerResponse updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+        return authService.updateProfile(currentBroker.id(), request);
     }
 }

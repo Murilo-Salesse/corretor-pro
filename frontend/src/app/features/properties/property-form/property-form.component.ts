@@ -14,6 +14,7 @@ import {
 } from '../../../core/models/property.models';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+import { UploadService } from '../../../core/services/upload.service';
 
 interface ViaCepResponse {
   cep?: string;
@@ -107,7 +108,17 @@ interface ViaCepResponse {
             </div>
 
             <div class="md:col-span-12 space-y-1">
-              <label class="text-xs font-semibold uppercase text-slate-600">Descrição</label>
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold uppercase text-slate-600">Descrição</label>
+                <button
+                  type="button"
+                  (click)="generateDescription()"
+                  [disabled]="generatingDesc()"
+                  class="px-3 py-1 rounded-sm bg-[#1B2430] hover:bg-slate-800 disabled:opacity-50 text-[#CFA041] text-[11px] font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  {{ generatingDesc() ? 'Gerando...' : '✦ Gerar descrição com IA' }}
+                </button>
+              </div>
               <textarea formControlName="description" rows="4" placeholder="Detalhes do imóvel, diferenciais, proximidades..." class="w-full p-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"></textarea>
             </div>
           </div>
@@ -334,12 +345,16 @@ interface ViaCepResponse {
         <section class="bg-white border border-slate-200 rounded-sm shadow-xs p-6 sm:p-8 space-y-5">
           <div>
             <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Fotos do Imóvel</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Cole a URL da imagem para adicionar à galeria e escolha a foto de capa.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Envie fotos direto do celular/computador ou cole uma URL de imagem.</p>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-3">
-            <input type="url" [(ngModel)]="newPhotoUrl" placeholder="https://..." class="flex-1 h-10 px-3 rounded-sm border border-slate-300 text-sm" />
-            <input type="text" [(ngModel)]="newPhotoCaption" placeholder="Legenda (opcional)" class="sm:w-52 h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            <label class="h-10 px-4 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider flex items-center justify-center cursor-pointer shrink-0">
+              {{ uploadingPhoto() ? 'Enviando...' : '↑ Enviar foto' }}
+              <input type="file" accept="image/*" class="hidden" (change)="onPhotoFileSelected($event)" />
+            </label>
+            <input type="url" [(ngModel)]="newPhotoUrl" placeholder="Ou cole uma URL https://..." class="flex-1 h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            <input type="text" [(ngModel)]="newPhotoCaption" placeholder="Legenda (opcional)" class="sm:w-44 h-10 px-3 rounded-sm border border-slate-300 text-sm" />
             <button
               type="button"
               (click)="addPhoto()"
@@ -389,11 +404,14 @@ export class PropertyFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly propertyService = inject(PropertyService);
+  private readonly uploadService = inject(UploadService);
   private readonly ui = inject(UiFeedbackService);
 
   readonly propertyId = signal<string | null>(null);
   readonly isEdit = signal(false);
   readonly saving = signal(false);
+  readonly uploadingPhoto = signal(false);
+  readonly generatingDesc = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly photos = signal<PropertyPhoto[]>([]);
 
@@ -626,6 +644,72 @@ export class PropertyFormComponent implements OnInit {
         this.ui.error(msg);
       },
     });
+  }
+
+  onPhotoFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const id = this.propertyId();
+    if (!file || !id) return;
+
+    this.uploadingPhoto.set(true);
+    this.uploadService.uploadImage(file).subscribe({
+      next: (res) => {
+        this.propertyService.addPhoto(id, res.url, this.newPhotoCaption.trim() || undefined).subscribe({
+          next: () => {
+            this.uploadingPhoto.set(false);
+            this.newPhotoCaption = '';
+            input.value = '';
+            this.ui.success('Foto enviada e adicionada!');
+            this.loadProperty(id);
+          },
+          error: () => {
+            this.uploadingPhoto.set(false);
+            this.ui.error('Não foi possível salvar a foto no imóvel.');
+          },
+        });
+      },
+      error: () => {
+        this.uploadingPhoto.set(false);
+        this.ui.error('Não foi possível fazer upload da imagem.');
+      },
+    });
+  }
+
+  generateDescription(): void {
+    if (this.generatingDesc()) return;
+    this.generatingDesc.set(true);
+    const raw = this.form.getRawValue();
+    this.propertyService
+      .generateDescription({
+        title: raw.title || '',
+        type: raw.type || 'HOUSE',
+        purpose: raw.purpose || 'SALE',
+        salePrice: this.isForSale() ? raw.salePrice : null,
+        rentPrice: this.isForRent() ? raw.rentPrice : null,
+        bedrooms: this.parseIntOrNull(raw.bedrooms),
+        suites: this.parseIntOrNull(raw.suites),
+        bathrooms: this.parseIntOrNull(raw.bathrooms),
+        parkingSpaces: this.parseIntOrNull(raw.parkingSpaces),
+        totalArea: this.parseDecimalOrNull(raw.totalArea),
+        builtArea: this.parseDecimalOrNull(raw.builtArea),
+        furnished: !!raw.furnished,
+        acceptsPets: !!raw.acceptsPets,
+        neighborhood: raw.neighborhood || null,
+        city: raw.city || '',
+        state: raw.state || '',
+      })
+      .subscribe({
+        next: (res) => {
+          this.generatingDesc.set(false);
+          this.form.controls.description.setValue(res.description);
+          this.ui.success('Descrição gerada! Você pode editar como quiser.');
+        },
+        error: () => {
+          this.generatingDesc.set(false);
+          this.ui.error('Não foi possível gerar a descrição.');
+        },
+      });
   }
 
   addPhoto(): void {

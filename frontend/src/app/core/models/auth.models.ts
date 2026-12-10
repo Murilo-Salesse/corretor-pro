@@ -9,7 +9,34 @@ export interface Broker {
   role: BrokerRole;
   active: boolean;
   mustChangePassword: boolean;
+  slug: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  primaryColor: string;
+  bio: string | null;
+  instagram: string | null;
   createdAt: string;
+}
+
+export interface UpdateProfileRequest {
+  name: string;
+  phone?: string | null;
+  creci?: string | null;
+  slug?: string | null;
+  logoUrl?: string | null;
+  bannerUrl?: string | null;
+  primaryColor?: string | null;
+  bio?: string | null;
+  instagram?: string | null;
+}
+
+export interface CreateBrokerRequest {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string | null;
+  creci?: string | null;
+  role?: BrokerRole;
 }
 
 export interface AuthResponse {

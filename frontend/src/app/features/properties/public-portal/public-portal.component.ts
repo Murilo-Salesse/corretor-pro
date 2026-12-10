@@ -22,19 +22,23 @@ import { PropertyService } from '../../../core/services/property.service';
       <header class="bg-[#1B2430] text-white shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div class="flex items-center gap-2.5 bg-white px-3.5 py-1.5 rounded-sm">
-            <svg class="w-5 h-5 text-[#CFA041]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-            </svg>
-            <div class="leading-none">
-              <span class="block text-sm font-extrabold text-[#1B2430]">
-                {{ portal()?.broker?.name || 'CorretorPro' }}
-              </span>
-              @if (portal()?.broker?.creci) {
-                <span class="block text-[10px] font-semibold tracking-wider text-[#CFA041]">
-                  CRECI {{ portal()!.broker.creci }}
+            @if (portal()?.broker?.logoUrl) {
+              <img [src]="portal()!.broker.logoUrl!" [alt]="portal()!.broker.name" class="h-8 max-w-[140px] object-contain" />
+            } @else {
+              <svg class="w-5 h-5" [style.color]="accentColor()" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
+              </svg>
+              <div class="leading-none">
+                <span class="block text-sm font-extrabold text-[#1B2430]">
+                  {{ portal()?.broker?.name || 'CorretorPro' }}
                 </span>
-              }
-            </div>
+                @if (portal()?.broker?.creci) {
+                  <span class="block text-[10px] font-semibold tracking-wider" [style.color]="accentColor()">
+                    CRECI {{ portal()!.broker.creci }}
+                  </span>
+                }
+              </div>
+            }
           </div>
 
           @if (whatsappUrl(); as wa) {
@@ -49,6 +53,22 @@ import { PropertyService } from '../../../core/services/property.service';
           }
         </div>
       </header>
+
+      <!-- Optional Custom Banner -->
+      @if (portal()?.broker?.bannerUrl) {
+        <div
+          class="relative h-56 sm:h-72 bg-cover bg-center flex items-center justify-center"
+          [style.background-image]="'url(' + portal()!.broker.bannerUrl + ')'"
+        >
+          <div class="absolute inset-0 bg-black/50"></div>
+          <div class="relative z-10 text-center text-white px-4 max-w-2xl">
+            <h1 class="text-3xl sm:text-4xl font-light">{{ portal()!.broker.name }}</h1>
+            @if (portal()!.broker.bio) {
+              <p class="text-sm sm:text-base text-white/85 mt-2">{{ portal()!.broker.bio }}</p>
+            }
+          </div>
+        </div>
+      }
 
       <!-- Main -->
       <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -232,6 +252,10 @@ export class PublicPortalComponent implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  accentColor(): string {
+    return this.portal()?.broker?.primaryColor || '#CFA041';
   }
 
   whatsappUrl(): string | null {

@@ -44,6 +44,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ROUTES = {
             "/api/auth/login",
             "/api/public/**",
+            "/uploads/**",
             "/actuator/health"
     };
 

@@ -25,6 +25,16 @@ export const changePasswordGuard: CanActivateFn = () => {
   return true;
 };
 
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated() || !auth.isAdmin()) {
+    return router.createUrlTree(['/properties']);
+  }
+  return true;
+};
+
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);

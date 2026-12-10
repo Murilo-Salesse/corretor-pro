@@ -128,6 +128,12 @@ export interface PublicPortal {
     name: string;
     phone: string | null;
     creci: string | null;
+    slug: string | null;
+    logoUrl: string | null;
+    bannerUrl: string | null;
+    primaryColor: string;
+    bio: string | null;
+    instagram: string | null;
   };
   properties: PageResponse<PropertySummary>;
 }

@@ -41,9 +41,21 @@ public record PublicPropertyResponse(
         List<PropertyPhotoResponse> photos,
         PublicBrokerInfo broker
 ) {
-    public record PublicBrokerInfo(String name, String phone, String creci) {
+    public record PublicBrokerInfo(
+            String name,
+            String phone,
+            String creci,
+            String logoUrl,
+            String primaryColor
+    ) {
         public static PublicBrokerInfo from(Broker broker) {
-            return new PublicBrokerInfo(broker.getName(), broker.getPhone(), broker.getCreci());
+            return new PublicBrokerInfo(
+                    broker.getName(),
+                    broker.getPhone(),
+                    broker.getCreci(),
+                    broker.getLogoUrl(),
+                    broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041"
+            );
         }
     }
 

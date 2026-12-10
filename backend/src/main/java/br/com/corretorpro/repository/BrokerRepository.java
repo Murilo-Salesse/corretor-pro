@@ -17,4 +17,10 @@ public interface BrokerRepository extends JpaRepository<Broker, UUID> {
     boolean existsByEmail(String email);
 
     boolean existsByRole(BrokerRole role);
+
+    @Query("select b from Broker b where lower(b.slug) = lower(:slug)")
+    Optional<Broker> findBySlug(String slug);
+
+    @Query("select count(b) > 0 from Broker b where lower(b.slug) = lower(:slug) and b.id <> :id")
+    boolean existsBySlugAndIdNot(String slug, UUID id);
 }

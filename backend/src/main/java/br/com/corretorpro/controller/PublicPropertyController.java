@@ -48,13 +48,13 @@ public class PublicPropertyController {
         return leadService.captureFromPublicProperty(id, request);
     }
 
-    @GetMapping("/brokers/{brokerId}/properties")
+    @GetMapping("/brokers/{brokerKey}/properties")
     public PublicPortalResponse getBrokerPortal(
-            @PathVariable UUID brokerId,
+            @PathVariable String brokerKey,
             @RequestParam(required = false) PropertyType type,
             @RequestParam(required = false) PropertyPurpose purpose,
             @RequestParam(required = false) String search,
             @PageableDefault(size = 24, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return propertyService.getPublicPortal(brokerId, type, purpose, search, pageable);
+        return propertyService.getPublicPortal(brokerKey, type, purpose, search, pageable);
     }
 }

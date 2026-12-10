@@ -35,13 +35,13 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
           @if (auth.broker(); as broker) {
             <button
               type="button"
-              (click)="copyPortalLink(broker.id)"
+              (click)="copyPortalLink(broker.slug || broker.id)"
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
             >
               {{ portalCopied() ? '✓ Link do portal copiado!' : 'Copiar link do portal' }}
             </button>
             <a
-              [routerLink]="['/corretor', broker.id]"
+              [routerLink]="['/corretor', broker.slug || broker.id]"
               target="_blank"
               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 text-xs font-semibold uppercase tracking-wider transition-colors"
             >

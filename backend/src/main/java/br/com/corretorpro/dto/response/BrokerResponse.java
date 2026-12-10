@@ -15,6 +15,12 @@ public record BrokerResponse(
         BrokerRole role,
         boolean active,
         boolean mustChangePassword,
+        String slug,
+        String logoUrl,
+        String bannerUrl,
+        String primaryColor,
+        String bio,
+        String instagram,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -27,6 +33,12 @@ public record BrokerResponse(
                 broker.getRole(),
                 broker.isActive(),
                 broker.isMustChangePassword(),
+                broker.getSlug(),
+                broker.getLogoUrl(),
+                broker.getBannerUrl(),
+                broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041",
+                broker.getBio(),
+                broker.getInstagram(),
                 broker.getCreatedAt()
         );
     }

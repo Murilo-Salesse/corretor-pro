@@ -43,4 +43,23 @@ public class Broker extends BaseEntity {
     /** True when the password was set by an admin and must be changed on next login. */
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword;
+
+    // ---- white-label portal branding ----
+    @Column(length = 80)
+    private String slug;
+
+    @Column(name = "logo_url", length = 500)
+    private String logoUrl;
+
+    @Column(name = "banner_url", length = 500)
+    private String bannerUrl;
+
+    @Column(name = "primary_color", length = 7)
+    private String primaryColor = "#CFA041";
+
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+
+    @Column(length = 100)
+    private String instagram;
 }
