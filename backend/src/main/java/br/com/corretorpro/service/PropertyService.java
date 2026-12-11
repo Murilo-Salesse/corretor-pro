@@ -43,6 +43,7 @@ public class PropertyService {
     private final PropertyRepository propertyRepository;
     private final PropertyPhotoRepository photoRepository;
     private final BrokerRepository brokerRepository;
+    private final NearbyPoiService nearbyPoiService;
 
     private static final long ESSENTIAL_PROPERTY_LIMIT = 30;
 
@@ -141,13 +142,24 @@ public class PropertyService {
         return PropertyResponse.from(property, photos);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public PublicPropertyResponse getPublicById(UUID propertyId) {
         Property property = propertyRepository.findByIdAndStatus(propertyId, PropertyStatus.AVAILABLE)
                 .filter(p -> p.getBroker().isActive())
                 .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
+        property.setViewsCount(property.getViewsCount() + 1);
+        propertyRepository.save(property);
         List<PropertyPhoto> photos = photoRepository.findAllByPropertyIdOrderByPositionAscCreatedAtAsc(propertyId);
-        return PublicPropertyResponse.from(property, photos);
+        var cachedNearby = nearbyPoiService.getCachedNearby(property);
+        return PublicPropertyResponse.from(property, photos, cachedNearby);
+    }
+
+    @Transactional
+    public List<NearbyPoiService.NearbyCategoryGroup> getPublicNearby(UUID propertyId) {
+        Property property = propertyRepository.findByIdAndStatus(propertyId, PropertyStatus.AVAILABLE)
+                .filter(p -> p.getBroker().isActive())
+                .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
+        return nearbyPoiService.getOrFetchNearby(property);
     }
 
     @Transactional(readOnly = true)
@@ -308,8 +320,13 @@ public class PropertyService {
         property.setNeighborhood(request.neighborhood());
         property.setCity(request.city().trim());
         property.setState(request.state().trim().toUpperCase(Locale.ROOT));
+        boolean coordsChanged = !java.util.Objects.equals(property.getLatitude(), request.latitude())
+                || !java.util.Objects.equals(property.getLongitude(), request.longitude());
         property.setLatitude(request.latitude());
         property.setLongitude(request.longitude());
+        if (coordsChanged) {
+            property.setNearbyPlacesJson(null);
+        }
     }
 
     private String joinPipe(List<String> items) {

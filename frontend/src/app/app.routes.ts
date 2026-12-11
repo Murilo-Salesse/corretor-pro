@@ -5,6 +5,7 @@ import { ChangePasswordComponent } from './features/auth/change-password/change-
 import { LoginComponent } from './features/auth/login/login.component';
 import { LeadsKanbanComponent } from './features/leads/leads-kanban/leads-kanban.component';
 import { LegalComponent } from './features/legal/legal.component';
+import { MetricsComponent } from './features/metrics/metrics.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { PropertiesListComponent } from './features/properties/properties-list/properties-list.component';
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
@@ -30,6 +31,7 @@ export const routes: Routes = [
       { path: 'properties/:id/edit', component: PropertyFormComponent },
       { path: 'leads', component: LeadsKanbanComponent },
       { path: 'visits', component: VisitsComponent },
+      { path: 'metrics', component: MetricsComponent },
       { path: 'profile', component: ProfileComponent },
       { path: 'admin/brokers', component: AdminBrokersComponent, canActivate: [adminGuard] },
       { path: '', pathMatch: 'full', redirectTo: 'properties' },

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  NearbyCategoryGroup,
   PageResponse,
   PropertyDetail,
   PropertyPhoto,
@@ -49,6 +50,10 @@ export class PropertyService {
 
   getPublicById(id: string): Observable<PublicProperty> {
     return this.http.get<PublicProperty>(`${this.publicUrl}/${id}`);
+  }
+
+  getPublicNearby(id: string): Observable<NearbyCategoryGroup[]> {
+    return this.http.get<NearbyCategoryGroup[]>(`${this.publicUrl}/${id}/nearby`);
   }
 
   getPublicPortal(brokerId: string, filters: Pick<PropertyFilters, 'search' | 'purpose' | 'type' | 'page' | 'size'> = {}): Observable<PublicPortal> {

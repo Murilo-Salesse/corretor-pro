@@ -68,6 +68,17 @@ export interface PropertyDetail {
   updatedAt: string;
 }
 
+export interface NearbyPoiItem {
+  name: string;
+  distanceMeters: number;
+}
+
+export interface NearbyCategoryGroup {
+  key: 'mobility' | 'gastronomy' | 'education' | 'health' | 'leisure' | 'commerce' | string;
+  label: string;
+  items: NearbyPoiItem[];
+}
+
 export interface PublicProperty {
   id: string;
   code: string;
@@ -89,6 +100,7 @@ export interface PublicProperty {
   acceptsPets: boolean;
   amenities: string[];
   nearbyPlaces: string[];
+  nearbyCategories?: NearbyCategoryGroup[];
   street: string | null;
   neighborhood: string | null;
   city: string;
@@ -102,6 +114,12 @@ export interface PublicProperty {
     creci: string | null;
     logoUrl: string | null;
     primaryColor: string;
+    instagram: string | null;
+    facebook: string | null;
+    youtube: string | null;
+    linkedin: string | null;
+    tiktok: string | null;
+    website: string | null;
   };
 }
 
@@ -147,6 +165,11 @@ export interface PublicPortal {
     primaryColor: string;
     bio: string | null;
     instagram: string | null;
+    facebook: string | null;
+    youtube: string | null;
+    linkedin: string | null;
+    tiktok: string | null;
+    website: string | null;
     city: string | null;
     state: string | null;
     businessHours: string | null;

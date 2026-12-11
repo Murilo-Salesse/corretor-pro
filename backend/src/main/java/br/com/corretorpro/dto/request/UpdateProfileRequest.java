@@ -16,10 +16,16 @@ public record UpdateProfileRequest(
         String primaryColor,
         @Size(max = 1000) String bio,
         @Size(max = 100) String instagram,
+        @Size(max = 255) String facebook,
+        @Size(max = 255) String youtube,
+        @Size(max = 255) String linkedin,
+        @Size(max = 255) String tiktok,
+        @Size(max = 255) String website,
         @Size(max = 100) String city,
         @Pattern(regexp = "^$|^[A-Za-z]{2}$", message = "UF deve conter 2 letras") String state,
         @Size(max = 200) String businessHours,
         @Size(max = 500) String aboutPhotoUrl,
-        Integer startedYear
+        Integer startedYear,
+        @Size(max = 255) String customDomain
 ) {
 }

@@ -4,6 +4,30 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import {
+  ArrowUpRight,
+  Award,
+  Calendar,
+  Clock,
+  Facebook,
+  FileText,
+  Globe,
+  Instagram,
+  LayoutGrid,
+  Linkedin,
+  List as ListIcon,
+  LucideAngularModule,
+  Map as MapIcon,
+  MapPin,
+  MessageCircle,
+  Music2,
+  Phone,
+  Send,
+  SlidersHorizontal,
+  TrendingDown,
+  Youtube,
+  Zap,
+} from 'lucide-angular';
+import {
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_TYPE_LABELS,
   PropertyPurpose,
@@ -11,6 +35,7 @@ import {
   PropertyType,
   PublicPortal,
 } from '../../../core/models/property.models';
+import { buildSocialLinks, SocialLinkItem } from '../../../core/utils/social-links.util';
 import { PropertyService } from '../../../core/services/property.service';
 
 const FAVORITES_KEY = 'kaza_public_favorites';
@@ -18,7 +43,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
 @Component({
   selector: 'app-public-portal',
   standalone: true,
-  imports: [FormsModule, RouterLink, CurrencyPipe],
+  imports: [FormsModule, RouterLink, CurrencyPipe, LucideAngularModule],
   template: `
     <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
       <!-- Floating Morphing Header (matching Kaza LP style — no ugly white top strip!) -->
@@ -140,7 +165,8 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               <div class="lg:col-span-7 space-y-5">
                 @if (broker.startedYear) {
                   <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
-                    📅 Desde {{ broker.startedYear }}
+                    <lucide-icon [img]="CalendarIcon" [size]="13" [style.color]="accentColor()"></lucide-icon>
+                    <span>Desde {{ broker.startedYear }}</span>
                   </span>
                 }
 
@@ -161,18 +187,18 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                 <div class="pt-4 space-y-2.5 text-sm text-slate-700 border-t border-slate-100">
                   @if (broker.city) {
                     <div class="flex items-center gap-2.5">
-                      <span [style.color]="accentColor()">📍</span>
+                      <lucide-icon [img]="MapPinIcon" [size]="16" [style.color]="accentColor()"></lucide-icon>
                       <span>Atendimento em <strong>{{ broker.city }}{{ broker.state ? '/' + broker.state : '' }}</strong> e região</span>
                     </div>
                   }
                   @if (broker.creci) {
                     <div class="flex items-center gap-2.5">
-                      <span [style.color]="accentColor()">🏅</span>
+                      <lucide-icon [img]="AwardIcon" [size]="16" [style.color]="accentColor()"></lucide-icon>
                       <span>Corretor credenciado — <strong>CRECI {{ broker.creci }}</strong></span>
                     </div>
                   }
                   <div class="flex items-center gap-2.5">
-                    <span [style.color]="accentColor()">☎</span>
+                    <lucide-icon [img]="PhoneIcon" [size]="16" [style.color]="accentColor()"></lucide-icon>
                     <span>Atendimento personalizado e direto{{ broker.phone ? ' • ' + broker.phone : '' }}</span>
                   </div>
                 </div>
@@ -239,15 +265,21 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             <!-- 3 Benefit Cards -->
             <div class="grid sm:grid-cols-3 gap-5">
               <div class="bg-white border border-slate-200 rounded-xl p-6 text-center shadow-xs space-y-2">
-                <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-lg">📄</div>
+                <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center" [style.color]="accentColor()">
+                  <lucide-icon [img]="FileTextIcon" [size]="18"></lucide-icon>
+                </div>
                 <div class="text-sm font-medium text-[#1B2430]">Até <strong>35 anos</strong> para pagar</div>
               </div>
               <div class="bg-white border border-slate-200 rounded-xl p-6 text-center shadow-xs space-y-2">
-                <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-lg">📉</div>
+                <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center" [style.color]="accentColor()">
+                  <lucide-icon [img]="TrendingDownIcon" [size]="18"></lucide-icon>
+                </div>
                 <div class="text-sm font-medium text-[#1B2430]">Taxa de juros reduzida</div>
               </div>
               <div class="bg-white border border-slate-200 rounded-xl p-6 text-center shadow-xs space-y-2">
-                <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center text-lg">⚡</div>
+                <div class="w-10 h-10 rounded-full bg-slate-100 mx-auto flex items-center justify-center" [style.color]="accentColor()">
+                  <lucide-icon [img]="ZapIcon" [size]="18"></lucide-icon>
+                </div>
                 <div class="text-sm font-medium text-[#1B2430]">Simulação rápida e gratuita</div>
               </div>
             </div>
@@ -343,68 +375,113 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-12 animate-fade-up">
             <div class="grid md:grid-cols-12 gap-8 items-start">
               <div class="md:col-span-5 bg-white border border-slate-200 border-t-4 rounded-xl p-6 shadow-xs space-y-5" [style.border-top-color]="accentColor()">
-                <div>
-                  <h1 class="text-2xl font-semibold text-[#1B2430]">Fale Conosco</h1>
-                  <p class="text-sm text-slate-500 mt-1">Atendimento direto com {{ broker.name }}.</p>
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-white shadow-xs" [style.background-color]="accentColor()">
+                    <lucide-icon [img]="MessageCircleIcon" [size]="20"></lucide-icon>
+                  </div>
+                  <div>
+                    <h1 class="text-2xl font-semibold text-[#1B2430] leading-tight">Fale Conosco</h1>
+                    <p class="text-sm text-slate-500 mt-1">Atendimento direto e personalizado com {{ broker.name }}.</p>
+                  </div>
                 </div>
 
-                <div class="space-y-3 text-sm text-slate-700">
+                <div class="space-y-3.5 text-sm text-slate-700 pt-2 border-t border-slate-100">
                   @if (broker.phone) {
-                    <div class="flex items-center gap-3">
-                      <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" [style.color]="accentColor()">☎</span>
+                    <div class="flex items-center gap-3.5">
+                      <span class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0" [style.color]="accentColor()">
+                        <lucide-icon [img]="PhoneIcon" [size]="16"></lucide-icon>
+                      </span>
                       <div>
-                        <div class="text-[11px] uppercase text-slate-400">WhatsApp / Telefone</div>
-                        <div class="font-semibold">{{ broker.phone }}</div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">WhatsApp / Telefone</div>
+                        <div class="font-semibold text-[#1B2430]">{{ broker.phone }}</div>
                       </div>
                     </div>
                   }
                   @if (broker.city) {
-                    <div class="flex items-center gap-3">
-                      <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" [style.color]="accentColor()">📍</span>
+                    <div class="flex items-center gap-3.5">
+                      <span class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0" [style.color]="accentColor()">
+                        <lucide-icon [img]="MapPinIcon" [size]="16"></lucide-icon>
+                      </span>
                       <div>
-                        <div class="text-[11px] uppercase text-slate-400">Localização</div>
-                        <div class="font-semibold">{{ broker.city }}{{ broker.state ? ' / ' + broker.state : '' }}</div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Localização</div>
+                        <div class="font-semibold text-[#1B2430]">{{ broker.city }}{{ broker.state ? ' / ' + broker.state : '' }}</div>
                       </div>
                     </div>
                   }
                   @if (broker.businessHours) {
-                    <div class="flex items-center gap-3">
-                      <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" [style.color]="accentColor()">🕒</span>
+                    <div class="flex items-center gap-3.5">
+                      <span class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0" [style.color]="accentColor()">
+                        <lucide-icon [img]="ClockIcon" [size]="16"></lucide-icon>
+                      </span>
                       <div>
-                        <div class="text-[11px] uppercase text-slate-400">Horário de Atendimento</div>
-                        <div class="font-semibold">{{ broker.businessHours }}</div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Horário de Atendimento</div>
+                        <div class="font-semibold text-[#1B2430]">{{ broker.businessHours }}</div>
                       </div>
                     </div>
                   }
                   @if (broker.creci) {
-                    <div class="flex items-center gap-3">
-                      <span class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center" [style.color]="accentColor()">🏅</span>
+                    <div class="flex items-center gap-3.5">
+                      <span class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0" [style.color]="accentColor()">
+                        <lucide-icon [img]="AwardIcon" [size]="16"></lucide-icon>
+                      </span>
                       <div>
-                        <div class="text-[11px] uppercase text-slate-400">Registro</div>
-                        <div class="font-semibold">CRECI {{ broker.creci }}</div>
+                        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Registro Profissional</div>
+                        <div class="font-semibold text-[#1B2430]">CRECI {{ broker.creci }}</div>
                       </div>
                     </div>
                   }
                 </div>
               </div>
 
-              <div class="md:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-4">
-                <h2 class="text-lg font-semibold text-[#1B2430]">Envie uma mensagem</h2>
-                <div class="space-y-3">
+              <div class="md:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-5">
+                <div>
+                  <h2 class="text-lg font-semibold text-[#1B2430]">Envie uma mensagem</h2>
+                  <p class="text-xs text-slate-500 mt-0.5">Preencha os dados abaixo para iniciar a conversa direto no WhatsApp.</p>
+                </div>
+
+                <div class="space-y-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Assunto rápido (opcional)</span>
+                  <div class="flex flex-wrap gap-2">
+                    @for (topic of contactTopics; track topic) {
+                      <button
+                        type="button"
+                        (click)="selectContactTopic(topic)"
+                        class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer"
+                        [class]="contactMessage.includes(topic)
+                          ? 'bg-[#1B2430] text-white border-[#1B2430]'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'"
+                      >
+                        {{ topic }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="space-y-4">
                   <div>
-                    <label class="text-xs font-semibold uppercase text-slate-600">Seu nome</label>
-                    <input [(ngModel)]="contactName" placeholder="Digite seu nome" class="w-full h-11 px-3 mt-1 rounded-md border border-slate-300 text-sm" />
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-600">Seu nome</label>
+                    <input
+                      [(ngModel)]="contactName"
+                      placeholder="Como podemos te chamar?"
+                      class="w-full h-11 px-3.5 mt-1.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041] focus:ring-2 focus:ring-[#CFA041]/15 transition-all"
+                    />
                   </div>
                   <div>
-                    <label class="text-xs font-semibold uppercase text-slate-600">Mensagem</label>
-                    <textarea [(ngModel)]="contactMessage" rows="4" placeholder="Como podemos ajudar você a encontrar seu imóvel?" class="w-full p-3 mt-1 rounded-md border border-slate-300 text-sm"></textarea>
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-600">Mensagem</label>
+                    <textarea
+                      [(ngModel)]="contactMessage"
+                      rows="4"
+                      placeholder="Conte o tipo de imóvel que procura, bairro de preferência ou sua dúvida..."
+                      class="w-full p-3.5 mt-1.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041] focus:ring-2 focus:ring-[#CFA041]/15 transition-all"
+                    ></textarea>
                   </div>
                   <button
                     type="button"
                     (click)="sendContactWhatsapp()"
-                    class="w-full py-3 rounded-md bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                    class="w-full py-3.5 rounded-lg bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shadow-xs"
                   >
-                    Enviar mensagem no WhatsApp
+                    <lucide-icon [img]="SendIcon" [size]="15"></lucide-icon>
+                    <span>Enviar mensagem no WhatsApp</span>
                   </button>
                 </div>
               </div>
@@ -565,33 +642,137 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-xs self-start sm:self-auto">
               <button
                 type="button"
+                (click)="showAdvancedFilters.set(!showAdvancedFilters())"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                [class]="showAdvancedFilters() || activeAdvancedFilterCount() > 0 ? 'bg-[#1B2430] text-white' : 'text-slate-600 hover:bg-slate-100'"
+              >
+                <lucide-icon [img]="SlidersIcon" [size]="14"></lucide-icon>
+                <span>Filtros</span>
+                @if (activeAdvancedFilterCount() > 0) {
+                  <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-[#CFA041] text-white">
+                    {{ activeAdvancedFilterCount() }}
+                  </span>
+                }
+              </button>
+              <button
+                type="button"
                 (click)="setViewMode('grid')"
-                class="px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
                 [style.background-color]="viewMode() === 'grid' ? accentColor() : 'transparent'"
                 [class]="viewMode() === 'grid' ? 'text-white' : 'text-slate-600 hover:bg-slate-100'"
               >
-                ⊞ Grade
+                <lucide-icon [img]="LayoutGridIcon" [size]="14"></lucide-icon>
+                <span>Grade</span>
               </button>
               <button
                 type="button"
                 (click)="setViewMode('list')"
-                class="px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
                 [style.background-color]="viewMode() === 'list' ? accentColor() : 'transparent'"
                 [class]="viewMode() === 'list' ? 'text-white' : 'text-slate-600 hover:bg-slate-100'"
               >
-                ☰ Lista
+                <lucide-icon [img]="ListViewIcon" [size]="14"></lucide-icon>
+                <span>Lista</span>
               </button>
               <button
                 type="button"
                 (click)="setViewMode('map')"
-                class="px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
                 [style.background-color]="viewMode() === 'map' ? accentColor() : 'transparent'"
                 [class]="viewMode() === 'map' ? 'text-white' : 'text-slate-600 hover:bg-slate-100'"
               >
-                🗺 Mapa / Satélite
+                <lucide-icon [img]="MapViewIcon" [size]="14"></lucide-icon>
+                <span>Mapa / Satélite</span>
               </button>
             </div>
           </div>
+
+          @if (showAdvancedFilters()) {
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end animate-fade-up">
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold uppercase text-slate-500">Bairro</label>
+                <select
+                  [ngModel]="neighborhoodSig()"
+                  (ngModelChange)="neighborhoodSig.set($event)"
+                  class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs bg-white focus:outline-none focus:border-[#CFA041]"
+                >
+                  <option value="">Todos os bairros</option>
+                  @for (nb of availableNeighborhoods(); track nb) {
+                    <option [value]="nb">{{ nb }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold uppercase text-slate-500">Preço mínimo (R$)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="50000"
+                  placeholder="Ex: 200000"
+                  [ngModel]="minPriceSig()"
+                  (ngModelChange)="minPriceSig.set($event ? +$event : null)"
+                  class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold uppercase text-slate-500">Preço máximo (R$)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="50000"
+                  placeholder="Ex: 1000000"
+                  [ngModel]="maxPriceSig()"
+                  (ngModelChange)="maxPriceSig.set($event ? +$event : null)"
+                  class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold uppercase text-slate-500">Quartos</label>
+                <div class="grid grid-cols-4 gap-1">
+                  @for (q of [1, 2, 3, 4]; track q) {
+                    <button
+                      type="button"
+                      (click)="minBedroomsSig.set(minBedroomsSig() === q ? null : q)"
+                      class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors"
+                      [class]="minBedroomsSig() === q ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'"
+                    >
+                      {{ q }}+
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold uppercase text-slate-500">Vagas</label>
+                <div class="flex gap-1.5">
+                  <div class="grid grid-cols-3 gap-1 flex-1">
+                    @for (v of [1, 2, 3]; track v) {
+                      <button
+                        type="button"
+                        (click)="minParkingSig.set(minParkingSig() === v ? null : v)"
+                        class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors"
+                        [class]="minParkingSig() === v ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'"
+                      >
+                        {{ v }}+
+                      </button>
+                    }
+                  </div>
+                  @if (activeAdvancedFilterCount() > 0) {
+                    <button
+                      type="button"
+                      (click)="clearAdvancedFilters()"
+                      class="h-10 px-2.5 rounded-md border border-slate-300 text-slate-500 hover:text-rose-600 hover:border-rose-300 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Limpar
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          }
 
           @if (loading()) {
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -672,9 +853,9 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               @for (item of visibleProperties(); track item.id) {
                 <a
                   [routerLink]="['/p', item.id]"
-                  class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
+                  class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row sm:h-44"
                 >
-                  <div class="sm:w-72 h-52 sm:h-auto shrink-0 bg-slate-200 relative">
+                  <div class="sm:w-64 h-48 sm:h-full shrink-0 bg-slate-200 relative overflow-hidden">
                     @if (item.coverPhotoUrl) {
                       <img [src]="item.coverPhotoUrl" [alt]="item.title" class="w-full h-full object-cover" />
                     }
@@ -682,20 +863,20 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                       {{ purposeLabels[item.purpose] }}
                     </span>
                   </div>
-                  <div class="p-5 flex-1 flex flex-col justify-between">
+                  <div class="p-4 sm:p-5 flex-1 min-w-0 flex flex-col justify-between">
                     <div>
                       <span class="text-xs text-slate-500">{{ typeLabels[item.type] }} · Ref. {{ item.code }}</span>
-                      <h3 class="text-lg font-semibold text-[#1B2430] mt-0.5">{{ item.title }}</h3>
-                      <div class="text-2xl font-bold text-[#1B2430] mt-2">
+                      <h3 class="text-base sm:text-lg font-semibold text-[#1B2430] mt-0.5 truncate">{{ item.title }}</h3>
+                      <div class="text-xl sm:text-2xl font-bold text-[#1B2430] mt-1">
                         @if (item.salePrice) { {{ item.salePrice | currency:'BRL':'symbol':'1.0-0' }} }
-                        @if (item.rentPrice) { <span class="text-base font-medium text-slate-600 ml-1">{{ item.rentPrice | currency:'BRL':'symbol':'1.0-0' }} aluguel</span> }
+                        @if (item.rentPrice) { <span class="text-sm sm:text-base font-medium text-slate-600 ml-1">{{ item.rentPrice | currency:'BRL':'symbol':'1.0-0' }} aluguel</span> }
                       </div>
                     </div>
-                    <div class="pt-3 mt-3 border-t border-slate-100 space-y-1">
-                      <div class="text-sm font-semibold text-slate-800">
+                    <div class="pt-2.5 mt-2 border-t border-slate-100 space-y-0.5">
+                      <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate">
                         {{ specsLine(item) }}
                       </div>
-                      <p class="text-xs text-slate-500">
+                      <p class="text-xs text-slate-500 truncate">
                         {{ item.neighborhood ? item.neighborhood + ' · ' : '' }}{{ item.city }}, {{ item.state }}
                       </p>
                     </div>
@@ -789,17 +970,51 @@ const FAVORITES_KEY = 'kaza_public_favorites';
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
           @if (portal()?.broker; as broker) {
             <div class="grid sm:grid-cols-3 gap-8 pb-8 border-b border-white/10 text-sm">
-              <div class="space-y-2">
+              <div class="space-y-2.5">
                 <div class="font-bold text-white text-base">{{ broker.name }}</div>
-                @if (broker.creci) { <div class="text-xs text-slate-400">CRECI {{ broker.creci }}</div> }
-                @if (broker.city) { <div class="text-xs text-slate-400">📍 {{ broker.city }}{{ broker.state ? ' / ' + broker.state : '' }}</div> }
+                @if (broker.creci) {
+                  <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <lucide-icon [img]="AwardIcon" [size]="14" class="shrink-0" [style.color]="accentColor()"></lucide-icon>
+                    <span>CRECI {{ broker.creci }}</span>
+                  </div>
+                }
+                @if (broker.city) {
+                  <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <lucide-icon [img]="MapPinIcon" [size]="14" class="shrink-0" [style.color]="accentColor()"></lucide-icon>
+                    <span>{{ broker.city }}{{ broker.state ? ' / ' + broker.state : '' }}</span>
+                  </div>
+                }
               </div>
 
-              <div class="space-y-2">
+              <div class="space-y-2.5">
                 <div class="text-xs font-bold uppercase tracking-widest" [style.color]="accentColor()">Atendimento</div>
-                @if (broker.phone) { <div class="text-xs text-slate-300">☎ {{ broker.phone }}</div> }
-                @if (broker.businessHours) { <div class="text-xs text-slate-400">🕒 {{ broker.businessHours }}</div> }
-                @if (broker.instagram) { <div class="text-xs text-slate-400">{{ broker.instagram }}</div> }
+                @if (broker.phone) {
+                  <div class="flex items-center gap-2 text-xs text-slate-300">
+                    <lucide-icon [img]="PhoneIcon" [size]="14" class="shrink-0" [style.color]="accentColor()"></lucide-icon>
+                    <span>{{ broker.phone }}</span>
+                  </div>
+                }
+                @if (broker.businessHours) {
+                  <div class="flex items-start gap-2 text-xs text-slate-400">
+                    <lucide-icon [img]="ClockIcon" [size]="14" class="shrink-0 mt-0.5" [style.color]="accentColor()"></lucide-icon>
+                    <span>{{ broker.businessHours }}</span>
+                  </div>
+                }
+                @if (socialLinks().length > 0) {
+                  <div class="flex flex-wrap gap-2 pt-2">
+                    @for (soc of socialLinks(); track soc.key) {
+                      <a
+                        [href]="soc.url"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-medium transition-colors"
+                      >
+                        <lucide-icon [img]="socialIcon(soc.key)" [size]="13" class="shrink-0"></lucide-icon>
+                        <span>{{ soc.label }}</span>
+                      </a>
+                    }
+                  </div>
+                }
               </div>
 
               <div class="space-y-2">
@@ -825,6 +1040,79 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly propertyService = inject(PropertyService);
 
+  readonly PhoneIcon = Phone;
+  readonly ClockIcon = Clock;
+  readonly MapPinIcon = MapPin;
+  readonly AwardIcon = Award;
+  readonly MessageCircleIcon = MessageCircle;
+  readonly SendIcon = Send;
+  readonly ArrowUpRightIcon = ArrowUpRight;
+  readonly CalendarIcon = Calendar;
+  readonly FileTextIcon = FileText;
+  readonly TrendingDownIcon = TrendingDown;
+  readonly ZapIcon = Zap;
+  readonly LayoutGridIcon = LayoutGrid;
+  readonly ListViewIcon = ListIcon;
+  readonly MapViewIcon = MapIcon;
+  readonly SlidersIcon = SlidersHorizontal;
+
+  readonly showAdvancedFilters = signal(false);
+  readonly neighborhoodSig = signal('');
+  readonly minPriceSig = signal<number | null>(null);
+  readonly maxPriceSig = signal<number | null>(null);
+  readonly minBedroomsSig = signal<number | null>(null);
+  readonly minParkingSig = signal<number | null>(null);
+
+  readonly availableNeighborhoods = computed(() => {
+    const set = new Set<string>();
+    for (const p of this.properties()) {
+      if (p.neighborhood?.trim()) set.add(p.neighborhood.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  });
+
+  readonly activeAdvancedFilterCount = computed(() => {
+    let count = 0;
+    if (this.neighborhoodSig()) count++;
+    if (this.minPriceSig() != null) count++;
+    if (this.maxPriceSig() != null) count++;
+    if (this.minBedroomsSig() != null) count++;
+    if (this.minParkingSig() != null) count++;
+    return count;
+  });
+
+  clearAdvancedFilters(): void {
+    this.neighborhoodSig.set('');
+    this.minPriceSig.set(null);
+    this.maxPriceSig.set(null);
+    this.minBedroomsSig.set(null);
+    this.minParkingSig.set(null);
+    this.neighborhoodFilter = '';
+    this.maxPrice = null;
+  }
+
+  readonly contactTopics = [
+    'Quero comprar um imóvel',
+    'Quero alugar um imóvel',
+    'Quero anunciar meu imóvel',
+    'Tirar uma dúvida',
+  ];
+
+  socialIcon(key: SocialLinkItem['key']) {
+    switch (key) {
+      case 'instagram': return Instagram;
+      case 'facebook': return Facebook;
+      case 'youtube': return Youtube;
+      case 'linkedin': return Linkedin;
+      case 'tiktok': return Music2;
+      default: return Globe;
+    }
+  }
+
+  selectContactTopic(topic: string): void {
+    this.contactMessage = `Olá! ${topic}.`;
+  }
+
   private brokerId = '';
   private map?: L.Map;
   private tileLayer?: L.TileLayer;
@@ -838,6 +1126,7 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   readonly favorites = signal<string[]>(this.readFavorites());
 
   readonly portal = signal<PublicPortal | null>(null);
+  readonly socialLinks = computed<SocialLinkItem[]>(() => buildSocialLinks(this.portal()?.broker));
   readonly properties = signal<PropertySummary[]>([]);
   readonly totalElements = signal(0);
   readonly loading = signal(true);
@@ -895,11 +1184,19 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   ];
 
   readonly visibleProperties = computed(() => {
-    const nb = this.neighborhoodFilter.trim().toLowerCase();
+    const nb = (this.neighborhoodSig() || this.neighborhoodFilter).trim().toLowerCase();
+    const minP = this.minPriceSig();
+    const maxP = this.maxPriceSig() ?? this.maxPrice;
+    const minBeds = this.minBedroomsSig();
+    const minPark = this.minParkingSig();
+
     return this.properties().filter((p) => {
       if (nb && !(p.neighborhood?.toLowerCase().includes(nb) ?? false)) return false;
       const price = this.purpose === 'RENT' ? p.rentPrice : p.salePrice ?? p.rentPrice;
-      if (this.maxPrice != null && price != null && price > this.maxPrice) return false;
+      if (minP != null && (price == null || price < minP)) return false;
+      if (maxP != null && price != null && price > maxP) return false;
+      if (minBeds != null && (p.bedrooms == null || p.bedrooms < minBeds)) return false;
+      if (minPark != null && (p.parkingSpaces == null || p.parkingSpaces < minPark)) return false;
       return true;
     });
   });

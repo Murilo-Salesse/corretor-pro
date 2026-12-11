@@ -1,0 +1,6 @@
+ALTER TABLE broker
+    ADD COLUMN facebook VARCHAR(255),
+    ADD COLUMN youtube  VARCHAR(255),
+    ADD COLUMN linkedin VARCHAR(255),
+    ADD COLUMN tiktok   VARCHAR(255),
+    ADD COLUMN website  VARCHAR(255);

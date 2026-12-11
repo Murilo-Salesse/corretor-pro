@@ -41,6 +41,11 @@ public class PublicPropertyController {
         return propertyService.getPublicById(id);
     }
 
+    @GetMapping("/properties/{id}/nearby")
+    public java.util.List<br.com.corretorpro.service.NearbyPoiService.NearbyCategoryGroup> getNearby(@PathVariable UUID id) {
+        return propertyService.getPublicNearby(id);
+    }
+
     @PostMapping("/properties/{id}/leads")
     @ResponseStatus(HttpStatus.CREATED)
     public LeadResponse createPublicLead(@PathVariable UUID id,

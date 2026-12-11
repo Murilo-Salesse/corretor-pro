@@ -5,6 +5,7 @@ import br.com.corretorpro.entity.Property;
 import br.com.corretorpro.entity.PropertyPhoto;
 import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyType;
+import br.com.corretorpro.service.NearbyPoiService.NearbyCategoryGroup;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -35,6 +36,7 @@ public record PublicPropertyResponse(
         boolean acceptsPets,
         List<String> amenities,
         List<String> nearbyPlaces,
+        List<NearbyCategoryGroup> nearbyCategories,
         String street,
         String neighborhood,
         String city,
@@ -51,7 +53,13 @@ public record PublicPropertyResponse(
             String phone,
             String creci,
             String logoUrl,
-            String primaryColor
+            String primaryColor,
+            String instagram,
+            String facebook,
+            String youtube,
+            String linkedin,
+            String tiktok,
+            String website
     ) {
         public static PublicBrokerInfo from(Broker broker) {
             return new PublicBrokerInfo(
@@ -61,12 +69,18 @@ public record PublicPropertyResponse(
                     broker.getPhone(),
                     broker.getCreci(),
                     broker.getLogoUrl(),
-                    broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041"
+                    broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041",
+                    broker.getInstagram(),
+                    broker.getFacebook(),
+                    broker.getYoutube(),
+                    broker.getLinkedin(),
+                    broker.getTiktok(),
+                    broker.getWebsite()
             );
         }
     }
 
-    public static PublicPropertyResponse from(Property property, List<PropertyPhoto> photos) {
+    public static PublicPropertyResponse from(Property property, List<PropertyPhoto> photos, List<NearbyCategoryGroup> nearbyCategories) {
         return new PublicPropertyResponse(
                 property.getId(),
                 property.getCode(),
@@ -88,6 +102,7 @@ public record PublicPropertyResponse(
                 property.isAcceptsPets(),
                 PropertyResponse.splitPipe(property.getAmenities()),
                 PropertyResponse.splitPipe(property.getNearbyPlaces()),
+                nearbyCategories != null ? nearbyCategories : List.of(),
                 property.getStreet(),
                 property.getNeighborhood(),
                 property.getCity(),

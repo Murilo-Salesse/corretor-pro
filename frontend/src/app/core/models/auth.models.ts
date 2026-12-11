@@ -17,11 +17,18 @@ export interface Broker {
   primaryColor: string;
   bio: string | null;
   instagram: string | null;
+  facebook: string | null;
+  youtube: string | null;
+  linkedin: string | null;
+  tiktok: string | null;
+  website: string | null;
   city: string | null;
   state: string | null;
   businessHours: string | null;
   aboutPhotoUrl: string | null;
   startedYear: number | null;
+  customDomain: string | null;
+  customDomainVerified: boolean;
   createdAt: string;
 }
 
@@ -35,11 +42,17 @@ export interface UpdateProfileRequest {
   primaryColor?: string | null;
   bio?: string | null;
   instagram?: string | null;
+  facebook?: string | null;
+  youtube?: string | null;
+  linkedin?: string | null;
+  tiktok?: string | null;
+  website?: string | null;
   city?: string | null;
   state?: string | null;
   businessHours?: string | null;
   aboutPhotoUrl?: string | null;
   startedYear?: number | null;
+  customDomain?: string | null;
 }
 
 export interface CreateBrokerRequest {

@@ -83,6 +83,11 @@ public class AuthService {
         broker.setCreci(StringUtils.hasText(request.creci()) ? request.creci().trim() : null);
         broker.setBio(StringUtils.hasText(request.bio()) ? request.bio().trim() : null);
         broker.setInstagram(StringUtils.hasText(request.instagram()) ? request.instagram().trim() : null);
+        broker.setFacebook(StringUtils.hasText(request.facebook()) ? request.facebook().trim() : null);
+        broker.setYoutube(StringUtils.hasText(request.youtube()) ? request.youtube().trim() : null);
+        broker.setLinkedin(StringUtils.hasText(request.linkedin()) ? request.linkedin().trim() : null);
+        broker.setTiktok(StringUtils.hasText(request.tiktok()) ? request.tiktok().trim() : null);
+        broker.setWebsite(StringUtils.hasText(request.website()) ? request.website().trim() : null);
         broker.setCity(StringUtils.hasText(request.city()) ? request.city().trim() : null);
         broker.setState(StringUtils.hasText(request.state()) ? request.state().trim().toUpperCase(Locale.ROOT) : null);
         broker.setBusinessHours(StringUtils.hasText(request.businessHours()) ? request.businessHours().trim() : null);
@@ -95,6 +100,16 @@ public class AuthService {
             broker.setLogoUrl(StringUtils.hasText(request.logoUrl()) ? request.logoUrl().trim() : null);
             broker.setBannerUrl(StringUtils.hasText(request.bannerUrl()) ? request.bannerUrl().trim() : null);
             broker.setPrimaryColor(StringUtils.hasText(request.primaryColor()) ? request.primaryColor().trim() : "#CFA041");
+
+            String normalizedDomain = CustomDomainService.normalizeDomain(request.customDomain());
+            if (normalizedDomain != null && brokerRepository.existsByCustomDomainAndIdNot(normalizedDomain, brokerId)) {
+                throw new ConflictException("Este domínio personalizado já está em uso por outro corretor");
+            }
+            boolean domainChanged = !java.util.Objects.equals(broker.getCustomDomain(), normalizedDomain);
+            broker.setCustomDomain(normalizedDomain);
+            if (domainChanged) {
+                broker.setCustomDomainVerified(false);
+            }
         }
 
         return BrokerResponse.from(brokerRepository.saveAndFlush(broker));

@@ -92,6 +92,12 @@ public class Property extends BaseEntity {
     @Column(name = "nearby_places", columnDefinition = "TEXT")
     private String nearbyPlaces;
 
+    @Column(name = "nearby_places_json", columnDefinition = "TEXT")
+    private String nearbyPlacesJson;
+
+    @Column(name = "views_count", nullable = false)
+    private long viewsCount = 0L;
+
     // ---- address ----
     @Column(name = "zip_code", length = 9)
     private String zipCode;

@@ -32,6 +32,8 @@ server:
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  custom-domain:
+    cname-target: ${CUSTOM_DOMAIN_CNAME:cname.kaza.com.br}
   notifications:
     resend-api-key: ${RESEND_API_KEY:}
     from-email: ${MAIL_FROM:Kaza <onboarding@resend.dev>}

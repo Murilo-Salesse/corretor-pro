@@ -23,11 +23,18 @@ public record BrokerResponse(
         String primaryColor,
         String bio,
         String instagram,
+        String facebook,
+        String youtube,
+        String linkedin,
+        String tiktok,
+        String website,
         String city,
         String state,
         String businessHours,
         String aboutPhotoUrl,
         Integer startedYear,
+        String customDomain,
+        boolean customDomainVerified,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -47,11 +54,18 @@ public record BrokerResponse(
                 broker.getPrimaryColor() != null ? broker.getPrimaryColor() : "#CFA041",
                 broker.getBio(),
                 broker.getInstagram(),
+                broker.getFacebook(),
+                broker.getYoutube(),
+                broker.getLinkedin(),
+                broker.getTiktok(),
+                broker.getWebsite(),
                 broker.getCity(),
                 broker.getState(),
                 broker.getBusinessHours(),
                 broker.getAboutPhotoUrl(),
                 broker.getStartedYear(),
+                broker.getCustomDomain(),
+                broker.isCustomDomainVerified(),
                 broker.getCreatedAt()
         );
     }

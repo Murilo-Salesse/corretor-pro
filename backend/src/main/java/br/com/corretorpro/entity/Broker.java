@@ -68,6 +68,21 @@ public class Broker extends BaseEntity {
     @Column(length = 100)
     private String instagram;
 
+    @Column(length = 255)
+    private String facebook;
+
+    @Column(length = 255)
+    private String youtube;
+
+    @Column(length = 255)
+    private String linkedin;
+
+    @Column(length = 255)
+    private String tiktok;
+
+    @Column(length = 255)
+    private String website;
+
     @Column(length = 100)
     private String city;
 
@@ -82,4 +97,10 @@ public class Broker extends BaseEntity {
 
     @Column(name = "started_year")
     private Integer startedYear;
+
+    @Column(name = "custom_domain", length = 255)
+    private String customDomain;
+
+    @Column(name = "custom_domain_verified", nullable = false)
+    private boolean customDomainVerified;
 }

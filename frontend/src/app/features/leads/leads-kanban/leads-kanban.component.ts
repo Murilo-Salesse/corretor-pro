@@ -28,7 +28,9 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
           <h1 class="text-2xl sm:text-3xl font-light text-[#1B2430]">Clientes &amp; Funil</h1>
           <div class="flex items-center gap-2 mt-1.5">
             <span class="w-12 h-[2px] bg-[#CFA041]"></span>
-            <span class="text-xs text-slate-500">Arraste os cards entre as etapas ou encontre imóveis compatíveis</span>
+            <span class="text-xs text-slate-500">
+              {{ isEssential() ? 'Gerencie seus clientes e contatos recebidos pelo portal' : 'Arraste os cards entre as etapas ou encontre imóveis compatíveis' }}
+            </span>
           </div>
         </div>
 
@@ -157,8 +159,97 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
         </form>
       }
 
-      <!-- Kanban Board (3 columns x 2 rows with Drag & Drop) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
+      <!-- Kanban Board (PRO/ENTERPRISE) or Simple List + Upgrade Lock (ESSENTIAL) -->
+      @if (isEssential()) {
+        <div class="bg-amber-50/70 border border-amber-200 rounded-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-amber-100 text-amber-800 text-[11px] font-semibold uppercase tracking-wider">
+              🔒 Plano Profissional
+            </div>
+            <h3 class="text-sm font-semibold text-[#1B2430]">O Funil Kanban visual está bloqueado no plano Essencial</h3>
+            <p class="text-xs text-slate-600">
+              No plano Essencial você gerencia seus clientes em lista. Faça upgrade para o <strong>Profissional</strong> para liberar o quadro Kanban (arrastar e soltar) e o Match Automático.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="ui.openUpgradeModal('o Funil Kanban de vendas')"
+            class="shrink-0 px-5 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            Melhorar plano →
+          </button>
+        </div>
+
+        <!-- Simple List View for Essential Plan -->
+        <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-hidden">
+          @if (filteredLeads().length === 0) {
+            <div class="p-10 text-center text-sm text-slate-500">
+              Nenhum cliente encontrado. Clique em <strong>+ Novo Cliente</strong> para cadastrar.
+            </div>
+          } @else {
+            <div class="divide-y divide-slate-100">
+              @for (lead of filteredLeads(); track lead.id) {
+                <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="h-10 w-10 shrink-0 rounded-full bg-[#1B2430] text-[#CFA041] flex items-center justify-center text-xs font-bold">
+                      {{ initials(lead.name) }}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-sm text-[#1B2430] truncate">{{ lead.name }}</span>
+                        <span
+                          class="px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase"
+                          [class]="lead.source === 'PUBLIC_PORTAL' ? 'bg-[#CFA041]/15 text-[#9c7422]' : 'bg-slate-100 text-slate-600'"
+                        >
+                          {{ lead.source === 'PUBLIC_PORTAL' ? 'Portal' : 'Manual' }}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase bg-slate-100 text-slate-700">
+                          {{ stageLabel(lead.stage) }}
+                        </span>
+                      </div>
+                      <div class="flex items-center gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
+                        @if (lead.phone) { <span>{{ lead.phone }}</span> }
+                        @if (lead.email) { <span>{{ lead.email }}</span> }
+                        @if (lead.maxBudget) {
+                          <span class="text-[#1B2430] font-medium">Até {{ lead.maxBudget | currency:'BRL':'symbol':'1.0-0' }}</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    @if (whatsappUrl(lead); as wa) {
+                      <a [href]="wa" target="_blank" rel="noopener" title="Abrir WhatsApp" class="h-8 w-8 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white flex items-center justify-center transition-colors">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.47 0 .11 5.36.11 11.95c0 2.11.55 4.17 1.6 5.99L0 24l6.22-1.63a11.9 11.9 0 0 0 5.84 1.49h.01c6.59 0 11.95-5.36 11.95-11.95 0-3.19-1.24-6.19-3.5-8.43z"/></svg>
+                      </a>
+                    }
+                    @if (lead.email) {
+                      <a [href]="'mailto:' + lead.email" title="Enviar e-mail" class="h-8 w-8 rounded-sm bg-white border border-slate-300 hover:border-[#CFA041] text-[#1B2430] flex items-center justify-center transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                      </a>
+                    }
+                    <button
+                      type="button"
+                      (click)="openEditForm(lead)"
+                      class="px-3 h-8 rounded-sm border border-slate-300 hover:border-[#1B2430] text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deleteLead(lead)"
+                      class="px-3 h-8 rounded-sm border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600 cursor-pointer"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start">
         @for (col of stages; track col.key) {
           <div
             class="bg-white border rounded-sm shadow-xs transition-all duration-200 border-t-4"
@@ -332,7 +423,8 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
             </div>
           </div>
         }
-      </div>
+        </div>
+      }
     </div>
 
     <!-- True Full-Viewport Slide-Over Drawer (outside animate-fade-up so fixed isn't trapped) -->
@@ -684,6 +776,10 @@ export class LeadsKanbanComponent implements OnInit {
       .slice(0, 2)
       .map((p) => p[0].toUpperCase())
       .join('');
+  }
+
+  stageLabel(stage: LeadStage): string {
+    return this.stages.find((s) => s.key === stage)?.label ?? stage;
   }
 
   whatsappUrl(lead: Lead): string | null {

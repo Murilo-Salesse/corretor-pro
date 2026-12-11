@@ -1,0 +1,2 @@
+ALTER TABLE property
+    ADD COLUMN views_count BIGINT NOT NULL DEFAULT 0;

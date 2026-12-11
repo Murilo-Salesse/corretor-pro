@@ -23,4 +23,10 @@ public interface BrokerRepository extends JpaRepository<Broker, UUID> {
 
     @Query("select count(b) > 0 from Broker b where lower(b.slug) = lower(:slug) and b.id <> :id")
     boolean existsBySlugAndIdNot(String slug, UUID id);
+
+    @Query("select b from Broker b where lower(b.customDomain) = lower(:domain)")
+    Optional<Broker> findByCustomDomain(String domain);
+
+    @Query("select count(b) > 0 from Broker b where lower(b.customDomain) = lower(:domain) and b.id <> :id")
+    boolean existsByCustomDomainAndIdNot(String domain, UUID id);
 }
