@@ -118,8 +118,60 @@ public class DevDataSeeder implements ApplicationRunner {
         if (pro.getCity() == null) {
             pro.setCity("Araçatuba");
             pro.setState("SP");
-            pro.setBusinessHours("Seg. a Sex.: 08:00 às 18:00 • Sáb.: 09:00 às 12:00");
             brokerRepository.save(pro);
+        }
+
+        // 4. Imobiliária (ENTERPRISE) + equipe de corretores
+        Broker agency = brokerRepository.findByEmail("imobiliaria@kaza.local").orElseGet(() -> {
+            Broker b = new Broker();
+            b.setName("Prime Imobiliária");
+            b.setEmail("imobiliaria@kaza.local");
+            b.setPasswordHash(passwordEncoder.encode("imob12345"));
+            b.setPhone("(18) 99555-4433");
+            b.setCreci("42190-J");
+            b.setRole(BrokerRole.BROKER);
+            b.setPlan(BrokerPlan.ENTERPRISE);
+            b.setActive(true);
+            b.setMustChangePassword(false);
+            b.setSlug("prime-imobiliaria");
+            b.setPrimaryColor("#CFA041");
+            b.setCity("Birigui");
+            b.setState("SP");
+            b.setBusinessHours("Seg. a Sex.: 08:30 às 18:00 • Sáb.: 09:00 às 12:00");
+            b.setBio("Imobiliária completa com equipe especializada em vendas, locações e lançamentos.");
+            return brokerRepository.saveAndFlush(b);
+        });
+        if (brokerRepository.findAllByAgencyIdOrderByCreatedAtDesc(agency.getId()).isEmpty()) {
+            Broker m1 = new Broker();
+            m1.setName("João Pedro (Equipe)");
+            m1.setEmail("joao.equipe@kaza.local");
+            m1.setPasswordHash(passwordEncoder.encode("equipe123"));
+            m1.setPhone("(18) 99111-2233");
+            m1.setCreci("261100-F");
+            m1.setRole(BrokerRole.BROKER);
+            m1.setPlan(BrokerPlan.ENTERPRISE);
+            m1.setAgencyId(agency.getId());
+            m1.setActive(true);
+            m1.setMustChangePassword(false);
+            m1.setCity("Birigui");
+            m1.setState("SP");
+            brokerRepository.save(m1);
+
+            Broker m2 = new Broker();
+            m2.setName("Ana Beatriz (Equipe)");
+            m2.setEmail("ana.equipe@kaza.local");
+            m2.setPasswordHash(passwordEncoder.encode("equipe123"));
+            m2.setPhone("(18) 99222-3344");
+            m2.setCreci("261205-F");
+            m2.setRole(BrokerRole.BROKER);
+            m2.setPlan(BrokerPlan.ENTERPRISE);
+            m2.setAgencyId(agency.getId());
+            m2.setActive(true);
+            m2.setMustChangePassword(false);
+            m2.setCity("Birigui");
+            m2.setState("SP");
+            brokerRepository.save(m2);
+            log.info("Seeded ENTERPRISE agency and team members");
         }
         if (essential.getCity() == null) {
             essential.setCity("Araçatuba");

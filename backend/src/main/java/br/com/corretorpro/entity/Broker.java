@@ -106,4 +106,8 @@ public class Broker extends BaseEntity {
 
     @Column(name = "monthly_commission_goal", precision = 14, scale = 2)
     private java.math.BigDecimal monthlyCommissionGoal;
+
+    /** When non-null, this broker is a team member belonging to the agency owner with this ID. */
+    @Column(name = "agency_id")
+    private java.util.UUID agencyId;
 }

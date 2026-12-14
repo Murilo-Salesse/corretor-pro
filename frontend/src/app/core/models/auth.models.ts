@@ -29,6 +29,7 @@ export interface Broker {
   startedYear: number | null;
   customDomain: string | null;
   customDomainVerified: boolean;
+  agencyId?: string | null;
   createdAt: string;
 }
 

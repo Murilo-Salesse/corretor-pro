@@ -69,6 +69,13 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
                 Financeiro
               </a>
               <a
+                routerLink="/team"
+                routerLinkActive="bg-[#CFA041] text-white"
+                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Equipe
+              </a>
+              <a
                 routerLink="/metrics"
                 routerLinkActive="bg-[#CFA041] text-white"
                 class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"

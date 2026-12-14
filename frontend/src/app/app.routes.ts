@@ -13,6 +13,7 @@ import { PropertiesListComponent } from './features/properties/properties-list/p
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
 import { PublicPortalComponent } from './features/properties/public-portal/public-portal.component';
 import { PublicPropertyComponent } from './features/properties/public-property/public-property.component';
+import { TeamComponent } from './features/team/team.component';
 import { VisitsComponent } from './features/visits/visits.component';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
@@ -35,6 +36,7 @@ export const routes: Routes = [
       { path: 'leads', component: LeadsKanbanComponent },
       { path: 'visits', component: VisitsComponent },
       { path: 'finance', component: FinanceComponent },
+      { path: 'team', component: TeamComponent },
       { path: 'metrics', component: MetricsComponent },
       { path: 'profile', component: ProfileComponent },
       { path: 'admin/brokers', component: AdminBrokersComponent, canActivate: [adminGuard] },

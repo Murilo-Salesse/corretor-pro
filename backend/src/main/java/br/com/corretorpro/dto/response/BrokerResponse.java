@@ -35,6 +35,7 @@ public record BrokerResponse(
         Integer startedYear,
         String customDomain,
         boolean customDomainVerified,
+        UUID agencyId,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -66,6 +67,7 @@ public record BrokerResponse(
                 broker.getStartedYear(),
                 broker.getCustomDomain(),
                 broker.isCustomDomainVerified(),
+                broker.getAgencyId(),
                 broker.getCreatedAt()
         );
     }
