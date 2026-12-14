@@ -9,6 +9,7 @@ import { LeadsKanbanComponent } from './features/leads/leads-kanban/leads-kanban
 import { LegalComponent } from './features/legal/legal.component';
 import { MetricsComponent } from './features/metrics/metrics.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
+import { OperationsComponent } from './features/operations/operations.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { BioLinkComponent } from './features/properties/bio-link/bio-link.component';
 import { PropertiesListComponent } from './features/properties/properties-list/properties-list.component';
@@ -38,6 +39,7 @@ export const routes: Routes = [
       { path: 'properties/:id/edit', component: PropertyFormComponent, canActivate: [brokerOnlyGuard] },
       { path: 'leads', component: LeadsKanbanComponent, canActivate: [brokerOnlyGuard] },
       { path: 'visits', component: VisitsComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'operations', component: OperationsComponent, canActivate: [brokerOnlyGuard] },
       { path: 'finance', component: FinanceComponent, canActivate: [brokerOnlyGuard] },
       { path: 'team', component: TeamComponent, canActivate: [brokerOnlyGuard] },
       { path: 'metrics', component: MetricsComponent, canActivate: [brokerOnlyGuard] },

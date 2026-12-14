@@ -78,6 +78,13 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
                 Visitas
               </a>
               <a
+                routerLink="/operations"
+                routerLinkActive="bg-[#CFA041] text-white"
+                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Propostas
+              </a>
+              <a
                 routerLink="/finance"
                 routerLinkActive="bg-[#CFA041] text-white"
                 class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"

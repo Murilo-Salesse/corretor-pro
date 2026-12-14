@@ -575,7 +575,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       cta: 'Começar agora',
       featured: false,
       features: [
-        'Até 30 imóveis ativos (venda e aluguel)',
+        'Até 300 imóveis ativos (venda e aluguel)',
         'Portal público com seu link personalizado',
         'Páginas de imóvel para enviar no WhatsApp',
         'Funil Kanban de clientes e leads',

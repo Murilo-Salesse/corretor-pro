@@ -7,6 +7,7 @@ import br.com.corretorpro.dto.response.PublicPropertyResponse;
 import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyType;
 import br.com.corretorpro.service.LeadService;
+import br.com.corretorpro.service.PortalFeedService;
 import br.com.corretorpro.service.PropertyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,6 +37,7 @@ public class PublicPropertyController {
 
     private final PropertyService propertyService;
     private final LeadService leadService;
+    private final PortalFeedService portalFeedService;
 
     @GetMapping("/properties/{id}")
     public PublicPropertyResponse getById(@PathVariable UUID id) {
@@ -68,5 +71,10 @@ public class PublicPropertyController {
     public LeadResponse createPublicPortalLead(@PathVariable String brokerKey,
                                                @Valid @RequestBody PublicLeadRequest request) {
         return leadService.captureFromPublicPortal(brokerKey, request);
+    }
+
+    @GetMapping(value = "/brokers/{brokerKey}/feed.xml", produces = MediaType.APPLICATION_XML_VALUE)
+    public String getVrSyncFeed(@PathVariable String brokerKey) {
+        return portalFeedService.generateVrSyncXml(brokerKey);
     }
 }

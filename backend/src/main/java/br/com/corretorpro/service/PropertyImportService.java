@@ -43,7 +43,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PropertyImportService {
 
-    private static final long ESSENTIAL_PROPERTY_LIMIT = 30;
+    private static final long ESSENTIAL_PROPERTY_LIMIT = 300;
     private static final int MAX_PHOTOS_PER_PROPERTY = 60;
 
     private final PropertyRepository propertyRepository;
@@ -141,7 +141,7 @@ public class PropertyImportService {
                         && broker.getPlan() == BrokerPlan.ESSENTIAL
                         && currentCount >= ESSENTIAL_PROPERTY_LIMIT) {
                     skipped++;
-                    errors.add("Imóvel " + code + ": limite de 30 imóveis do plano Essencial atingido.");
+                    errors.add("Imóvel " + code + ": limite de 300 imóveis do plano Essencial atingido.");
                     continue;
                 }
 
@@ -250,7 +250,7 @@ public class PropertyImportService {
                         && broker.getPlan() == BrokerPlan.ESSENTIAL
                         && currentCount >= ESSENTIAL_PROPERTY_LIMIT) {
                     skipped++;
-                    errors.add("Imóvel " + code + ": limite de 30 imóveis do plano Essencial atingido.");
+                    errors.add("Imóvel " + code + ": limite de 300 imóveis do plano Essencial atingido.");
                     continue;
                 }
 
@@ -357,7 +357,7 @@ public class PropertyImportService {
                         && broker.getPlan() == BrokerPlan.ESSENTIAL
                         && currentCount >= ESSENTIAL_PROPERTY_LIMIT) {
                     skipped++;
-                    errors.add("Imóvel " + code + ": limite de 30 imóveis do plano Essencial atingido.");
+                    errors.add("Imóvel " + code + ": limite de 300 imóveis do plano Essencial atingido.");
                     continue;
                 }
 

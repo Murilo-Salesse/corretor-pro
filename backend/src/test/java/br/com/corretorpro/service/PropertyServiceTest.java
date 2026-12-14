@@ -36,14 +36,14 @@ class PropertyServiceTest {
     @InjectMocks PropertyService propertyService;
 
     @Test
-    void shouldBlockEssentialBrokerAt30PropertyLimit() {
+    void shouldBlockEssentialBrokerAt300PropertyLimit() {
         UUID brokerId = UUID.randomUUID();
         Broker essential = new Broker();
         ReflectionTestUtils.setField(essential, "id", brokerId);
         essential.setPlan(BrokerPlan.ESSENTIAL);
 
         when(teamService.resolveTargetBroker(brokerId, null)).thenReturn(essential);
-        when(propertyRepository.countByBrokerId(brokerId)).thenReturn(30L);
+        when(propertyRepository.countByBrokerId(brokerId)).thenReturn(300L);
 
         PropertyRequest req = new PropertyRequest(
                 null, "Casa Teste", "Desc", PropertyType.HOUSE, PropertyPurpose.SALE, PropertyStatus.AVAILABLE,
@@ -54,7 +54,7 @@ class PropertyServiceTest {
 
         assertThatThrownBy(() -> propertyService.create(brokerId, req))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Limite de 30 imóveis");
+                .hasMessageContaining("Limite de 300 imóveis");
     }
 
     @Test

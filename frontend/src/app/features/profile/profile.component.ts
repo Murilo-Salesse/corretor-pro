@@ -4,6 +4,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { RouterLink } from '@angular/router';
 import { Lock, LucideAngularModule, MessageCircle, Plus, Search, Sparkles, Star, Trash2, Upload } from 'lucide-angular';
 import { BrokerAttendant, ProblemDetail } from '../../core/models/auth.models';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
 import {
   CustomDomainService,
@@ -868,6 +869,43 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                 </div>
               </div>
             </div>
+
+            <!-- Feed XML para Portais (Grupo ZAP, VivaReal, OLX, Imovelweb) -->
+            @if (auth.broker(); as broker) {
+              <div class="pt-4 border-t border-slate-100 space-y-3">
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B2430]">
+                    Integração com Portais Imobiliários (Feed XML VRSync)
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-1">
+                    Copie a URL abaixo e cole no painel do <strong>Canal Pro (Grupo ZAP / VivaReal / OLX)</strong>, <strong>Imovelweb</strong> ou <strong>Chaves na Mão</strong> para publicar seus imóveis disponíveis automaticamente.
+                  </p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    readonly
+                    [value]="portalFeedUrl(broker.slug || broker.id)"
+                    class="flex-1 h-10 px-3 rounded-sm border border-slate-300 bg-slate-50 text-xs font-mono text-slate-700"
+                  />
+                  <button
+                    type="button"
+                    (click)="copyText(portalFeedUrl(broker.slug || broker.id))"
+                    class="h-10 px-4 rounded-sm bg-[#1B2430] hover:bg-[#2c3a4d] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0"
+                  >
+                    Copiar URL XML
+                  </button>
+                  <a
+                    [href]="portalFeedUrl(broker.slug || broker.id)"
+                    target="_blank"
+                    rel="noopener"
+                    class="h-10 px-4 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center shrink-0"
+                  >
+                    Abrir XML ↗
+                  </a>
+                </div>
+              </div>
+            }
           </section>
         }
 
@@ -1187,6 +1225,10 @@ export class ProfileComponent implements OnInit {
         this.ui.error(problem?.detail || 'Não foi possível verificar o DNS agora.');
       },
     });
+  }
+
+  portalFeedUrl(brokerKey: string): string {
+    return `${environment.apiUrl}/public/brokers/${brokerKey}/feed.xml`;
   }
 
   copyText(value: string): void {

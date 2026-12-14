@@ -46,7 +46,7 @@ public class PropertyService {
     private final NearbyPoiService nearbyPoiService;
     private final TeamService teamService;
 
-    private static final long ESSENTIAL_PROPERTY_LIMIT = 30;
+    private static final long ESSENTIAL_PROPERTY_LIMIT = 300;
 
     @Transactional
     public PropertyResponse create(UUID brokerId, PropertyRequest request) {
@@ -56,7 +56,7 @@ public class PropertyService {
         if (broker.getPlan() == BrokerPlan.ESSENTIAL
                 && propertyRepository.countByBrokerId(broker.getId()) >= ESSENTIAL_PROPERTY_LIMIT) {
             throw new BadRequestException(
-                    "Limite de 30 imóveis do plano Essencial atingido. Faça upgrade para o plano Profissional.");
+                    "Limite de 300 imóveis do plano Essencial atingido. Faça upgrade para o plano Profissional.");
         }
 
         String code = resolveCode(broker.getId(), request.code(), request.type());
