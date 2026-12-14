@@ -8,6 +8,7 @@ import { FinanceComponent } from './features/finance/finance.component';
 import { LeadsKanbanComponent } from './features/leads/leads-kanban/leads-kanban.component';
 import { LegalComponent } from './features/legal/legal.component';
 import { MetricsComponent } from './features/metrics/metrics.component';
+import { NotFoundComponent } from './features/not-found/not-found.component';
 import { ProfileComponent } from './features/profile/profile.component';
 import { PropertiesListComponent } from './features/properties/properties-list/properties-list.component';
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
@@ -43,5 +44,5 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },
-  { path: '**', redirectTo: '' },
+  { path: '**', component: NotFoundComponent },
 ];

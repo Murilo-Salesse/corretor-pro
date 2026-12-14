@@ -203,7 +203,19 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
           </form>
         }
 
-        @if (summary(); as s) {
+        @if (loading()) {
+          <div class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              @for (n of [1, 2, 3, 4]; track n) {
+                <div class="bg-white border border-slate-200 rounded-sm h-28 animate-pulse"></div>
+              }
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 bg-white border border-slate-200 rounded-sm h-48 animate-pulse"></div>
+              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-sm h-48 animate-pulse"></div>
+            </div>
+          </div>
+        } @else if (summary(); as s) {
           <!-- KPI Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-sm p-5 shadow-xs">
@@ -459,6 +471,7 @@ export class FinanceComponent implements OnInit {
   ]);
 
   readonly summary = signal<FinanceSummary | null>(null);
+  readonly loading = signal(true);
   readonly properties = signal<PropertySummary[]>([]);
   readonly leads = signal<Lead[]>([]);
   readonly showForm = signal(false);
@@ -517,7 +530,13 @@ export class FinanceComponent implements OnInit {
   }
 
   loadSummary(): void {
-    this.financeService.getSummary().subscribe((s) => this.summary.set(s));
+    this.financeService.getSummary().subscribe({
+      next: (s) => {
+        this.summary.set(s);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   onParticipantsChange(): void {

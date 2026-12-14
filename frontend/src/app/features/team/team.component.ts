@@ -119,7 +119,13 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
 
         <!-- Team Table -->
         <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-x-auto">
-          @if (members().length === 0) {
+          @if (loading()) {
+            <div class="p-6 space-y-3">
+              @for (n of [1, 2, 3]; track n) {
+                <div class="h-12 bg-slate-100 rounded-sm animate-pulse"></div>
+              }
+            </div>
+          } @else if (members().length === 0) {
             <div class="p-10 text-center text-sm text-slate-500">
               Nenhum corretor cadastrado na equipe ainda. Clique em <strong>Adicionar Corretor</strong> para criar o primeiro acesso.
             </div>
@@ -235,6 +241,7 @@ export class TeamComponent implements OnInit {
   readonly Power = Power;
 
   readonly members = signal<TeamMember[]>([]);
+  readonly loading = signal(true);
   readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly resetTarget = signal<TeamMember | null>(null);
@@ -267,7 +274,13 @@ export class TeamComponent implements OnInit {
   }
 
   loadMembers(): void {
-    this.teamService.list().subscribe((list) => this.members.set(list));
+    this.teamService.list().subscribe({
+      next: (list) => {
+        this.members.set(list);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   onPhoneInput(event: Event): void {

@@ -160,7 +160,17 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
       }
 
       <!-- Kanban Board (PRO/ENTERPRISE) or Simple List + Upgrade Lock (ESSENTIAL) -->
-      @if (isEssential()) {
+      @if (loading()) {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+            <div class="bg-white border border-slate-200 rounded-sm p-4 space-y-3 h-56 animate-pulse">
+              <div class="h-4 w-28 bg-slate-200 rounded-sm"></div>
+              <div class="h-16 bg-slate-100 rounded-sm"></div>
+              <div class="h-16 bg-slate-100 rounded-sm"></div>
+            </div>
+          }
+        </div>
+      } @else if (isEssential()) {
         <div class="bg-amber-50/70 border border-amber-200 rounded-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-amber-100 text-amber-800 text-[11px] font-semibold uppercase tracking-wider">
@@ -530,6 +540,7 @@ export class LeadsKanbanComponent implements OnInit {
   readonly purposeLabels = PROPERTY_PURPOSE_LABELS;
 
   readonly leads = signal<Lead[]>([]);
+  readonly loading = signal(true);
   readonly availableProperties = signal<PropertySummary[]>([]);
   readonly Lock = Lock;
   readonly purposeOptions: SelectOption[] = [
@@ -618,7 +629,13 @@ export class LeadsKanbanComponent implements OnInit {
   }
 
   loadLeads(): void {
-    this.leadService.list().subscribe((list) => this.leads.set(list));
+    this.leadService.list().subscribe({
+      next: (list) => {
+        this.leads.set(list);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   onPhoneInput(event: Event): void {

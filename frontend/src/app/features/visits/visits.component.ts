@@ -97,7 +97,13 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
       </div>
 
       <!-- Visits List -->
-      @if (filteredVisits().length === 0) {
+      @if (loading()) {
+        <div class="space-y-3">
+          @for (n of [1, 2, 3]; track n) {
+            <div class="bg-white border border-slate-200 rounded-sm h-24 animate-pulse"></div>
+          }
+        </div>
+      } @else if (filteredVisits().length === 0) {
         <div class="bg-white border border-slate-200 rounded-sm p-12 text-center text-sm text-slate-500">
           Nenhuma visita encontrada neste filtro.
         </div>
@@ -182,6 +188,7 @@ export class VisitsComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly visits = signal<Visit[]>([]);
+  readonly loading = signal(true);
   readonly properties = signal<PropertySummary[]>([]);
   readonly leads = signal<Lead[]>([]);
   readonly teamMembers = signal<TeamMember[]>([]);
@@ -239,7 +246,13 @@ export class VisitsComponent implements OnInit {
   }
 
   loadVisits(): void {
-    this.visitService.list().subscribe((list) => this.visits.set(list));
+    this.visitService.list().subscribe({
+      next: (list) => {
+        this.visits.set(list);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   onPhoneInput(event: Event): void {
