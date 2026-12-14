@@ -52,7 +52,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
   template: `
     <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
       <!-- Floating Morphing Header (matching Kaza LP style — no ugly white top strip!) -->
-      <header class="fixed top-0 inset-x-0 z-50 transition-all duration-300" [class]="scrolled() ? 'px-4 pt-3' : 'px-0 pt-0'">
+      <header class="fixed top-0 inset-x-0 z-[1100] transition-all duration-300" [class]="scrolled() ? 'px-4 pt-3' : 'px-0 pt-0'">
         <div
           class="mx-auto transition-all duration-300"
           [class]="scrolled()
@@ -764,86 +764,122 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             </div>
           </div>
 
+          <!-- Advanced Filters Lateral Drawer -->
           @if (showAdvancedFilters()) {
-            <div class="relative z-30 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
-              <div class="space-y-1">
-                <label class="text-[11px] font-semibold uppercase text-slate-500">Bairro</label>
-                <app-select
-                  [ngModel]="neighborhoodSig()"
-                  (ngModelChange)="neighborhoodSig.set($event)"
-                  [options]="neighborhoodOptions()"
-                  placeholder="Todos os bairros"
-                />
-              </div>
-
-              <div class="space-y-1">
-                <label class="text-[11px] font-semibold uppercase text-slate-500">Preço mínimo (R$)</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="50000"
-                  placeholder="Ex: 200000"
-                  [ngModel]="minPriceSig()"
-                  (ngModelChange)="minPriceSig.set($event ? +$event : null)"
-                  class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]"
-                />
-              </div>
-
-              <div class="space-y-1">
-                <label class="text-[11px] font-semibold uppercase text-slate-500">Preço máximo (R$)</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="50000"
-                  placeholder="Ex: 1000000"
-                  [ngModel]="maxPriceSig()"
-                  (ngModelChange)="maxPriceSig.set($event ? +$event : null)"
-                  class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]"
-                />
-              </div>
-
-              <div class="space-y-1">
-                <label class="text-[11px] font-semibold uppercase text-slate-500">Quartos</label>
-                <div class="grid grid-cols-4 gap-1">
-                  @for (q of [1, 2, 3, 4]; track q) {
-                    <button
-                      type="button"
-                      (click)="minBedroomsSig.set(minBedroomsSig() === q ? null : q)"
-                      class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors"
-                      [class]="minBedroomsSig() === q ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'"
-                    >
-                      {{ q }}+
-                    </button>
-                  }
-                </div>
-              </div>
-
-              <div class="space-y-1">
-                <label class="text-[11px] font-semibold uppercase text-slate-500">Vagas</label>
-                <div class="flex gap-1.5">
-                  <div class="grid grid-cols-3 gap-1 flex-1">
-                    @for (v of [1, 2, 3]; track v) {
-                      <button
-                        type="button"
-                        (click)="minParkingSig.set(minParkingSig() === v ? null : v)"
-                        class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors"
-                        [class]="minParkingSig() === v ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'"
-                      >
-                        {{ v }}+
-                      </button>
-                    }
+            <div class="fixed inset-0 z-[1200] bg-black/50 backdrop-blur-xs flex justify-end" (click)="showAdvancedFilters.set(false)">
+              <aside
+                class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl animate-fade-up"
+                (click)="$event.stopPropagation()"
+              >
+                <div class="px-5 py-4 bg-[#1B2430] text-white flex items-center justify-between shrink-0">
+                  <div class="flex items-center gap-2">
+                    <lucide-icon [img]="SlidersIcon" [size]="16" class="text-[#CFA041]" />
+                    <h3 class="text-sm font-semibold uppercase tracking-wider">Filtros Avançados</h3>
                   </div>
-                  @if (activeAdvancedFilterCount() > 0) {
-                    <button
-                      type="button"
-                      (click)="clearAdvancedFilters()"
-                      class="h-10 px-2.5 rounded-md border border-slate-300 text-slate-500 hover:text-rose-600 hover:border-rose-300 text-[11px] font-semibold cursor-pointer"
-                    >
-                      Limpar
-                    </button>
-                  }
+                  <button
+                    type="button"
+                    (click)="showAdvancedFilters.set(false)"
+                    class="p-1.5 rounded-sm text-white/75 hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    <lucide-icon [img]="XIcon" [size]="18" />
+                  </button>
                 </div>
-              </div>
+
+                <div class="flex-1 overflow-y-auto p-5 space-y-5 text-slate-800">
+                  <div class="space-y-2">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Finalidade</label>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" (click)="setPurpose('')" class="h-10 rounded-md text-xs font-semibold border transition-colors cursor-pointer" [class]="purpose === '' ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'">Todos</button>
+                      <button type="button" (click)="setPurpose('SALE')" class="h-10 rounded-md text-xs font-semibold border transition-colors cursor-pointer" [class]="purpose === 'SALE' ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'">Comprar</button>
+                      <button type="button" (click)="setPurpose('RENT')" class="h-10 rounded-md text-xs font-semibold border transition-colors cursor-pointer" [class]="purpose === 'RENT' ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'">Alugar</button>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tipo de Imóvel</label>
+                    <div class="flex flex-wrap gap-2">
+                      @for (opt of drawerTypeOptions; track opt.value) {
+                        <button
+                          type="button"
+                          (click)="selectDrawerType(opt.value)"
+                          class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer"
+                          [class]="type === opt.value ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'"
+                        >
+                          {{ opt.label }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bairro</label>
+                    <app-select [ngModel]="neighborhoodSig()" (ngModelChange)="neighborhoodSig.set($event)" [options]="neighborhoodOptions()" placeholder="Todos os bairros" />
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Faixa de Preço (R$)</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <input type="number" [ngModel]="minPriceSig()" (ngModelChange)="minPriceSig.set($event ? +$event : null)" placeholder="Mínimo" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
+                      <input type="number" [ngModel]="maxPriceSig()" (ngModelChange)="maxPriceSig.set($event ? +$event : null)" placeholder="Máximo" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Quartos</label>
+                    <div class="grid grid-cols-4 gap-2">
+                      @for (q of [1, 2, 3, 4]; track q) {
+                        <button type="button" (click)="minBedroomsSig.set(minBedroomsSig() === q ? null : q)" class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors" [class]="minBedroomsSig() === q ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'">{{ q }}+</button>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Banheiros</label>
+                    <div class="grid grid-cols-4 gap-2">
+                      @for (b of [1, 2, 3, 4]; track b) {
+                        <button type="button" (click)="minBathroomsSig.set(minBathroomsSig() === b ? null : b)" class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors" [class]="minBathroomsSig() === b ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'">{{ b }}+</button>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Vagas de Garagem</label>
+                    <div class="grid grid-cols-3 gap-2">
+                      @for (v of [1, 2, 3]; track v) {
+                        <button type="button" (click)="minParkingSig.set(minParkingSig() === v ? null : v)" class="h-10 rounded-md text-xs font-semibold border cursor-pointer transition-colors" [class]="minParkingSig() === v ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-400'">{{ v }}+</button>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Área mínima (m²)</label>
+                    <input type="number" [ngModel]="minAreaSig()" (ngModelChange)="minAreaSig.set($event ? +$event : null)" placeholder="Ex: 100" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
+                  </div>
+
+                  <div class="space-y-2">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Diferenciais &amp; Lazer</label>
+                    <div class="flex flex-wrap gap-2">
+                      @for (chip of featureChips; track chip) {
+                        <button
+                          type="button"
+                          (click)="toggleFeatureChip(chip)"
+                          class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer"
+                          [class]="selectedKeywordsSig().includes(chip) ? 'bg-[#CFA041] text-white border-[#CFA041]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'"
+                        >
+                          {{ chip }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="px-5 py-4 border-t border-slate-200 bg-slate-50 flex items-center gap-3 shrink-0">
+                  <button type="button" (click)="clearAdvancedFilters()" class="px-4 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Limpar</button>
+                  <button type="button" (click)="showAdvancedFilters.set(false)" class="flex-1 py-2.5 rounded-md text-white text-xs font-semibold uppercase tracking-wider cursor-pointer hover:opacity-95" [style.background-color]="accentColor()">
+                    Ver {{ visibleProperties().length }} imóvel(is)
+                  </button>
+                </div>
+              </aside>
             </div>
           }
 
@@ -911,7 +947,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                 }
               </div>
 
-              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative">
+              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm relative z-0 isolate">
                 <div class="absolute top-3 right-3 z-[400] inline-flex bg-white border border-slate-300 rounded-md shadow-md overflow-hidden">
                   <button
                     type="button"
@@ -1320,7 +1356,32 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   readonly minPriceSig = signal<number | null>(null);
   readonly maxPriceSig = signal<number | null>(null);
   readonly minBedroomsSig = signal<number | null>(null);
+  readonly minBathroomsSig = signal<number | null>(null);
   readonly minParkingSig = signal<number | null>(null);
+  readonly minAreaSig = signal<number | null>(null);
+  readonly selectedKeywordsSig = signal<string[]>([]);
+
+  readonly featureChips = ['Piscina', 'Churrasqueira', 'Mobiliado', 'Condomínio', 'Suíte', 'Gourmet', 'Escritório'];
+  readonly drawerTypeOptions: { value: PropertyType | ''; label: string }[] = [
+    { value: '', label: 'Todos' },
+    { value: 'HOUSE', label: 'Casa' },
+    { value: 'CONDO_HOUSE', label: 'Casa em Condomínio' },
+    { value: 'APARTMENT', label: 'Apartamento' },
+    { value: 'LAND', label: 'Terreno' },
+    { value: 'COMMERCIAL', label: 'Comercial / Prédio' },
+    { value: 'FARM', label: 'Chácara / Sítio' },
+  ];
+
+  selectDrawerType(t: PropertyType | ''): void {
+    this.type = this.type === t ? '' : t;
+    this.loadPortal();
+  }
+
+  toggleFeatureChip(chip: string): void {
+    this.selectedKeywordsSig.update((list) =>
+      list.includes(chip) ? list.filter((c) => c !== chip) : [...list, chip],
+    );
+  }
 
   readonly availableNeighborhoods = computed(() => {
     const set = new Set<string>();
@@ -1336,7 +1397,10 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
     if (this.minPriceSig() != null) count++;
     if (this.maxPriceSig() != null) count++;
     if (this.minBedroomsSig() != null) count++;
+    if (this.minBathroomsSig() != null) count++;
     if (this.minParkingSig() != null) count++;
+    if (this.minAreaSig() != null) count++;
+    count += this.selectedKeywordsSig().length;
     return count;
   });
 
@@ -1345,9 +1409,17 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
     this.minPriceSig.set(null);
     this.maxPriceSig.set(null);
     this.minBedroomsSig.set(null);
+    this.minBathroomsSig.set(null);
     this.minParkingSig.set(null);
+    this.minAreaSig.set(null);
+    this.selectedKeywordsSig.set([]);
     this.neighborhoodFilter = '';
     this.maxPrice = null;
+    if (this.type || this.purpose) {
+      this.type = '';
+      this.purpose = '';
+      this.loadPortal();
+    }
   }
 
   readonly contactTopics = [
@@ -1527,7 +1599,10 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
     const minP = this.minPriceSig();
     const maxP = this.maxPriceSig() ?? this.maxPrice;
     const minBeds = this.minBedroomsSig();
+    const minBaths = this.minBathroomsSig();
     const minPark = this.minParkingSig();
+    const minArea = this.minAreaSig();
+    const keywords = this.selectedKeywordsSig().map((k) => k.toLowerCase());
 
     return this.properties().filter((p) => {
       if (nb && !(p.neighborhood?.toLowerCase().includes(nb) ?? false)) return false;
@@ -1535,7 +1610,13 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
       if (minP != null && (price == null || price < minP)) return false;
       if (maxP != null && price != null && price > maxP) return false;
       if (minBeds != null && (p.bedrooms == null || p.bedrooms < minBeds)) return false;
+      if (minBaths != null && (p.bathrooms == null || p.bathrooms < minBaths)) return false;
       if (minPark != null && (p.parkingSpaces == null || p.parkingSpaces < minPark)) return false;
+      if (minArea != null && (p.totalArea == null || p.totalArea < minArea)) return false;
+      if (keywords.length > 0) {
+        const hay = `${p.title} ${p.neighborhood ?? ''} ${p.city}`.toLowerCase();
+        if (!keywords.every((k) => hay.includes(k))) return false;
+      }
       return true;
     });
   });
