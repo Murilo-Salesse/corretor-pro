@@ -163,7 +163,12 @@ public class OperationsService {
             proposal.setProposedValue(proposedValue);
         }
         if (notes != null && !notes.isBlank()) {
-            proposal.setNotes(notes.trim());
+            String existing = proposal.getNotes();
+            if (existing != null && !existing.isBlank()) {
+                proposal.setNotes(existing + "\n" + notes.trim());
+            } else {
+                proposal.setNotes(notes.trim());
+            }
         }
         return ProposalResponse.from(proposalRepository.saveAndFlush(proposal));
     }

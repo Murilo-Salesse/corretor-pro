@@ -164,7 +164,17 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                       @if (p.validUntil) { · Validade: {{ p.validUntil | date:'dd/MM/yyyy' }} }
                     </div>
                     @if (p.notes) {
-                      <p class="text-xs text-slate-500">{{ p.notes }}</p>
+                      <div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Histórico / Condições</div>
+                        @for (line of splitNotes(p.notes); track $index) {
+                          <div
+                            class="text-xs px-2.5 py-1.5 rounded-sm"
+                            [class]="line.startsWith('[Contraproposta') ? 'bg-blue-50 text-blue-900 border-l-2 border-blue-500 font-medium' : 'bg-slate-50 text-slate-600'"
+                          >
+                            {{ line }}
+                          </div>
+                        }
+                      </div>
                     }
                   </div>
 
@@ -457,25 +467,34 @@ export class OperationsComponent implements OnInit {
   openCounterModal(p: PropertyProposal): void {
     this.counterProposalItem.set(p);
     this.counterValue = p.proposedValue;
-    this.counterNotes = p.notes || '';
+    this.counterNotes = '';
   }
 
   confirmCounterProposal(): void {
     const p = this.counterProposalItem();
     if (!p || !this.counterValue || !this.counterNotes.trim()) return;
+    const now = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const formattedVal = this.counterValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
     this.opsService
       .updateProposalStatus(p.id, 'COUNTERED', {
         proposedValue: this.counterValue,
-        notes: `[Contraproposta] ${this.counterNotes.trim()}`,
+        notes: `[Contraproposta · ${now} · ${formattedVal}] ${this.counterNotes.trim()}`,
       })
       .subscribe({
         next: (updated) => {
           this.proposals.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
           this.counterProposalItem.set(null);
-          this.ui.success('Contraproposta registrada com os novos valores!');
+          this.ui.success('Contraproposta registrada no histórico!');
         },
         error: () => this.ui.error('Não foi possível salvar a contraproposta.'),
       });
+  }
+
+  splitNotes(notes: string): string[] {
+    return notes
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
   }
 
   setProposalStatus(p: PropertyProposal, status: ProposalStatus): void {

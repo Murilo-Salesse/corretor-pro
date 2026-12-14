@@ -764,28 +764,26 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             </div>
           </div>
 
-          <!-- Advanced Filters Lateral Drawer -->
+          <!-- Advanced Filters Full-Screen Panel -->
           @if (showAdvancedFilters()) {
-            <div class="fixed inset-0 z-[1200] bg-black/50 backdrop-blur-xs flex justify-end" (click)="showAdvancedFilters.set(false)">
-              <aside
-                class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl animate-fade-up"
-                (click)="$event.stopPropagation()"
-              >
-                <div class="px-5 py-4 bg-[#1B2430] text-white flex items-center justify-between shrink-0">
-                  <div class="flex items-center gap-2">
-                    <lucide-icon [img]="SlidersIcon" [size]="16" class="text-[#CFA041]" />
-                    <h3 class="text-sm font-semibold uppercase tracking-wider">Filtros Avançados</h3>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="showAdvancedFilters.set(false)"
-                    class="p-1.5 rounded-sm text-white/75 hover:text-white hover:bg-white/10 cursor-pointer"
-                  >
-                    <lucide-icon [img]="XIcon" [size]="18" />
-                  </button>
+            <div class="fixed inset-0 z-[1200] bg-white flex flex-col h-[100dvh] w-screen animate-fade-up">
+              <div class="px-5 sm:px-8 py-4 bg-[#1B2430] text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                  <lucide-icon [img]="SlidersIcon" [size]="18" class="text-[#CFA041]" />
+                  <h3 class="text-sm sm:text-base font-semibold uppercase tracking-wider">Filtros Avançados</h3>
                 </div>
+                <button
+                  type="button"
+                  (click)="showAdvancedFilters.set(false)"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
+                  <span>Fechar</span>
+                  <lucide-icon [img]="XIcon" [size]="18" />
+                </button>
+              </div>
 
-                <div class="flex-1 overflow-y-auto p-5 space-y-5 text-slate-800">
+              <div class="flex-1 overflow-y-auto px-5 sm:px-8 py-6 text-slate-800">
+                <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div class="space-y-2">
                     <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Finalidade</label>
                     <div class="grid grid-cols-3 gap-2">
@@ -795,14 +793,19 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                     </div>
                   </div>
 
-                  <div class="space-y-2">
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bairro</label>
+                    <app-select [ngModel]="neighborhoodSig()" (ngModelChange)="neighborhoodSig.set($event)" [options]="neighborhoodOptions()" placeholder="Todos os bairros" />
+                  </div>
+
+                  <div class="md:col-span-2 space-y-2">
                     <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tipo de Imóvel</label>
                     <div class="flex flex-wrap gap-2">
                       @for (opt of drawerTypeOptions; track opt.value) {
                         <button
                           type="button"
                           (click)="selectDrawerType(opt.value)"
-                          class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer"
+                          class="px-3.5 py-2 rounded-full text-xs font-medium border transition-colors cursor-pointer"
                           [class]="type === opt.value ? 'bg-[#1B2430] text-white border-[#1B2430]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'"
                         >
                           {{ opt.label }}
@@ -812,16 +815,16 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                   </div>
 
                   <div class="space-y-1.5">
-                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bairro</label>
-                    <app-select [ngModel]="neighborhoodSig()" (ngModelChange)="neighborhoodSig.set($event)" [options]="neighborhoodOptions()" placeholder="Todos os bairros" />
-                  </div>
-
-                  <div class="space-y-1.5">
                     <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Faixa de Preço (R$)</label>
                     <div class="grid grid-cols-2 gap-2.5">
                       <input type="number" [ngModel]="minPriceSig()" (ngModelChange)="minPriceSig.set($event ? +$event : null)" placeholder="Mínimo" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
                       <input type="number" [ngModel]="maxPriceSig()" (ngModelChange)="maxPriceSig.set($event ? +$event : null)" placeholder="Máximo" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
                     </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Área mínima (m²)</label>
+                    <input type="number" [ngModel]="minAreaSig()" (ngModelChange)="minAreaSig.set($event ? +$event : null)" placeholder="Ex: 100" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
                   </div>
 
                   <div class="space-y-1.5">
@@ -851,19 +854,14 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                     </div>
                   </div>
 
-                  <div class="space-y-1.5">
-                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Área mínima (m²)</label>
-                    <input type="number" [ngModel]="minAreaSig()" (ngModelChange)="minAreaSig.set($event ? +$event : null)" placeholder="Ex: 100" class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs focus:outline-none focus:border-[#CFA041]" />
-                  </div>
-
-                  <div class="space-y-2">
+                  <div class="md:col-span-2 space-y-2">
                     <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Diferenciais &amp; Lazer</label>
                     <div class="flex flex-wrap gap-2">
                       @for (chip of featureChips; track chip) {
                         <button
                           type="button"
                           (click)="toggleFeatureChip(chip)"
-                          class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer"
+                          class="px-3.5 py-2 rounded-full text-xs font-medium border transition-colors cursor-pointer"
                           [class]="selectedKeywordsSig().includes(chip) ? 'bg-[#CFA041] text-white border-[#CFA041]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'"
                         >
                           {{ chip }}
@@ -872,14 +870,16 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <div class="px-5 py-4 border-t border-slate-200 bg-slate-50 flex items-center gap-3 shrink-0">
-                  <button type="button" (click)="clearAdvancedFilters()" class="px-4 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Limpar</button>
-                  <button type="button" (click)="showAdvancedFilters.set(false)" class="flex-1 py-2.5 rounded-md text-white text-xs font-semibold uppercase tracking-wider cursor-pointer hover:opacity-95" [style.background-color]="accentColor()">
+              <div class="px-5 sm:px-8 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+                <div class="max-w-5xl mx-auto flex items-center justify-end gap-3">
+                  <button type="button" (click)="clearAdvancedFilters()" class="px-5 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer">Limpar filtros</button>
+                  <button type="button" (click)="showAdvancedFilters.set(false)" class="px-8 py-2.5 rounded-md text-white text-xs font-semibold uppercase tracking-wider cursor-pointer hover:opacity-95" [style.background-color]="accentColor()">
                     Ver {{ visibleProperties().length }} imóvel(is)
                   </button>
                 </div>
-              </aside>
+              </div>
             </div>
           }
 
