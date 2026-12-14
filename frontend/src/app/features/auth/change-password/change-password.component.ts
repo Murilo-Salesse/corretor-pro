@@ -103,7 +103,7 @@ export class ChangePasswordComponent {
       next: () => {
         this.loading.set(false);
         this.ui.success('Senha alterada com sucesso!');
-        this.router.navigate(['/properties']);
+        this.router.navigate([this.auth.isAdmin() ? '/admin/brokers' : '/properties']);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);

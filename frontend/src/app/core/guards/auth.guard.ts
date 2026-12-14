@@ -35,12 +35,25 @@ export const adminGuard: CanActivateFn = () => {
   return true;
 };
 
+export const brokerOnlyGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (auth.isAdmin()) {
+    return router.createUrlTree(['/admin/brokers']);
+  }
+  return true;
+};
+
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (auth.isAuthenticated()) {
-    return router.createUrlTree([auth.mustChangePassword() ? '/change-password' : '/properties']);
+    if (auth.mustChangePassword()) {
+      return router.createUrlTree(['/change-password']);
+    }
+    return router.createUrlTree([auth.isAdmin() ? '/admin/brokers' : '/properties']);
   }
   return true;
 };

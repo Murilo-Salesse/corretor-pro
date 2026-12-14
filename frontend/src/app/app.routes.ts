@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, changePasswordGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, brokerOnlyGuard, changePasswordGuard, guestGuard } from './core/guards/auth.guard';
 import { AdminBrokersComponent } from './features/admin/admin-brokers/admin-brokers.component';
 import { ChangePasswordComponent } from './features/auth/change-password/change-password.component';
 import { LoginComponent } from './features/auth/login/login.component';
@@ -30,15 +30,15 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard],
     children: [
-      { path: 'dashboard', component: DashboardComponent },
-      { path: 'properties', component: PropertiesListComponent },
-      { path: 'properties/new', component: PropertyFormComponent },
-      { path: 'properties/:id/edit', component: PropertyFormComponent },
-      { path: 'leads', component: LeadsKanbanComponent },
-      { path: 'visits', component: VisitsComponent },
-      { path: 'finance', component: FinanceComponent },
-      { path: 'team', component: TeamComponent },
-      { path: 'metrics', component: MetricsComponent },
+      { path: 'dashboard', component: DashboardComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'properties', component: PropertiesListComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'properties/new', component: PropertyFormComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'properties/:id/edit', component: PropertyFormComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'leads', component: LeadsKanbanComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'visits', component: VisitsComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'finance', component: FinanceComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'team', component: TeamComponent, canActivate: [brokerOnlyGuard] },
+      { path: 'metrics', component: MetricsComponent, canActivate: [brokerOnlyGuard] },
       { path: 'profile', component: ProfileComponent },
       { path: 'admin/brokers', component: AdminBrokersComponent, canActivate: [adminGuard] },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

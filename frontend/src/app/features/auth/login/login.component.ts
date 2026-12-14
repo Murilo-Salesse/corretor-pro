@@ -687,7 +687,12 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
     this.auth.login(this.form.getRawValue()).subscribe({
       next: (res) => {
         this.loading.set(false);
-        this.router.navigate([res.broker.mustChangePassword ? '/change-password' : '/properties']);
+        const target = res.broker.mustChangePassword
+          ? '/change-password'
+          : res.broker.role === 'ADMIN'
+            ? '/admin/brokers'
+            : '/properties';
+        this.router.navigate([target]);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
