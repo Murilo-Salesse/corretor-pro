@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Broker, BrokerPlan, BrokerRole, ProblemDetail } from '../../../core/models/auth.models';
 import { AdminBrokerService } from '../../../core/services/admin-broker.service';
@@ -12,15 +12,15 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
 @Component({
   selector: 'app-admin-brokers',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, DatePipe, AppSelectComponent],
+  imports: [ReactiveFormsModule, FormsModule, DatePipe, CurrencyPipe, AppSelectComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-light text-[#1B2430]">Corretores (Admin)</h1>
+          <h1 class="text-2xl sm:text-3xl font-light text-[#1B2430]">Painel Super Admin (SaaS)</h1>
           <div class="flex items-center gap-2 mt-1.5">
             <span class="w-12 h-[2px] bg-[#CFA041]"></span>
-            <span class="text-xs text-slate-500">{{ brokers().length }} conta(s) cadastrada(s)</span>
+            <span class="text-xs text-slate-500">Gestão global de corretores, imobiliárias, planos e acessos</span>
           </div>
         </div>
 
@@ -74,6 +74,26 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
           </div>
         </form>
       }
+
+      <!-- SaaS Overview KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-sm p-5 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Contas Ativas</div>
+          <div class="text-2xl font-bold text-[#1B2430] mt-1">{{ activeCount() }} / {{ brokers().length }}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-sm p-5 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Plano Essencial</div>
+          <div class="text-2xl font-bold text-slate-700 mt-1">{{ planCounts().essential }}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-sm p-5 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pro / Imobiliária</div>
+          <div class="text-2xl font-bold text-[#CFA041] mt-1">{{ planCounts().pro }} Pro · {{ planCounts().enterprise }} Imob.</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-sm p-5 shadow-xs">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">MRR Estimado</div>
+          <div class="text-2xl font-bold text-emerald-700 mt-1">{{ estimatedMrr() | currency:'BRL':'symbol':'1.0-0' }}</div>
+        </div>
+      </div>
 
       <!-- Brokers Table -->
       <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-x-auto">
@@ -179,6 +199,24 @@ export class AdminBrokersComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly brokers = signal<Broker[]>([]);
+  readonly activeCount = computed(() => this.brokers().filter((b) => b.active).length);
+  readonly planCounts = computed(() => {
+    const list = this.brokers().filter((b) => b.role !== 'ADMIN' && !b.agencyId);
+    return {
+      essential: list.filter((b) => b.plan === 'ESSENTIAL').length,
+      pro: list.filter((b) => b.plan === 'PRO').length,
+      enterprise: list.filter((b) => b.plan === 'ENTERPRISE').length,
+    };
+  });
+  readonly estimatedMrr = computed(() => {
+    const list = this.brokers().filter((b) => b.active && b.role !== 'ADMIN' && !b.agencyId);
+    return list.reduce((sum, b) => {
+      if (b.plan === 'ESSENTIAL') return sum + 69;
+      if (b.plan === 'PRO') return sum + 149;
+      if (b.plan === 'ENTERPRISE') return sum + 299;
+      return sum;
+    }, 0);
+  });
   readonly planOptions: SelectOption[] = [
     { value: 'ESSENTIAL', label: 'Essencial' },
     { value: 'PRO', label: 'Profissional' },

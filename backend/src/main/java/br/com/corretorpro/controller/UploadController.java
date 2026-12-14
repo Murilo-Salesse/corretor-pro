@@ -34,6 +34,7 @@ import java.util.UUID;
 @RequestMapping("/api/uploads")
 public class UploadController {
 
+    private static final long MAX_FILE_SIZE_BYTES = 8L * 1024 * 1024; // 8 MB
     private static final Set<String> ALLOWED_TYPES = Set.of(
             "image/jpeg", "image/png", "image/webp", "image/gif"
     );
@@ -50,9 +51,15 @@ public class UploadController {
         if (file.isEmpty()) {
             throw new BadRequestException("Selecione uma imagem para enviar");
         }
+        if (file.getSize() > MAX_FILE_SIZE_BYTES) {
+            throw new BadRequestException("A imagem deve ter no máximo 8 MB");
+        }
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_TYPES.contains(contentType.toLowerCase())) {
             throw new BadRequestException("Formato inválido. Envie JPG, PNG ou WEBP");
+        }
+        if (!hasValidImageMagicBytes(file.getBytes())) {
+            throw new BadRequestException("Arquivo inválido. O conteúdo não corresponde a uma imagem real (JPG, PNG, WEBP ou GIF)");
         }
 
         if (StringUtils.hasText(cloudinaryCloudName) && StringUtils.hasText(cloudinaryUploadPreset)) {
@@ -104,5 +111,20 @@ public class UploadController {
         String baseUrl = request.getScheme() + "://" + request.getServerName()
                 + ((request.getServerPort() == 80 || request.getServerPort() == 443) ? "" : ":" + request.getServerPort());
         return baseUrl + "/uploads/" + filename;
+    }
+
+    /** Verifies real file signature (magic bytes) to prevent spoofed Content-Type uploads (OWASP A03/A04). */
+    private boolean hasValidImageMagicBytes(byte[] bytes) {
+        if (bytes == null || bytes.length < 12) return false;
+        // JPEG: FF D8 FF
+        if ((bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF) return true;
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) return true;
+        // GIF: GIF87a or GIF89a
+        if (bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8') return true;
+        // WEBP: RIFF....WEBP
+        if (bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') return true;
+        return false;
     }
 }

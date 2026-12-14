@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Eye, LucideAngularModule } from 'lucide-angular';
 import { DashboardData } from '../../core/models/finance.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -172,6 +172,7 @@ import { FinanceService } from '../../core/services/finance.service';
 })
 export class DashboardComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
+  private readonly router = inject(Router);
   readonly auth = inject(AuthService);
   readonly Eye = Eye;
 
@@ -184,6 +185,10 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.auth.isAdmin()) {
+      this.router.navigateByUrl('/admin/brokers');
+      return;
+    }
     this.financeService.getDashboard().subscribe({
       next: (res) => {
         this.data.set(res);

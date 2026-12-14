@@ -1,20 +1,27 @@
 package br.com.corretorpro.config;
 
 import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.Deal;
 import br.com.corretorpro.entity.Lead;
 import br.com.corretorpro.entity.Property;
 import br.com.corretorpro.entity.PropertyPhoto;
+import br.com.corretorpro.entity.Visit;
 import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
+import br.com.corretorpro.entity.enums.DealStatus;
+import br.com.corretorpro.entity.enums.DealType;
 import br.com.corretorpro.entity.enums.LeadSource;
 import br.com.corretorpro.entity.enums.LeadStage;
 import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyStatus;
 import br.com.corretorpro.entity.enums.PropertyType;
+import br.com.corretorpro.entity.enums.VisitStatus;
 import br.com.corretorpro.repository.BrokerRepository;
+import br.com.corretorpro.repository.DealRepository;
 import br.com.corretorpro.repository.LeadRepository;
 import br.com.corretorpro.repository.PropertyPhotoRepository;
 import br.com.corretorpro.repository.PropertyRepository;
+import br.com.corretorpro.repository.VisitRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -43,6 +50,8 @@ public class DevDataSeeder implements ApplicationRunner {
     private final PropertyRepository propertyRepository;
     private final PropertyPhotoRepository photoRepository;
     private final LeadRepository leadRepository;
+    private final VisitRepository visitRepository;
+    private final DealRepository dealRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override
@@ -191,6 +200,116 @@ public class DevDataSeeder implements ApplicationRunner {
         }
         backfillCoordinates(essential.getId());
         backfillCoordinates(pro.getId());
+
+        // Seed rich data (properties, leads, visits, deals) for agency, team members, Pro & Essential
+        seedAgencyAndFinanceExtras(essential, pro, agency);
+    }
+
+    private void seedAgencyAndFinanceExtras(Broker essential, Broker pro, Broker agency) {
+        if (pro.getMonthlyCommissionGoal() == null) {
+            pro.setMonthlyCommissionGoal(new BigDecimal("35000.00"));
+            brokerRepository.save(pro);
+        }
+        if (agency.getMonthlyCommissionGoal() == null) {
+            agency.setMonthlyCommissionGoal(new BigDecimal("80000.00"));
+            brokerRepository.save(agency);
+        }
+
+        if (dealRepository.findAllByBrokerIdOrderByClosedAtDescCreatedAtDesc(pro.getId()).isEmpty()) {
+            seedDeal(pro, "Casa em Condomínio Fechado - Alto Padrão", DealType.SALE, "Marcos Vinícius",
+                    new BigDecimal("920000"), new BigDecimal("5.00"), false, DealStatus.RECEIVED, java.time.LocalDate.now().minusDays(6));
+            seedDeal(pro, "Apartamento 3 Dormitórios - Nova Yorque", DealType.SALE, "Patrícia Gomes",
+                    new BigDecimal("540000"), new BigDecimal("6.00"), true, DealStatus.PENDING, java.time.LocalDate.now().minusDays(2));
+        }
+
+        if (visitRepository.findAllByBrokerIdOrderByScheduledAtAsc(essential.getId()).isEmpty()) {
+            propertyRepository.findAllByBrokerId(essential.getId()).stream().findFirst().ifPresent(p ->
+                    seedVisit(essential, p, "Fernanda Lima", "(18) 99123-4567", java.time.OffsetDateTime.now().plusDays(1).withHour(10).withMinute(0)));
+        }
+        if (visitRepository.findAllByBrokerIdOrderByScheduledAtAsc(pro.getId()).isEmpty()) {
+            propertyRepository.findAllByBrokerId(pro.getId()).stream().findFirst().ifPresent(p ->
+                    seedVisit(pro, p, "Roberto Alves", "(18) 99654-3210", java.time.OffsetDateTime.now().plusDays(2).withHour(15).withMinute(30)));
+        }
+
+        // Seed Agency own properties + team members properties, leads, visits & deals
+        if (propertyRepository.countByBrokerId(agency.getId()) == 0) {
+            createIfAbsent(agency, "PRM-001", "Sobrado de Luxo com Piscina Aquecida", PropertyType.CONDO_HOUSE,
+                    PropertyPurpose.SALE, new BigDecimal("1450000"), null, new BigDecimal("650"), new BigDecimal("2800"),
+                    4, 4, 5, 4, new BigDecimal("420"), new BigDecimal("310"), false, true,
+                    "Residencial Monte Carlo", "Birigui", "SP",
+                    "Projeto arquitetônico moderno com 4 suítes, área gourmet completa e energia fotovoltaica.",
+                    "Piscina|Área Gourmet|Churrasqueira|Portaria 24h", "Escola|Supermercado|Parque / Praça",
+                    List.of("https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=85"));
+            seedDeal(agency, "Sobrado Residencial Monte Carlo", DealType.SALE, "Eduardo Ferreira",
+                    new BigDecimal("1100000"), new BigDecimal("5.00"), false, DealStatus.RECEIVED, java.time.LocalDate.now().minusDays(8));
+        }
+
+        brokerRepository.findByEmail("joao.equipe@kaza.local").ifPresent(joao -> {
+            if (propertyRepository.countByBrokerId(joao.getId()) == 0) {
+                createIfAbsent(joao, "JP-101", "Casa 3 Quartos com Área Gourmet", PropertyType.HOUSE,
+                        PropertyPurpose.SALE, new BigDecimal("490000"), null, null, new BigDecimal("1200"),
+                        3, 1, 2, 2, new BigDecimal("250"), new BigDecimal("165"), false, true,
+                        "Jardim Pérola", "Birigui", "SP",
+                        "Excelente casa térrea com churrasqueira, quintal amplo e 2 vagas cobertas.",
+                        "Churrasqueira|Área Gourmet|Quintal", "Supermercado|Farmácia|Escola",
+                        List.of("https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=85"));
+                seedLead(joao, "Lucas Oliveira", "(18) 99333-1122", "lucas@email.com",
+                        LeadStage.VISIT, PropertyPurpose.SALE, PropertyType.HOUSE, new BigDecimal("520000"),
+                        "Busca casa 3 quartos no Jardim Pérola para financiamento.");
+                propertyRepository.findAllByBrokerId(joao.getId()).stream().findFirst().ifPresent(p ->
+                        seedVisit(joao, p, "Lucas Oliveira", "(18) 99333-1122", java.time.OffsetDateTime.now().plusDays(1).withHour(14).withMinute(0)));
+                seedDeal(joao, "Casa Jardim Pérola", DealType.SALE, "Camila Rocha",
+                        new BigDecimal("460000"), new BigDecimal("5.00"), false, DealStatus.RECEIVED, java.time.LocalDate.now().minusDays(4));
+            }
+        });
+
+        brokerRepository.findByEmail("ana.equipe@kaza.local").ifPresent(ana -> {
+            if (propertyRepository.countByBrokerId(ana.getId()) == 0) {
+                createIfAbsent(ana, "AB-201", "Apartamento Moderno 2 Suítes - Centro", PropertyType.APARTMENT,
+                        PropertyPurpose.SALE_AND_RENT, new BigDecimal("420000"), new BigDecimal("2400"), new BigDecimal("480"), new BigDecimal("950"),
+                        2, 2, 3, 2, new BigDecimal("92"), new BigDecimal("92"), true, true,
+                        "Centro", "Birigui", "SP",
+                        "Apartamento reformado com sacada gourmet, planejados e portaria 24h.",
+                        "Varanda|Elevador|Portaria 24h|Academia", "Restaurantes|Supermercado|Farmácia",
+                        List.of("https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=85"));
+                seedLead(ana, "Beatriz Santos", "(18) 99444-5566", "beatriz@email.com",
+                        LeadStage.NEW, PropertyPurpose.RENT, PropertyType.APARTMENT, new BigDecimal("2500"),
+                        "Quer alugar apartamento no centro próximo ao comércio.");
+                propertyRepository.findAllByBrokerId(ana.getId()).stream().findFirst().ifPresent(p ->
+                        seedVisit(ana, p, "Beatriz Santos", "(18) 99444-5566", java.time.OffsetDateTime.now().plusDays(3).withHour(16).withMinute(0)));
+            }
+        });
+    }
+
+    private void seedVisit(Broker broker, Property property, String visitorName, String visitorPhone, java.time.OffsetDateTime when) {
+        Visit v = new Visit();
+        v.setBroker(broker);
+        v.setProperty(property);
+        v.setVisitorName(visitorName);
+        v.setVisitorPhone(visitorPhone);
+        v.setScheduledAt(when);
+        v.setStatus(VisitStatus.SCHEDULED);
+        v.setNotes("Visita agendada para apresentação do imóvel.");
+        visitRepository.save(v);
+    }
+
+    private void seedDeal(Broker broker, String title, DealType type, String clientName,
+                          BigDecimal value, BigDecimal rate, boolean partnerSplit, DealStatus status, java.time.LocalDate closedAt) {
+        BigDecimal comm = value.multiply(rate).divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+        if (partnerSplit) comm = comm.divide(BigDecimal.valueOf(2), 2, java.math.RoundingMode.HALF_UP);
+        Deal d = new Deal();
+        d.setBroker(broker);
+        d.setTitle(title);
+        d.setDealType(type);
+        d.setClientName(clientName);
+        d.setDealValue(value);
+        d.setCommissionRate(rate);
+        d.setCommissionValue(comm);
+        d.setPartnerSplit(partnerSplit);
+        d.setStatus(status);
+        d.setClosedAt(closedAt);
+        d.setReceivedAt(status == DealStatus.RECEIVED ? closedAt : null);
+        dealRepository.save(d);
     }
 
     private void backfillCoordinates(java.util.UUID brokerId) {
