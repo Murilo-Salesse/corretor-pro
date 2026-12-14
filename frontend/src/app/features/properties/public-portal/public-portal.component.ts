@@ -338,29 +338,36 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                   <p class="text-[11px] text-slate-400">Valor mínimo recomendado é de 20% do valor do imóvel.</p>
                 </div>
 
-                <!-- Stepped Year Selector (10 · 15 · 20 · 25 · 35 anos) -->
-                <div class="space-y-2 pt-1">
-                  <label class="text-xs font-semibold text-slate-700">Prazo</label>
-                  <div class="flex items-center justify-between gap-2 px-1">
-                    @for (yr of [10, 15, 20, 25, 35]; track yr) {
+                <!-- Stepped Year Selector with connecting track line -->
+                <div class="space-y-2.5 pt-1">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold text-slate-700">Prazo do Financiamento</label>
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#1B2430] text-[#CFA041]">
+                      {{ simYears }} anos ({{ simYears * 12 }} meses)
+                    </span>
+                  </div>
+                  <div class="relative flex items-center justify-between px-2 pt-2">
+                    <div class="absolute left-4 right-4 top-[18px] h-[2px] bg-slate-200 -z-0"></div>
+                    @for (yr of [10, 15, 20, 25, 30, 35]; track yr) {
                       <button
                         type="button"
                         (click)="simYears = yr"
-                        class="flex flex-col items-center gap-1.5 cursor-pointer group"
+                        class="relative z-10 flex flex-col items-center gap-1.5 cursor-pointer group"
                       >
                         <span
-                          class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all"
+                          class="w-5 h-5 rounded-full border-2 bg-white flex items-center justify-center transition-all shadow-xs"
                           [style.border-color]="simYears === yr ? accentColor() : '#CBD5E1'"
                         >
                           @if (simYears === yr) {
                             <span class="w-2.5 h-2.5 rounded-full" [style.background-color]="accentColor()"></span>
                           }
                         </span>
-                        <span class="text-xs font-semibold" [class]="simYears === yr ? 'text-[#1B2430]' : 'text-slate-400'">{{ yr }}</span>
+                        <span class="text-xs font-semibold" [class]="simYears === yr ? 'text-[#1B2430]' : 'text-slate-400 group-hover:text-slate-600'">
+                          {{ yr }}
+                        </span>
                       </button>
                     }
                   </div>
-                  <div class="text-center text-xs font-medium text-slate-600">{{ simYears }} anos ({{ simYears * 12 }} meses)</div>
                 </div>
 
                 <div class="grid sm:grid-cols-2 gap-4">
@@ -718,7 +725,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           </div>
 
           @if (showAdvancedFilters()) {
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end animate-fade-up">
+            <div class="relative z-30 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
               <div class="space-y-1">
                 <label class="text-[11px] font-semibold uppercase text-slate-500">Bairro</label>
                 <app-select
