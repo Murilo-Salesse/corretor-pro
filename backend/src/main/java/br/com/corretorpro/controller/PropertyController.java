@@ -4,6 +4,7 @@ import br.com.corretorpro.dto.request.GenerateDescriptionRequest;
 import br.com.corretorpro.dto.request.PropertyPhotoRequest;
 import br.com.corretorpro.dto.request.PropertyRequest;
 import br.com.corretorpro.dto.request.UpdatePropertyStatusRequest;
+import br.com.corretorpro.dto.response.ImportSummaryResponse;
 import br.com.corretorpro.dto.response.PageResponse;
 import br.com.corretorpro.dto.response.PropertyPhotoResponse;
 import br.com.corretorpro.dto.response.PropertyResponse;
@@ -13,6 +14,7 @@ import br.com.corretorpro.entity.enums.PropertyStatus;
 import br.com.corretorpro.entity.enums.PropertyType;
 import br.com.corretorpro.security.CurrentBroker;
 import br.com.corretorpro.service.AiDescriptionService;
+import br.com.corretorpro.service.PropertyImportService;
 import br.com.corretorpro.service.PropertyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -31,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 import java.util.UUID;
@@ -41,8 +45,14 @@ import java.util.UUID;
 public class PropertyController {
 
     private final PropertyService propertyService;
+    private final PropertyImportService propertyImportService;
     private final AiDescriptionService aiDescriptionService;
     private final CurrentBroker currentBroker;
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ImportSummaryResponse importProperties(@RequestParam("file") MultipartFile file) {
+        return propertyImportService.importFile(currentBroker.id(), file);
+    }
 
     @PostMapping("/generate-description")
     public Map<String, String> generateDescription(@RequestBody GenerateDescriptionRequest request) {

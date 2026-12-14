@@ -19,6 +19,8 @@ public interface PropertyRepository extends JpaRepository<Property, UUID>, JpaSp
 
     boolean existsByBrokerIdAndCode(UUID brokerId, String code);
 
+    Optional<Property> findByBrokerIdAndCode(UUID brokerId, String code);
+
     boolean existsByBrokerIdAndCodeAndIdNot(UUID brokerId, String code, UUID id);
 
     Optional<Property> findByIdAndStatus(UUID id, PropertyStatus status);

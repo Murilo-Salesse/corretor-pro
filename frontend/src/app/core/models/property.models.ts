@@ -10,6 +10,22 @@ export interface PropertyPhoto {
   cover: boolean;
 }
 
+export interface PropertyQualityItem {
+  key: string;
+  label: string;
+  score: number;
+  maxScore: number;
+  tip: string | null;
+}
+
+export interface ImportSummaryResponse {
+  imported: number;
+  updated: number;
+  skipped: number;
+  photosImported: number;
+  errors: string[];
+}
+
 export interface PropertySummary {
   id: string;
   code: string;
@@ -29,6 +45,9 @@ export interface PropertySummary {
   latitude: number | null;
   longitude: number | null;
   coverPhotoUrl: string | null;
+  photosCount?: number;
+  qualityScore?: number;
+  qualityBreakdown?: PropertyQualityItem[];
   viewsCount?: number;
   brokerName?: string | null;
   createdAt: string;

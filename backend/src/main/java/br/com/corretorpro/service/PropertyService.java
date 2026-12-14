@@ -130,7 +130,8 @@ public class PropertyService {
                             .findFirstByPropertyIdOrderByCoverDescPositionAscCreatedAtAsc(property.getId())
                             .map(PropertyPhoto::getUrl)
                             .orElse(null);
-                    return PropertySummaryResponse.from(property, coverUrl);
+                    int photosCount = (int) photoRepository.countByPropertyId(property.getId());
+                    return PropertySummaryResponse.from(property, coverUrl, photosCount);
                 });
 
         return PageResponse.from(page);

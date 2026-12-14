@@ -10,6 +10,7 @@ import { LegalComponent } from './features/legal/legal.component';
 import { MetricsComponent } from './features/metrics/metrics.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
 import { ProfileComponent } from './features/profile/profile.component';
+import { BioLinkComponent } from './features/properties/bio-link/bio-link.component';
 import { PropertiesListComponent } from './features/properties/properties-list/properties-list.component';
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
 import { PublicPortalComponent } from './features/properties/public-portal/public-portal.component';
@@ -23,6 +24,7 @@ export const routes: Routes = [
   { path: 'change-password', component: ChangePasswordComponent, canActivate: [changePasswordGuard] },
   { path: 'p/:id', component: PublicPropertyComponent },
   { path: 'corretor/:brokerId', component: PublicPortalComponent },
+  { path: 'bio/:brokerId', component: BioLinkComponent },
   { path: 'termos', component: LegalComponent },
   { path: 'privacidade', component: LegalComponent },
   {

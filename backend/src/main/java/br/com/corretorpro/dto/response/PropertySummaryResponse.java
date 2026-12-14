@@ -4,9 +4,11 @@ import br.com.corretorpro.entity.Property;
 import br.com.corretorpro.entity.enums.PropertyPurpose;
 import br.com.corretorpro.entity.enums.PropertyStatus;
 import br.com.corretorpro.entity.enums.PropertyType;
+import br.com.corretorpro.service.PropertyQualityCalculator;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record PropertySummaryResponse(
@@ -25,36 +27,41 @@ public record PropertySummaryResponse(
         String neighborhood,
         String city,
         String state,
-        BigDecimal latitude,
-        BigDecimal longitude,
         String coverPhotoUrl,
+        int photosCount,
+        int qualityScore,
+        List<PropertyQualityCalculator.QualityItem> qualityBreakdown,
         long viewsCount,
-        String brokerName,
+        UUID assignedBrokerId,
+        String assignedBrokerName,
         OffsetDateTime createdAt
 ) {
-    public static PropertySummaryResponse from(Property property, String coverPhotoUrl) {
+    public static PropertySummaryResponse from(Property p, String coverPhotoUrl, int photosCount) {
+        PropertyQualityCalculator.QualityResult quality = PropertyQualityCalculator.evaluate(p, photosCount);
         return new PropertySummaryResponse(
-                property.getId(),
-                property.getCode(),
-                property.getTitle(),
-                property.getType(),
-                property.getPurpose(),
-                property.getStatus(),
-                property.getSalePrice(),
-                property.getRentPrice(),
-                property.getBedrooms(),
-                property.getBathrooms(),
-                property.getParkingSpaces(),
-                property.getTotalArea(),
-                property.getNeighborhood(),
-                property.getCity(),
-                property.getState(),
-                property.getLatitude(),
-                property.getLongitude(),
+                p.getId(),
+                p.getCode(),
+                p.getTitle(),
+                p.getType(),
+                p.getPurpose(),
+                p.getStatus(),
+                p.getSalePrice(),
+                p.getRentPrice(),
+                p.getBedrooms(),
+                p.getBathrooms(),
+                p.getParkingSpaces(),
+                p.getTotalArea(),
+                p.getNeighborhood(),
+                p.getCity(),
+                p.getState(),
                 coverPhotoUrl,
-                property.getViewsCount(),
-                property.getBroker() != null ? property.getBroker().getName() : null,
-                property.getCreatedAt()
+                photosCount,
+                quality.totalScore(),
+                quality.breakdown(),
+                p.getViewsCount(),
+                p.getBroker() != null ? p.getBroker().getId() : null,
+                p.getBroker() != null ? p.getBroker().getName() : null,
+                p.getCreatedAt()
         );
     }
 }

@@ -1,8 +1,25 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
+  Building2,
+  CameraOff,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileUp,
+  Image,
+  KeyRound,
+  Link2,
+  LucideAngularModule,
+  Plus,
+  Sparkles,
+  Upload,
+  X,
+} from 'lucide-angular';
+import {
+  ImportSummaryResponse,
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_STATUS_LABELS,
   PROPERTY_TYPE_LABELS,
@@ -20,7 +37,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
 @Component({
   selector: 'app-properties-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, CurrencyPipe, AppSelectComponent],
+  imports: [FormsModule, RouterLink, CurrencyPipe, AppSelectComponent, LucideAngularModule],
   template: `
     <div class="space-y-6 animate-fade-up">
       <!-- Page Header -->
@@ -33,33 +50,111 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
           @if (auth.broker(); as broker) {
             <button
               type="button"
               (click)="copyPortalLink(broker.slug || broker.id)"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
             >
-              {{ portalCopied() ? '✓ Link do portal copiado!' : 'Copiar link do portal' }}
+              {{ portalCopied() ? '✓ Link copiado!' : 'Link do portal' }}
+            </button>
+            <button
+              type="button"
+              (click)="copyBioLink(broker.slug || broker.id)"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              title="Copiar link estilo Linktree para sua bio do Instagram"
+            >
+              <lucide-icon [img]="Link2Icon" class="w-3.5 h-3.5 text-[#CFA041]" />
+              {{ bioCopied() ? 'BioLink copiado!' : 'BioLink' }}
             </button>
             <a
               [routerLink]="['/corretor', broker.slug || broker.id]"
               target="_blank"
-              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 text-xs font-semibold uppercase tracking-wider transition-colors"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 text-xs font-semibold uppercase tracking-wider transition-colors"
             >
               Ver portal ↗
             </a>
           }
+          <button
+            type="button"
+            (click)="openImportModal()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-sm border border-[#CFA041] bg-[#CFA041]/10 hover:bg-[#CFA041]/20 text-[#8a6518] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            <lucide-icon [img]="UploadIcon" class="w-3.5 h-3.5" />
+            Importar XML/CSV
+          </button>
           <a
             routerLink="/properties/new"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors shadow-xs"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
+            <lucide-icon [img]="PlusIcon" class="w-4 h-4" />
             Novo Imóvel
           </a>
         </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          type="button"
+          (click)="quickFilter('ALL')"
+          class="text-left bg-white border rounded-sm p-4 transition-all cursor-pointer"
+          [class]="activeQuickFilter() === 'ALL' ? 'border-[#1B2430] ring-1 ring-[#1B2430]' : 'border-slate-200 hover:border-slate-300'"
+        >
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-sm bg-slate-100 text-[#1B2430] flex items-center justify-center">
+              <lucide-icon [img]="Building2Icon" class="w-4 h-4" />
+            </span>
+          </div>
+          <div class="text-2xl font-semibold text-[#1B2430]">{{ kpiTotal() }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">Total da carteira</div>
+        </button>
+
+        <button
+          type="button"
+          (click)="quickFilter('AVAILABLE')"
+          class="text-left bg-white border rounded-sm p-4 transition-all cursor-pointer"
+          [class]="activeQuickFilter() === 'AVAILABLE' ? 'border-emerald-600 ring-1 ring-emerald-600' : 'border-slate-200 hover:border-slate-300'"
+        >
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-sm bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4" />
+            </span>
+          </div>
+          <div class="text-2xl font-semibold text-[#1B2430]">{{ kpiAvailable() }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">Disponíveis</div>
+        </button>
+
+        <button
+          type="button"
+          (click)="quickFilter('NO_PHOTOS')"
+          class="text-left bg-white border rounded-sm p-4 transition-all cursor-pointer"
+          [class]="activeQuickFilter() === 'NO_PHOTOS' ? 'border-amber-600 ring-1 ring-amber-600' : 'border-slate-200 hover:border-slate-300'"
+        >
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-sm bg-amber-50 text-amber-600 flex items-center justify-center">
+              <lucide-icon [img]="CameraOffIcon" class="w-4 h-4" />
+            </span>
+          </div>
+          <div class="text-2xl font-semibold text-[#1B2430]">{{ kpiNoPhotos() }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">Sem fotos</div>
+        </button>
+
+        <button
+          type="button"
+          (click)="quickFilter('CLOSED')"
+          class="text-left bg-white border rounded-sm p-4 transition-all cursor-pointer"
+          [class]="activeQuickFilter() === 'CLOSED' ? 'border-[#CFA041] ring-1 ring-[#CFA041]' : 'border-slate-200 hover:border-slate-300'"
+        >
+          <div class="flex items-center justify-between mb-2">
+            <span class="w-8 h-8 rounded-sm bg-[#CFA041]/15 text-[#8a6518] flex items-center justify-center">
+              <lucide-icon [img]="KeyRoundIcon" class="w-4 h-4" />
+            </span>
+          </div>
+          <div class="text-2xl font-semibold text-[#1B2430]">{{ kpiClosed() }}</div>
+          <div class="text-xs text-slate-500 mt-0.5">Vendidos / Alugados</div>
+        </button>
       </div>
 
       <!-- Filter Bar (classic real-estate style) -->
@@ -94,7 +189,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
             >
               Buscar
             </button>
-            @if (search || purpose || type || status) {
+            @if (search || purpose || type || status || activeQuickFilter() !== 'ALL') {
               <button
                 type="button"
                 (click)="clearFilters()"
@@ -121,19 +216,25 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
             </div>
           }
         </div>
-      } @else if (properties().length === 0) {
+      } @else if (displayedProperties().length === 0) {
         <!-- Empty State -->
         <div class="bg-white border border-slate-200 rounded-sm p-12 text-center space-y-3">
           <div class="w-12 h-12 rounded-sm bg-[#1B2430] text-[#CFA041] mx-auto flex items-center justify-center">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-            </svg>
+            <lucide-icon [img]="Building2Icon" class="w-6 h-6" />
           </div>
           <h3 class="text-lg font-medium text-[#1B2430]">Nenhum imóvel encontrado</h3>
           <p class="text-sm text-slate-500 max-w-md mx-auto">
-            Cadastre seu primeiro imóvel para começar a gerenciar sua carteira e gerar links para o WhatsApp.
+            Cadastre seu primeiro imóvel ou importe sua carteira via XML/CSV para começar em segundos.
           </p>
-          <div class="pt-2">
+          <div class="pt-2 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              (click)="openImportModal()"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              <lucide-icon [img]="UploadIcon" class="w-4 h-4" />
+              Importar XML / CSV
+            </button>
             <a
               routerLink="/properties/new"
               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
@@ -145,7 +246,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
       } @else {
         <!-- Property Cards Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          @for (item of properties(); track item.id) {
+          @for (item of displayedProperties(); track item.id) {
             <article class="bg-white border border-slate-200 rounded-sm overflow-hidden shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 flex flex-col">
               <!-- Image + Overlays -->
               <div class="relative h-52 bg-slate-200 overflow-hidden">
@@ -153,9 +254,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                   <img [src]="item.coverPhotoUrl" [alt]="item.title" class="w-full h-full object-cover" />
                 } @else {
                   <div class="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400">
-                    <svg class="w-10 h-10 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-                    </svg>
+                    <lucide-icon [img]="CameraOffIcon" class="w-8 h-8 mb-1" />
                     <span class="text-xs">Sem foto</span>
                   </div>
                 }
@@ -183,6 +282,12 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                       {{ item.rentPrice | currency:'BRL':'symbol':'1.0-0' }} /mês
                     </div>
                   }
+                </div>
+
+                <!-- Bottom-right Photos Count -->
+                <div class="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-black/60 text-white text-[11px] font-medium">
+                  <lucide-icon [img]="ImageIcon" class="w-3 h-3" />
+                  {{ item.photosCount ?? 0 }}
                 </div>
               </div>
 
@@ -213,7 +318,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                 }
 
                 <!-- Features -->
-                <div class="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600">
+                <div class="flex flex-wrap items-center gap-3 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
                   @if (item.bedrooms !== null) {
                     <span>{{ item.bedrooms }} dorm.</span>
                   }
@@ -228,8 +333,68 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                   }
                 </div>
 
+                <!-- Ad Quality Score Bar -->
+                @if (item.qualityScore !== undefined) {
+                  <div class="mt-3 pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between text-xs mb-1">
+                      <span class="inline-flex items-center gap-1 text-slate-600 font-medium">
+                        <lucide-icon [img]="SparklesIcon" class="w-3.5 h-3.5 text-[#CFA041]" />
+                        Qualidade do anúncio
+                      </span>
+                      <span class="font-bold" [class]="qualityTextClass(item.qualityScore)">
+                        {{ item.qualityScore }}/100
+                      </span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        class="h-full rounded-full transition-all duration-300"
+                        [class]="qualityBarClass(item.qualityScore)"
+                        [style.width.%]="item.qualityScore"
+                      ></div>
+                    </div>
+
+                    @if (item.qualityBreakdown?.length) {
+                      <button
+                        type="button"
+                        (click)="toggleQualityDetails(item.id)"
+                        class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-[#1B2430] cursor-pointer"
+                      >
+                        {{ expandedQualityId() === item.id ? 'Ocultar detalhes' : (item.qualityScore < 100 ? 'Ver o que falta' : 'Ver pontuação') }}
+                        <lucide-icon
+                          [img]="expandedQualityId() === item.id ? ChevronUpIcon : ChevronDownIcon"
+                          class="w-3 h-3"
+                        />
+                      </button>
+
+                      @if (expandedQualityId() === item.id) {
+                        <div class="mt-2 p-2.5 rounded-sm bg-slate-50 border border-slate-200/80 space-y-2 text-[11px]">
+                          <p class="text-[10px] text-slate-400">
+                            Avaliação automática de preenchimento (sem custo de IA).
+                          </p>
+                          @for (q of item.qualityBreakdown; track q.key) {
+                            <div>
+                              <div class="flex items-center justify-between">
+                                <span class="font-medium text-slate-700">{{ q.label }}</span>
+                                <span
+                                  class="font-semibold"
+                                  [class]="q.score === q.maxScore ? 'text-emerald-600' : 'text-amber-600'"
+                                >
+                                  {{ q.score }}/{{ q.maxScore }}
+                                </span>
+                              </div>
+                              @if (q.tip) {
+                                <p class="text-[10px] text-slate-500 mt-0.5">{{ q.tip }}</p>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+
                 <!-- Actions -->
-                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="mt-auto pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                   @if (item.status === 'AVAILABLE') {
                     <button
                       type="button"
@@ -264,6 +429,101 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
         </div>
       }
     </div>
+
+    <!-- Import XML / CSV Modal -->
+    @if (importModalOpen()) {
+      <div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-sm shadow-xl max-w-lg w-full overflow-hidden animate-fade-up">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-[#1B2430] text-white">
+            <div class="flex items-center gap-2">
+              <lucide-icon [img]="FileUpIcon" class="w-4 h-4 text-[#CFA041]" />
+              <h2 class="text-sm font-semibold uppercase tracking-wider">Importar Imóveis (XML / CSV)</h2>
+            </div>
+            <button
+              type="button"
+              (click)="closeImportModal()"
+              class="text-white/70 hover:text-white cursor-pointer"
+            >
+              <lucide-icon [img]="XIcon" class="w-4 h-4" />
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <p class="text-sm text-slate-600">
+              Envie o arquivo <strong>.xml</strong> (recomendado — importa todas as fotos e descrições) ou <strong>.csv</strong> exportado do seu sistema atual. Imóveis com o mesmo código serão atualizados automaticamente.
+            </p>
+
+            <label
+              class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 hover:border-[#CFA041] rounded-sm p-6 text-center cursor-pointer transition-colors bg-slate-50/60"
+            >
+              <lucide-icon [img]="UploadIcon" class="w-7 h-7 text-[#CFA041]" />
+              @if (selectedFile(); as file) {
+                <span class="text-sm font-semibold text-[#1B2430]">{{ file.name }}</span>
+                <span class="text-xs text-slate-500">{{ (file.size / 1024).toFixed(1) }} KB — clique para trocar</span>
+              } @else {
+                <span class="text-sm font-medium text-slate-700">Clique para escolher um arquivo .xml ou .csv</span>
+                <span class="text-xs text-slate-400">Compatível com exportações de CRM imobiliário</span>
+              }
+              <input
+                type="file"
+                accept=".xml,.csv,text/xml,application/xml,text/csv"
+                (change)="onFileSelected($event)"
+                class="hidden"
+              />
+            </label>
+
+            @if (importResult(); as res) {
+              <div class="p-4 rounded-sm bg-emerald-50 border border-emerald-200 space-y-2 text-xs text-emerald-900">
+                <div class="font-semibold text-sm text-emerald-800">Importação concluída!</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                  <div class="bg-white rounded-sm p-2 border border-emerald-100 text-center">
+                    <div class="text-base font-bold text-emerald-700">{{ res.imported }}</div>
+                    <div class="text-[10px] text-slate-500">Novos</div>
+                  </div>
+                  <div class="bg-white rounded-sm p-2 border border-emerald-100 text-center">
+                    <div class="text-base font-bold text-blue-700">{{ res.updated }}</div>
+                    <div class="text-[10px] text-slate-500">Atualizados</div>
+                  </div>
+                  <div class="bg-white rounded-sm p-2 border border-emerald-100 text-center">
+                    <div class="text-base font-bold text-[#8a6518]">{{ res.photosImported }}</div>
+                    <div class="text-[10px] text-slate-500">Fotos</div>
+                  </div>
+                  <div class="bg-white rounded-sm p-2 border border-emerald-100 text-center">
+                    <div class="text-base font-bold text-slate-600">{{ res.skipped }}</div>
+                    <div class="text-[10px] text-slate-500">Ignorados</div>
+                  </div>
+                </div>
+                @if (res.errors.length > 0) {
+                  <div class="mt-2 pt-2 border-t border-emerald-200 text-amber-800 space-y-0.5 max-h-28 overflow-y-auto">
+                    @for (err of res.errors; track err) {
+                      <div>• {{ err }}</div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                (click)="closeImportModal()"
+                class="px-4 py-2 rounded-sm border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                [disabled]="!selectedFile() || importing()"
+                (click)="runImport()"
+                class="px-5 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              >
+                {{ importing() ? 'Importando...' : 'Importar agora' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   `,
 })
 export class PropertiesListComponent implements OnInit {
@@ -271,11 +531,55 @@ export class PropertiesListComponent implements OnInit {
   private readonly ui = inject(UiFeedbackService);
   readonly auth = inject(AuthService);
 
+  // Icons
+  readonly Building2Icon = Building2;
+  readonly CheckCircle2Icon = CheckCircle2;
+  readonly CameraOffIcon = CameraOff;
+  readonly KeyRoundIcon = KeyRound;
+  readonly UploadIcon = Upload;
+  readonly FileUpIcon = FileUp;
+  readonly PlusIcon = Plus;
+  readonly SparklesIcon = Sparkles;
+  readonly ChevronDownIcon = ChevronDown;
+  readonly ChevronUpIcon = ChevronUp;
+  readonly Link2Icon = Link2;
+  readonly ImageIcon = Image;
+  readonly XIcon = X;
+
   readonly properties = signal<PropertySummary[]>([]);
   readonly totalElements = signal(0);
   readonly loading = signal(true);
   readonly copiedId = signal<string | null>(null);
   readonly portalCopied = signal(false);
+  readonly bioCopied = signal(false);
+  readonly expandedQualityId = signal<string | null>(null);
+  readonly activeQuickFilter = signal<'ALL' | 'AVAILABLE' | 'NO_PHOTOS' | 'CLOSED'>('ALL');
+
+  // Import modal state
+  readonly importModalOpen = signal(false);
+  readonly selectedFile = signal<File | null>(null);
+  readonly importing = signal(false);
+  readonly importResult = signal<ImportSummaryResponse | null>(null);
+
+  // KPIs computed from loaded portfolio
+  readonly kpiTotal = computed(() => this.properties().length);
+  readonly kpiAvailable = computed(() => this.properties().filter((p) => p.status === 'AVAILABLE').length);
+  readonly kpiNoPhotos = computed(() => this.properties().filter((p) => (p.photosCount ?? (p.coverPhotoUrl ? 1 : 0)) === 0).length);
+  readonly kpiClosed = computed(() => this.properties().filter((p) => p.status === 'SOLD' || p.status === 'RENTED').length);
+
+  readonly displayedProperties = computed(() => {
+    const list = this.properties();
+    switch (this.activeQuickFilter()) {
+      case 'AVAILABLE':
+        return list.filter((p) => p.status === 'AVAILABLE');
+      case 'NO_PHOTOS':
+        return list.filter((p) => (p.photosCount ?? (p.coverPhotoUrl ? 1 : 0)) === 0);
+      case 'CLOSED':
+        return list.filter((p) => p.status === 'SOLD' || p.status === 'RENTED');
+      default:
+        return list;
+    }
+  });
 
   search = '';
   purpose: PropertyPurpose | '' = '';
@@ -299,8 +603,6 @@ export class PropertiesListComponent implements OnInit {
     ...(Object.entries(PROPERTY_STATUS_LABELS) as [PropertyStatus, string][]).map(([value, label]) => ({ value, label })),
   ];
   readonly statusLabels = PROPERTY_STATUS_LABELS;
-  readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
-  readonly statusEntries = Object.entries(PROPERTY_STATUS_LABELS);
 
   ngOnInit(): void {
     this.loadProperties();
@@ -314,7 +616,7 @@ export class PropertiesListComponent implements OnInit {
         purpose: this.purpose,
         type: this.type,
         status: this.status,
-        size: 30,
+        size: 100,
       })
       .subscribe({
         next: (res) => {
@@ -326,12 +628,69 @@ export class PropertiesListComponent implements OnInit {
       });
   }
 
+  quickFilter(filter: 'ALL' | 'AVAILABLE' | 'NO_PHOTOS' | 'CLOSED'): void {
+    this.activeQuickFilter.set(filter);
+  }
+
   clearFilters(): void {
     this.search = '';
     this.purpose = '';
     this.type = '';
     this.status = '';
+    this.activeQuickFilter.set('ALL');
     this.loadProperties();
+  }
+
+  toggleQualityDetails(id: string): void {
+    this.expandedQualityId.set(this.expandedQualityId() === id ? null : id);
+  }
+
+  qualityBarClass(score: number): string {
+    if (score >= 80) return 'bg-emerald-500';
+    if (score >= 50) return 'bg-amber-500';
+    return 'bg-red-500';
+  }
+
+  qualityTextClass(score: number): string {
+    if (score >= 80) return 'text-emerald-700';
+    if (score >= 50) return 'text-amber-700';
+    return 'text-red-600';
+  }
+
+  openImportModal(): void {
+    this.selectedFile.set(null);
+    this.importResult.set(null);
+    this.importModalOpen.set(true);
+  }
+
+  closeImportModal(): void {
+    if (this.importing()) return;
+    this.importModalOpen.set(false);
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.selectedFile.set(file);
+    this.importResult.set(null);
+  }
+
+  runImport(): void {
+    const file = this.selectedFile();
+    if (!file) return;
+    this.importing.set(true);
+    this.propertyService.importFile(file).subscribe({
+      next: (res) => {
+        this.importing.set(false);
+        this.importResult.set(res);
+        this.ui.success(`Importação concluída: ${res.imported} novo(s), ${res.updated} atualizado(s).`);
+        this.loadProperties();
+      },
+      error: (err) => {
+        this.importing.set(false);
+        this.ui.error(err?.error?.message || 'Não foi possível importar o arquivo.');
+      },
+    });
   }
 
   copyPortalLink(brokerId: string): void {
@@ -340,6 +699,14 @@ export class PropertiesListComponent implements OnInit {
     this.portalCopied.set(true);
     this.ui.success('Link do seu portal copiado!');
     setTimeout(() => this.portalCopied.set(false), 2000);
+  }
+
+  copyBioLink(brokerId: string): void {
+    const url = `${window.location.origin}/bio/${brokerId}`;
+    navigator.clipboard.writeText(url);
+    this.bioCopied.set(true);
+    this.ui.success('BioLink copiado! Cole na bio do seu Instagram.');
+    setTimeout(() => this.bioCopied.set(false), 2000);
   }
 
   copyPublicLink(id: string): void {

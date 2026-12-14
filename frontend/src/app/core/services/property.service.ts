@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  ImportSummaryResponse,
   NearbyCategoryGroup,
   PageResponse,
   PropertyDetail,
@@ -96,5 +97,11 @@ export class PropertyService {
 
   generateDescription(payload: Partial<PropertyRequest>): Observable<{ description: string }> {
     return this.http.post<{ description: string }>(`${this.apiUrl}/generate-description`, payload);
+  }
+
+  importFile(file: File): Observable<ImportSummaryResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ImportSummaryResponse>(`${this.apiUrl}/import`, formData);
   }
 }
