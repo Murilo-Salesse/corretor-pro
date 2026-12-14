@@ -18,6 +18,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { UploadService } from '../../../core/services/upload.service';
+import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 
 interface ViaCepResponse {
   cep?: string;
@@ -31,7 +32,7 @@ interface ViaCepResponse {
 @Component({
   selector: 'app-property-form',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, AppSelectComponent],
   template: `
     <div class="max-w-6xl mx-auto space-y-6 animate-fade-up">
       <div class="flex items-center justify-between gap-4">
@@ -85,29 +86,17 @@ interface ViaCepResponse {
 
             <div class="md:col-span-4 space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Tipo *</label>
-              <select formControlName="type" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                @for (entry of typeEntries; track entry[0]) {
-                  <option [value]="entry[0]">{{ entry[1] }}</option>
-                }
-              </select>
+              <app-select formControlName="type" [options]="typeOptions" placeholder="Selecione..." />
             </div>
 
             <div class="md:col-span-4 space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Finalidade *</label>
-              <select formControlName="purpose" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                <option value="SALE">Venda</option>
-                <option value="RENT">Aluguel</option>
-                <option value="SALE_AND_RENT">Venda e Aluguel</option>
-              </select>
+              <app-select formControlName="purpose" [options]="purposeOptions" placeholder="Selecione..." />
             </div>
 
             <div class="md:col-span-4 space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Status</label>
-              <select formControlName="status" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                @for (entry of statusEntries; track entry[0]) {
-                  <option [value]="entry[0]">{{ entry[1] }}</option>
-                }
-              </select>
+              <app-select formControlName="status" [options]="statusOptions" placeholder="Selecione..." />
             </div>
 
             <div class="md:col-span-12 space-y-1">
@@ -518,6 +507,14 @@ export class PropertyFormComponent implements OnInit {
     city: ['', Validators.required],
     state: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)]],
   });
+
+  readonly typeOptions: SelectOption[] = (Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([value, label]) => ({ value, label }));
+  readonly statusOptions: SelectOption[] = (Object.entries(PROPERTY_STATUS_LABELS) as [PropertyStatus, string][]).map(([value, label]) => ({ value, label }));
+  readonly purposeOptions: SelectOption[] = [
+    { value: 'SALE', label: 'Venda' },
+    { value: 'RENT', label: 'Aluguel' },
+    { value: 'SALE_AND_RENT', label: 'Venda e Aluguel' },
+  ];
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');

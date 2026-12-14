@@ -36,6 +36,7 @@ import {
   PublicPortal,
 } from '../../../core/models/property.models';
 import { buildSocialLinks, SocialLinkItem } from '../../../core/utils/social-links.util';
+import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 import { PropertyService } from '../../../core/services/property.service';
 
 const FAVORITES_KEY = 'kaza_public_favorites';
@@ -43,7 +44,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
 @Component({
   selector: 'app-public-portal',
   standalone: true,
-  imports: [FormsModule, RouterLink, CurrencyPipe, LucideAngularModule],
+  imports: [FormsModule, RouterLink, CurrencyPipe, LucideAngularModule, AppSelectComponent],
   template: `
     <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
       <!-- Floating Morphing Header (matching Kaza LP style — no ugly white top strip!) -->
@@ -542,12 +543,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             <form (ngSubmit)="loadPortal()" class="bg-white rounded-xl shadow-2xl p-3 sm:p-4 text-left animate-fade-up delay-200">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
                 <div class="lg:col-span-3">
-                  <select [(ngModel)]="type" name="type" class="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm bg-white text-slate-700">
-                    <option value="">Tipo do imóvel</option>
-                    @for (entry of typeEntries; track entry[0]) {
-                      <option [value]="entry[0]">{{ entry[1] }}</option>
-                    }
-                  </select>
+                  <app-select [(ngModel)]="type" name="type" [options]="typeOptions" placeholder="Tipo do imóvel" />
                 </div>
                 <div class="lg:col-span-3">
                   <input type="text" [(ngModel)]="neighborhoodFilter" name="neighborhoodFilter" placeholder="Bairro..." class="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-800" />
@@ -691,16 +687,12 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end animate-fade-up">
               <div class="space-y-1">
                 <label class="text-[11px] font-semibold uppercase text-slate-500">Bairro</label>
-                <select
+                <app-select
                   [ngModel]="neighborhoodSig()"
                   (ngModelChange)="neighborhoodSig.set($event)"
-                  class="w-full h-10 px-3 rounded-md border border-slate-300 text-xs bg-white focus:outline-none focus:border-[#CFA041]"
-                >
-                  <option value="">Todos os bairros</option>
-                  @for (nb of availableNeighborhoods(); track nb) {
-                    <option [value]="nb">{{ nb }}</option>
-                  }
-                </select>
+                  [options]="neighborhoodOptions()"
+                  placeholder="Todos os bairros"
+                />
               </div>
 
               <div class="space-y-1">
@@ -1126,6 +1118,14 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   readonly favorites = signal<string[]>(this.readFavorites());
 
   readonly portal = signal<PublicPortal | null>(null);
+  readonly typeOptions: SelectOption[] = [
+    { value: '', label: 'Tipo do imóvel' },
+    ...(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([value, label]) => ({ value, label })),
+  ];
+  readonly neighborhoodOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Todos os bairros' },
+    ...this.availableNeighborhoods().map((nb) => ({ value: nb, label: nb })),
+  ]);
   readonly socialLinks = computed<SocialLinkItem[]>(() => buildSocialLinks(this.portal()?.broker));
   readonly properties = signal<PropertySummary[]>([]);
   readonly totalElements = signal(0);

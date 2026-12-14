@@ -13,11 +13,12 @@ import {
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 import { UploadService } from '../../core/services/upload.service';
 import { formatPhoneBR } from '../../core/utils/phone-mask.util';
+import { AppSelectComponent, SelectOption } from '../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, LucideAngularModule],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, LucideAngularModule, AppSelectComponent],
   template: `
     <div class="max-w-5xl mx-auto space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -134,19 +135,11 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
                   <div class="space-y-1">
                     <label class="text-xs font-semibold uppercase text-slate-600">Seg a Sex — Abre às</label>
-                    <select [(ngModel)]="openTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                      @for (t of timeOptions; track t) {
-                        <option [value]="t">{{ t }}</option>
-                      }
-                    </select>
+                    <app-select [(ngModel)]="openTime" [ngModelOptions]="{ standalone: true }" [options]="timeSelectOptions" (ngModelChange)="syncBusinessHours()" />
                   </div>
                   <div class="space-y-1">
                     <label class="text-xs font-semibold uppercase text-slate-600">Seg a Sex — Fecha às</label>
-                    <select [(ngModel)]="closeTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                      @for (t of timeOptions; track t) {
-                        <option [value]="t">{{ t }}</option>
-                      }
-                    </select>
+                    <app-select [(ngModel)]="closeTime" [ngModelOptions]="{ standalone: true }" [options]="timeSelectOptions" (ngModelChange)="syncBusinessHours()" />
                   </div>
                 </div>
               }
@@ -155,19 +148,11 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full pt-2 border-t border-slate-100">
                   <div class="space-y-1">
                     <label class="text-xs font-semibold uppercase text-[#CFA041]">Fim de semana — Abre às</label>
-                    <select [(ngModel)]="weekendOpenTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                      @for (t of timeOptions; track t) {
-                        <option [value]="t">{{ t }}</option>
-                      }
-                    </select>
+                    <app-select [(ngModel)]="weekendOpenTime" [ngModelOptions]="{ standalone: true }" [options]="timeSelectOptions" (ngModelChange)="syncBusinessHours()" />
                   </div>
                   <div class="space-y-1">
                     <label class="text-xs font-semibold uppercase text-[#CFA041]">Fim de semana — Fecha às</label>
-                    <select [(ngModel)]="weekendCloseTime" [ngModelOptions]="{ standalone: true }" (ngModelChange)="syncBusinessHours()" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                      @for (t of timeOptions; track t) {
-                        <option [value]="t">{{ t }}</option>
-                      }
-                    </select>
+                    <app-select [(ngModel)]="weekendCloseTime" [ngModelOptions]="{ standalone: true }" [options]="timeSelectOptions" (ngModelChange)="syncBusinessHours()" />
                   </div>
                 </div>
               }
@@ -653,6 +638,7 @@ export class ProfileComponent implements OnInit {
     '11:00', '11:30', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00',
     '17:30', '18:00', '18:30', '19:00', '20:00', '21:00', '22:00',
   ];
+  readonly timeSelectOptions: SelectOption[] = this.timeOptions.map((t) => ({ value: t, label: t }));
 
   readonly selectedDays = signal<string[]>(['Seg', 'Ter', 'Qua', 'Qui', 'Sex']);
   openTime = '08:30';

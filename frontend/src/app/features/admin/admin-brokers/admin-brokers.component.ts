@@ -7,11 +7,12 @@ import { AdminBrokerService } from '../../../core/services/admin-broker.service'
 import { AuthService } from '../../../core/services/auth.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
+import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-admin-brokers',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, DatePipe],
+  imports: [ReactiveFormsModule, FormsModule, DatePipe, AppSelectComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -58,18 +59,11 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Plano</label>
-              <select formControlName="plan" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                <option value="ESSENTIAL">Essencial</option>
-                <option value="PRO">Profissional</option>
-                <option value="ENTERPRISE">Imobiliária</option>
-              </select>
+              <app-select formControlName="plan" [options]="planOptions" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Perfil</label>
-              <select formControlName="role" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                <option value="BROKER">Corretor</option>
-                <option value="ADMIN">Admin</option>
-              </select>
+              <app-select formControlName="role" [options]="roleOptions" />
             </div>
           </div>
           <div class="flex justify-end gap-2">
@@ -105,15 +99,12 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
                   </span>
                 </td>
                 <td class="px-4 py-3 text-slate-600">{{ b.email }}</td>
-                <td class="px-4 py-3">
-                  <select
-                    (change)="changePlan(b, $event)"
-                    class="h-8 px-2 rounded-sm border border-slate-300 bg-white text-xs font-semibold text-[#1B2430] focus:outline-none focus:border-[#CFA041]"
-                  >
-                    <option value="ESSENTIAL" [selected]="b.plan === 'ESSENTIAL'">Essencial</option>
-                    <option value="PRO" [selected]="b.plan === 'PRO'">Profissional</option>
-                    <option value="ENTERPRISE" [selected]="b.plan === 'ENTERPRISE'">Imobiliária</option>
-                  </select>
+                <td class="px-4 py-3 min-w-[150px]">
+                  <app-select
+                    [ngModel]="b.plan"
+                    [options]="planOptions"
+                    (ngModelChange)="changePlanValue(b, $event)"
+                  />
                 </td>
                 <td class="px-4 py-3 text-xs text-slate-500">
                   {{ b.creci || '-' }} {{ b.phone ? '• ' + b.phone : '' }}
@@ -188,6 +179,27 @@ export class AdminBrokersComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly brokers = signal<Broker[]>([]);
+  readonly planOptions: SelectOption[] = [
+    { value: 'ESSENTIAL', label: 'Essencial' },
+    { value: 'PRO', label: 'Profissional' },
+    { value: 'ENTERPRISE', label: 'Imobiliária' },
+  ];
+  readonly roleOptions: SelectOption[] = [
+    { value: 'BROKER', label: 'Corretor' },
+    { value: 'ADMIN', label: 'Admin' },
+  ];
+
+  changePlanValue(broker: Broker, nextPlan: string): void {
+    const plan = nextPlan as BrokerPlan;
+    if (plan === broker.plan) return;
+    this.adminService.updatePlan(broker.id, plan).subscribe({
+      next: () => {
+        this.ui.success(`Plano de ${broker.name} atualizado.`);
+        this.loadBrokers();
+      },
+      error: () => this.ui.error('Não foi possível alterar o plano.'),
+    });
+  }
   readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly resetTarget = signal<Broker | null>(null);

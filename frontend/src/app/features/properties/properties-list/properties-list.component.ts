@@ -15,11 +15,12 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
+import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-properties-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, CurrencyPipe],
+  imports: [FormsModule, RouterLink, CurrencyPipe, AppSelectComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <!-- Page Header -->
@@ -75,42 +76,15 @@ import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
           </div>
 
           <div class="lg:col-span-2">
-            <select
-              [(ngModel)]="purpose"
-              name="purpose"
-              class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm text-slate-700 bg-white focus:outline-none focus:border-[#CFA041]"
-            >
-              <option value="">- Finalidade -</option>
-              <option value="SALE">Venda</option>
-              <option value="RENT">Aluguel</option>
-              <option value="SALE_AND_RENT">Venda e Aluguel</option>
-            </select>
+            <app-select [(ngModel)]="purpose" name="purpose" [options]="purposeOptions" placeholder="- Finalidade -" />
           </div>
 
           <div class="lg:col-span-2">
-            <select
-              [(ngModel)]="type"
-              name="type"
-              class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm text-slate-700 bg-white focus:outline-none focus:border-[#CFA041]"
-            >
-              <option value="">- Tipo -</option>
-              @for (entry of typeEntries; track entry[0]) {
-                <option [value]="entry[0]">{{ entry[1] }}</option>
-              }
-            </select>
+            <app-select [(ngModel)]="type" name="type" [options]="typeOptions" placeholder="- Tipo -" />
           </div>
 
           <div class="lg:col-span-2">
-            <select
-              [(ngModel)]="status"
-              name="status"
-              class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm text-slate-700 bg-white focus:outline-none focus:border-[#CFA041]"
-            >
-              <option value="">- Status -</option>
-              @for (entry of statusEntries; track entry[0]) {
-                <option [value]="entry[0]">{{ entry[1] }}</option>
-              }
-            </select>
+            <app-select [(ngModel)]="status" name="status" [options]="statusOptions" placeholder="- Status -" />
           </div>
 
           <div class="lg:col-span-2 flex gap-2">
@@ -303,6 +277,20 @@ export class PropertiesListComponent implements OnInit {
 
   readonly typeLabels = PROPERTY_TYPE_LABELS;
   readonly purposeLabels = PROPERTY_PURPOSE_LABELS;
+  readonly purposeOptions: SelectOption[] = [
+    { value: '', label: '- Finalidade -' },
+    { value: 'SALE', label: 'Venda' },
+    { value: 'RENT', label: 'Aluguel' },
+    { value: 'SALE_AND_RENT', label: 'Venda e Aluguel' },
+  ];
+  readonly typeOptions: SelectOption[] = [
+    { value: '', label: '- Tipo -' },
+    ...(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([value, label]) => ({ value, label })),
+  ];
+  readonly statusOptions: SelectOption[] = [
+    { value: '', label: '- Status -' },
+    ...(Object.entries(PROPERTY_STATUS_LABELS) as [PropertyStatus, string][]).map(([value, label]) => ({ value, label })),
+  ];
   readonly statusLabels = PROPERTY_STATUS_LABELS;
   readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
   readonly statusEntries = Object.entries(PROPERTY_STATUS_LABELS);
