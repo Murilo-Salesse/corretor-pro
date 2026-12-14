@@ -766,9 +766,9 @@ const FAVORITES_KEY = 'kaza_public_favorites';
 
           <!-- Advanced Filters Lateral Drawer (100% viewport height) -->
           @if (showAdvancedFilters()) {
-            <div class="fixed inset-0 z-[1200] bg-black/45 flex justify-end" (click)="showAdvancedFilters.set(false)">
+            <div class="fixed inset-0 z-[1200] flex justify-end" (click)="showAdvancedFilters.set(false)">
               <aside
-                class="bg-white w-full max-w-md h-[100dvh] flex flex-col shadow-2xl"
+                class="bg-white w-full max-w-md h-[100dvh] flex flex-col shadow-2xl border-l border-slate-200"
                 (click)="$event.stopPropagation()"
               >
                 <div class="px-5 py-4 bg-[#1B2430] text-white flex items-center justify-between shrink-0">
