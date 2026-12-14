@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Check, Lock, LucideAngularModule } from 'lucide-angular';
 import { Deal, DealStatus, DealType, FinanceSummary } from '../../core/models/finance.models';
 import { Lead } from '../../core/models/lead.models';
 import { PropertySummary } from '../../core/models/property.models';
@@ -9,11 +10,13 @@ import { FinanceService } from '../../core/services/finance.service';
 import { LeadService } from '../../core/services/lead.service';
 import { PropertyService } from '../../core/services/property.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
+import { AppDatePickerComponent } from '../../shared/components/app-date-picker/app-date-picker.component';
+import { AppSelectComponent, SelectOption } from '../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-finance',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DatePipe],
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, DatePipe, LucideAngularModule, AppSelectComponent, AppDatePickerComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <!-- Header -->
@@ -40,7 +43,8 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
       @if (isEssential()) {
         <div class="bg-white border border-amber-200 rounded-sm p-8 sm:p-10 text-center max-w-2xl mx-auto space-y-4 shadow-xs">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-amber-100 text-amber-800 text-xs font-semibold uppercase tracking-wider">
-            🔒 Plano Profissional
+            <lucide-icon [img]="Lock" class="w-3.5 h-3.5" />
+            Plano Profissional
           </div>
           <h2 class="text-xl font-semibold text-[#1B2430]">Controle Financeiro &amp; Comissões</h2>
           <p class="text-sm text-slate-600 leading-relaxed">
@@ -63,12 +67,12 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Imóvel (opcional)</label>
-                <select formControlName="propertyId" (change)="onSelectProperty()" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                  <option value="">Selecionar imóvel...</option>
-                  @for (p of properties(); track p.id) {
-                    <option [value]="p.id">{{ p.code }} — {{ p.title }}</option>
-                  }
-                </select>
+                <app-select
+                  formControlName="propertyId"
+                  [options]="propertyOptions()"
+                  placeholder="Selecionar imóvel..."
+                  (ngModelChange)="onSelectProperty()"
+                />
               </div>
 
               <div class="space-y-1">
@@ -78,20 +82,17 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Tipo *</label>
-                <select formControlName="dealType" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                  <option value="SALE">Venda</option>
-                  <option value="RENT">Locação</option>
-                </select>
+                <app-select formControlName="dealType" [options]="dealTypeOptions" placeholder="Selecione..." />
               </div>
 
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Cliente (Lead opcional)</label>
-                <select formControlName="leadId" (change)="onSelectLead()" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                  <option value="">Selecionar cliente...</option>
-                  @for (l of leads(); track l.id) {
-                    <option [value]="l.id">{{ l.name }}</option>
-                  }
-                </select>
+                <app-select
+                  formControlName="leadId"
+                  [options]="leadOptions()"
+                  placeholder="Selecionar cliente..."
+                  (ngModelChange)="onSelectLead()"
+                />
               </div>
 
               <div class="space-y-1">
@@ -101,7 +102,7 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Data do Fechamento *</label>
-                <input type="date" formControlName="closedAt" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                <app-date-picker formControlName="closedAt" placeholder="Selecionar data..." />
               </div>
 
               <div class="space-y-1">
@@ -116,10 +117,7 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Status</label>
-                <select formControlName="status" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                  <option value="PENDING">A Receber (Pendente)</option>
-                  <option value="RECEIVED">Recebida</option>
-                </select>
+                <app-select formControlName="status" [options]="statusOptions" placeholder="Selecione..." />
               </div>
             </div>
 
@@ -345,12 +343,15 @@ import { UiFeedbackService } from '../../core/services/ui-feedback.service';
                       <button
                         type="button"
                         (click)="toggleStatus(deal)"
-                        class="px-3 h-8 rounded-sm border text-xs font-semibold cursor-pointer transition-colors"
+                        class="inline-flex items-center gap-1 px-3 h-8 rounded-sm border text-xs font-semibold cursor-pointer transition-colors"
                         [class]="deal.status === 'RECEIVED'
                           ? 'border-slate-300 text-slate-600 hover:bg-slate-100'
                           : 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'"
                       >
-                        {{ deal.status === 'RECEIVED' ? 'Marcar Pendente' : '✓ Recebida' }}
+                        @if (deal.status !== 'RECEIVED') {
+                          <lucide-icon [img]="Check" class="w-3.5 h-3.5" />
+                        }
+                        {{ deal.status === 'RECEIVED' ? 'Marcar Pendente' : 'Recebida' }}
                       </button>
 
                       <button
@@ -378,6 +379,25 @@ export class FinanceComponent implements OnInit {
   private readonly leadService = inject(LeadService);
   readonly auth = inject(AuthService);
   readonly ui = inject(UiFeedbackService);
+  readonly Lock = Lock;
+  readonly Check = Check;
+
+  readonly dealTypeOptions: SelectOption[] = [
+    { value: 'SALE', label: 'Venda' },
+    { value: 'RENT', label: 'Locação' },
+  ];
+  readonly statusOptions: SelectOption[] = [
+    { value: 'PENDING', label: 'A Receber (Pendente)' },
+    { value: 'RECEIVED', label: 'Recebida' },
+  ];
+  readonly propertyOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Selecionar imóvel...' },
+    ...this.properties().map((p) => ({ value: p.id, label: `${p.code} — ${p.title}` })),
+  ]);
+  readonly leadOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Selecionar cliente...' },
+    ...this.leads().map((l) => ({ value: l.id, label: l.name })),
+  ]);
 
   readonly summary = signal<FinanceSummary | null>(null);
   readonly properties = signal<PropertySummary[]>([]);

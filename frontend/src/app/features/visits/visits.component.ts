@@ -9,11 +9,13 @@ import { PropertyService } from '../../core/services/property.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 import { VisitService } from '../../core/services/visit.service';
 import { formatPhoneBR } from '../../core/utils/phone-mask.util';
+import { AppDatePickerComponent } from '../../shared/components/app-date-picker/app-date-picker.component';
+import { AppSelectComponent, SelectOption } from '../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-visits',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, AppSelectComponent, AppDatePickerComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -40,21 +42,11 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Imóvel *</label>
-              <select formControlName="propertyId" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                <option value="">Selecione um imóvel...</option>
-                @for (p of properties(); track p.id) {
-                  <option [value]="p.id">{{ p.code }} - {{ p.title }}</option>
-                }
-              </select>
+              <app-select formControlName="propertyId" [options]="propertyOptions()" placeholder="Selecione um imóvel..." />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Lead (opcional)</label>
-              <select formControlName="leadId" (change)="onSelectLead()" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white">
-                <option value="">Visitante avulso</option>
-                @for (l of leads(); track l.id) {
-                  <option [value]="l.id">{{ l.name }} {{ l.phone ? '(' + l.phone + ')' : '' }}</option>
-                }
-              </select>
+              <app-select formControlName="leadId" [options]="leadOptions()" placeholder="Visitante avulso" (ngModelChange)="onSelectLead()" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Nome do Visitante *</label>
@@ -66,7 +58,7 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Data e Hora *</label>
-              <input type="datetime-local" formControlName="scheduledAt" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+              <app-date-picker formControlName="scheduledAt" [includeTime]="true" placeholder="Selecionar data e hora..." />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Observações</label>
@@ -177,6 +169,14 @@ export class VisitsComponent implements OnInit {
   readonly visits = signal<Visit[]>([]);
   readonly properties = signal<PropertySummary[]>([]);
   readonly leads = signal<Lead[]>([]);
+  readonly propertyOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Selecione um imóvel...' },
+    ...this.properties().map((p) => ({ value: p.id, label: `${p.code} - ${p.title}` })),
+  ]);
+  readonly leadOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Visitante avulso' },
+    ...this.leads().map((l) => ({ value: l.id, label: `${l.name}${l.phone ? ' (' + l.phone + ')' : ''}` })),
+  ]);
   readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly statusFilter = signal<'ALL' | VisitStatus>('ALL');

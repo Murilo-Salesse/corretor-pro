@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Eye, LucideAngularModule } from 'lucide-angular';
 import { DashboardData } from '../../core/models/finance.models';
 import { AuthService } from '../../core/services/auth.service';
 import { FinanceService } from '../../core/services/finance.service';
@@ -8,7 +9,7 @@ import { FinanceService } from '../../core/services/finance.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, LucideAngularModule],
   template: `
     <div class="space-y-6 animate-fade-up">
       <!-- Greeting & Quick Actions -->
@@ -120,8 +121,9 @@ import { FinanceService } from '../../core/services/finance.service';
                     </div>
 
                     <div class="text-right shrink-0">
-                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#F6F7F9] border border-slate-200 text-xs font-semibold text-[#1B2430]">
-                        👁 {{ item.viewsCount }}
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-[#F6F7F9] border border-slate-200 text-xs font-semibold text-[#1B2430]">
+                        <lucide-icon [img]="Eye" class="w-3.5 h-3.5 text-slate-500" />
+                        {{ item.viewsCount }}
                       </span>
                     </div>
                   </a>
@@ -171,6 +173,7 @@ import { FinanceService } from '../../core/services/finance.service';
 export class DashboardComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
   readonly auth = inject(AuthService);
+  readonly Eye = Eye;
 
   readonly data = signal<DashboardData | null>(null);
   readonly loading = signal(true);

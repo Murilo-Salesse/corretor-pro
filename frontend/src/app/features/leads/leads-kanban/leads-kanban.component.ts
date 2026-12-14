@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Lock, LucideAngularModule } from 'lucide-angular';
 import { LEAD_STAGES, Lead, LeadStage } from '../../../core/models/lead.models';
 import {
   PROPERTY_PURPOSE_LABELS,
@@ -15,11 +16,12 @@ import { LeadService } from '../../../core/services/lead.service';
 import { PropertyService } from '../../../core/services/property.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
+import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-leads-kanban',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, RouterLink],
+  imports: [ReactiveFormsModule, FormsModule, CurrencyPipe, RouterLink, LucideAngularModule, AppSelectComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <!-- Header -->
@@ -123,20 +125,11 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Interesse</label>
-              <select formControlName="desiredPurpose" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                <option value="">Qualquer</option>
-                <option value="SALE">Comprar</option>
-                <option value="RENT">Alugar</option>
-              </select>
+              <app-select formControlName="desiredPurpose" [options]="purposeOptions" placeholder="Qualquer" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Tipo de Imóvel</label>
-              <select formControlName="desiredType" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#CFA041]">
-                <option value="">Qualquer</option>
-                @for (entry of typeEntries; track entry[0]) {
-                  <option [value]="entry[0]">{{ entry[1] }}</option>
-                }
-              </select>
+              <app-select formControlName="desiredType" [options]="typeOptions" placeholder="Qualquer" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Orçamento Máx. (R$)</label>
@@ -164,7 +157,8 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
         <div class="bg-amber-50/70 border border-amber-200 rounded-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-sm bg-amber-100 text-amber-800 text-[11px] font-semibold uppercase tracking-wider">
-              🔒 Plano Profissional
+              <lucide-icon [img]="Lock" class="w-3.5 h-3.5" />
+              Plano Profissional
             </div>
             <h3 class="text-sm font-semibold text-[#1B2430]">O Funil Kanban visual está bloqueado no plano Essencial</h3>
             <p class="text-xs text-slate-600">
@@ -402,7 +396,8 @@ import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
                         (click)="ui.openUpgradeModal('o Match Automático de imóveis')"
                         class="flex-1 h-8 rounded-sm bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer"
                       >
-                        🔒 Match • Melhorar plano
+                        <lucide-icon [img]="Lock" class="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />
+                        Match • Melhorar plano
                       </button>
                     } @else {
                       <button
@@ -513,6 +508,16 @@ export class LeadsKanbanComponent implements OnInit {
 
   readonly leads = signal<Lead[]>([]);
   readonly availableProperties = signal<PropertySummary[]>([]);
+  readonly Lock = Lock;
+  readonly purposeOptions: SelectOption[] = [
+    { value: '', label: 'Qualquer' },
+    { value: 'SALE', label: 'Comprar' },
+    { value: 'RENT', label: 'Alugar' },
+  ];
+  readonly typeOptions: SelectOption[] = [
+    { value: '', label: 'Qualquer' },
+    ...(Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([value, label]) => ({ value, label })),
+  ];
   readonly showForm = signal(false);
   readonly editingLeadId = signal<string | null>(null);
   readonly saving = signal(false);
