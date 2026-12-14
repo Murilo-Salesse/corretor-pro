@@ -319,29 +319,62 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               </div>
             </div>
 
-            <!-- Interactive Simulator -->
-            <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-5">
-              <h2 class="text-base font-semibold text-[#1B2430]">Simule suas parcelas agora</h2>
-              <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="space-y-1">
-                  <label class="text-xs font-semibold uppercase text-slate-600">Valor do Imóvel (R$)</label>
-                  <input type="number" [(ngModel)]="simPropertyValue" class="w-full h-11 px-3 rounded-md border border-slate-300 text-sm" />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs font-semibold uppercase text-slate-600">Entrada (R$)</label>
-                  <input type="number" [(ngModel)]="simDownPayment" class="w-full h-11 px-3 rounded-md border border-slate-300 text-sm" />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs font-semibold uppercase text-slate-600">Prazo (anos)</label>
-                  <input type="number" [(ngModel)]="simYears" min="1" max="35" class="w-full h-11 px-3 rounded-md border border-slate-300 text-sm" />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-xs font-semibold uppercase text-slate-600">Juros (% ao ano)</label>
-                  <input type="number" step="0.1" [(ngModel)]="simAnnualRate" class="w-full h-11 px-3 rounded-md border border-slate-300 text-sm" />
-                </div>
+            <!-- Lopes-Style Interactive Financing Simulator -->
+            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden max-w-2xl mx-auto">
+              <div class="bg-[#F6F7F9] border-b border-slate-200 px-6 py-5 text-center space-y-1">
+                <h2 class="text-xl font-bold" [style.color]="accentColor()">Simulador de Financiamento</h2>
+                <p class="text-xs text-slate-500">Uma forma mais inteligente de comprar seu imóvel. Simule gratuitamente.</p>
               </div>
 
-              <div class="grid sm:grid-cols-2 gap-4 bg-[#F6F7F9] border border-slate-200 rounded-lg p-5">
+              <div class="p-6 sm:p-8 space-y-5">
+                <div class="space-y-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Valor do Imóvel (R$)</label>
+                  <input type="number" [(ngModel)]="simPropertyValue" placeholder="Digite o valor do imóvel" class="w-full h-11 px-3.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Valor de Entrada (R$)</label>
+                  <input type="number" [(ngModel)]="simDownPayment" placeholder="Digite o valor de entrada" class="w-full h-11 px-3.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                  <p class="text-[11px] text-slate-400">Valor mínimo recomendado é de 20% do valor do imóvel.</p>
+                </div>
+
+                <!-- Stepped Year Selector (10 · 15 · 20 · 25 · 35 anos) -->
+                <div class="space-y-2 pt-1">
+                  <label class="text-xs font-semibold text-slate-700">Prazo</label>
+                  <div class="flex items-center justify-between gap-2 px-1">
+                    @for (yr of [10, 15, 20, 25, 35]; track yr) {
+                      <button
+                        type="button"
+                        (click)="simYears = yr"
+                        class="flex flex-col items-center gap-1.5 cursor-pointer group"
+                      >
+                        <span
+                          class="w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all"
+                          [style.border-color]="simYears === yr ? accentColor() : '#CBD5E1'"
+                        >
+                          @if (simYears === yr) {
+                            <span class="w-2.5 h-2.5 rounded-full" [style.background-color]="accentColor()"></span>
+                          }
+                        </span>
+                        <span class="text-xs font-semibold" [class]="simYears === yr ? 'text-[#1B2430]' : 'text-slate-400'">{{ yr }}</span>
+                      </button>
+                    }
+                  </div>
+                  <div class="text-center text-xs font-medium text-slate-600">{{ simYears }} anos ({{ simYears * 12 }} meses)</div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-700">Taxa de Juros Anual (%)</label>
+                    <input type="number" step="0.1" [(ngModel)]="simAnnualRate" class="w-full h-11 px-3.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="text-xs font-semibold text-slate-700">Sistema de Amortização</label>
+                    <app-select [(ngModel)]="simSystem" [options]="amortizationOptions" />
+                  </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 bg-[#F6F7F9] border border-slate-200 rounded-lg p-5">
                 <div>
                   <span class="text-xs uppercase tracking-wider text-slate-500">Valor Financiado</span>
                   <div class="text-2xl font-bold text-[#1B2430] mt-0.5">{{ simFinancedAmount() | currency:'BRL':'symbol':'1.0-0' }}</div>
@@ -350,6 +383,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                   <span class="text-xs uppercase tracking-wider text-slate-500">Parcela Mensal Estimada</span>
                   <div class="text-2xl font-bold mt-0.5" [style.color]="accentColor()">{{ simMonthlyPayment() | currency:'BRL':'symbol':'1.2-2' }}</div>
                 </div>
+              </div>
               </div>
             </div>
 
@@ -833,7 +867,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                     [style.background-color]="mapLayer() === 'satellite' ? accentColor() : '#FFFFFF'"
                     [class]="mapLayer() === 'satellite' ? 'text-white' : 'text-slate-700 hover:bg-slate-50'"
                   >
-                    🛰 Satélite
+                    Satélite
                   </button>
                 </div>
                 <div id="portal-leaflet-map" class="w-full h-[540px] sm:h-[600px]"></div>
@@ -948,6 +982,14 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                       <p class="text-xs text-slate-500 truncate">
                         {{ item.neighborhood ? item.neighborhood + ' · ' : '' }}{{ item.city }}, {{ item.state }}
                       </p>
+                    </a>
+
+                    <a
+                      [routerLink]="['/p', item.id]"
+                      class="w-full py-2.5 rounded-lg text-center text-xs font-semibold text-white transition-opacity hover:opacity-90 block"
+                      [style.background-color]="accentColor()"
+                    >
+                      Falar com o corretor
                     </a>
                   </div>
                 </article>
@@ -1143,6 +1185,11 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   simDownPayment = 100000;
   simYears = 30;
   simAnnualRate = 10.5;
+  simSystem: 'PRICE' | 'SAC' = 'SAC';
+  readonly amortizationOptions: SelectOption[] = [
+    { value: 'SAC', label: 'SAC (Parcelas decrescentes)' },
+    { value: 'PRICE', label: 'PRICE (Parcelas fixas)' },
+  ];
 
   // Contact form
   contactName = '';

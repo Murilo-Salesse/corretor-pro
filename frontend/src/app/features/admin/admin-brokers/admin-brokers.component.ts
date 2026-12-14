@@ -95,6 +95,95 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
         </div>
       </div>
 
+      <!-- SaaS Admin Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="adminTab.set('subscribers')"
+            class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+            [class]="adminTab() === 'subscribers' ? 'border-[#CFA041] text-[#1B2430] bg-white' : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+          >
+            Assinantes &amp; Planos
+          </button>
+          <button
+            type="button"
+            (click)="adminTab.set('integrations')"
+            class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+            [class]="adminTab() === 'integrations' ? 'border-[#CFA041] text-[#1B2430] bg-white' : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+          >
+            Integrações &amp; Chaves de API
+          </button>
+        </div>
+
+        @if (adminTab() === 'subscribers') {
+          <div class="flex items-center gap-1.5 pb-2">
+            <button
+              type="button"
+              (click)="statusFilter.set('ALL')"
+              class="px-3 py-1.5 rounded-sm text-xs font-semibold uppercase cursor-pointer"
+              [class]="statusFilter() === 'ALL' ? 'bg-[#1B2430] text-white' : 'bg-slate-100 text-slate-600'"
+            >
+              Todos ({{ brokers().length }})
+            </button>
+            <button
+              type="button"
+              (click)="statusFilter.set('ACTIVE')"
+              class="px-3 py-1.5 rounded-sm text-xs font-semibold uppercase cursor-pointer"
+              [class]="statusFilter() === 'ACTIVE' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'"
+            >
+              Ativos ({{ activeCount() }})
+            </button>
+            <button
+              type="button"
+              (click)="statusFilter.set('INACTIVE')"
+              class="px-3 py-1.5 rounded-sm text-xs font-semibold uppercase cursor-pointer"
+              [class]="statusFilter() === 'INACTIVE' ? 'bg-rose-700 text-white' : 'bg-slate-100 text-slate-600'"
+            >
+              Cancelados / Inativos ({{ brokers().length - activeCount() }})
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (adminTab() === 'integrations') {
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          @for (item of integrations; track item.key) {
+            <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-bold text-[#1B2430]">{{ item.name }}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">{{ item.description }}</p>
+                </div>
+                <span
+                  class="px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase shrink-0"
+                  [class]="apiKeys[item.key] ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'"
+                >
+                  {{ apiKeys[item.key] ? 'Configurada' : 'Pendente' }}
+                </span>
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-semibold uppercase text-slate-500">Chave / Token ({{ item.envVar }})</label>
+                <input
+                  type="password"
+                  [(ngModel)]="apiKeys[item.key]"
+                  [placeholder]="item.placeholder"
+                  class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                />
+              </div>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  (click)="saveIntegrationKey(item.key, item.name)"
+                  class="px-4 py-2 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  Salvar chave
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
       <!-- Brokers Table -->
       <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-x-auto">
         <table class="w-full text-sm text-left">
@@ -110,7 +199,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            @for (b of brokers(); track b.id) {
+            @for (b of filteredBrokers(); track b.id) {
               <tr class="hover:bg-slate-50/70">
                 <td class="px-4 py-3 font-medium text-[#1B2430]">
                   {{ b.name }}
@@ -162,6 +251,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
           </tbody>
         </table>
       </div>
+      }
 
       <!-- Reset Password Modal -->
       @if (resetTarget(); as target) {
@@ -199,6 +289,26 @@ export class AdminBrokersComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly brokers = signal<Broker[]>([]);
+  readonly adminTab = signal<'subscribers' | 'integrations'>('subscribers');
+  readonly statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  readonly filteredBrokers = computed(() => {
+    const f = this.statusFilter();
+    if (f === 'ACTIVE') return this.brokers().filter((b) => b.active);
+    if (f === 'INACTIVE') return this.brokers().filter((b) => !b.active);
+    return this.brokers();
+  });
+  readonly integrations = [
+    { key: 'payment', name: 'Gateway de Pagamento (Asaas / Stripe)', description: 'Cobrança recorrente de assinaturas Pix e Cartão.', envVar: 'ASAAS_API_KEY', placeholder: '$aact_...' },
+    { key: 'email', name: 'E-mail Transacional (Resend)', description: 'Envio de alertas de novos leads e recuperação de senha.', envVar: 'RESEND_API_KEY', placeholder: 're_...' },
+    { key: 'ai', name: 'Inteligência Artificial (Google Gemini)', description: 'Geração de descrições de anúncios e busca inteligente.', envVar: 'GEMINI_API_KEY', placeholder: 'AIza...' },
+    { key: 'cloudinary', name: 'Storage de Imagens (Cloudinary)', description: 'Hospedagem otimizada das fotos dos imóveis e portais.', envVar: 'CLOUDINARY_CLOUD_NAME', placeholder: 'seu-cloud-name' },
+  ];
+  apiKeys: Record<string, string> = {};
+
+  saveIntegrationKey(key: string, name: string): void {
+    localStorage.setItem(`kaza_admin_key_${key}`, this.apiKeys[key] || '');
+    this.ui.success(`Configuração de ${name} salva!`);
+  }
   readonly activeCount = computed(() => this.brokers().filter((b) => b.active).length);
   readonly planCounts = computed(() => {
     const list = this.brokers().filter((b) => b.role !== 'ADMIN' && !b.agencyId);

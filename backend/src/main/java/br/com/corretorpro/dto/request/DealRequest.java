@@ -20,6 +20,8 @@ public record DealRequest(
         @NotNull @DecimalMin("0.01") BigDecimal dealValue,
         @NotNull @DecimalMin("0.01") BigDecimal commissionRate,
         boolean partnerSplit,
+        Integer participantsCount,
+        BigDecimal mySharePercent,
         DealStatus status,
         @NotNull LocalDate closedAt,
         @Size(max = 1000) String notes

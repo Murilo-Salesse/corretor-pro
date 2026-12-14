@@ -11,6 +11,7 @@ export interface TeamMember {
   creci: string | null;
   active: boolean;
   mustChangePassword: boolean;
+  defaultCommissionRate?: number | null;
   propertiesCount: number;
   leadsCount: number;
   dealsCount: number;
@@ -24,6 +25,7 @@ export interface CreateTeamMemberRequest {
   password: string;
   phone?: string | null;
   creci?: string | null;
+  defaultCommissionRate?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

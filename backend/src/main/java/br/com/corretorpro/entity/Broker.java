@@ -110,4 +110,8 @@ public class Broker extends BaseEntity {
     /** When non-null, this broker is a team member belonging to the agency owner with this ID. */
     @Column(name = "agency_id")
     private java.util.UUID agencyId;
+
+    /** Commission rate (%) defined by the agency owner for this team member. */
+    @Column(name = "default_commission_rate", precision = 5, scale = 2)
+    private java.math.BigDecimal defaultCommissionRate;
 }

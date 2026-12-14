@@ -30,6 +30,7 @@ export interface Broker {
   customDomain: string | null;
   customDomainVerified: boolean;
   agencyId?: string | null;
+  defaultCommissionRate?: number | null;
   createdAt: string;
 }
 

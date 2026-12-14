@@ -58,6 +58,12 @@ public class Deal extends BaseEntity {
     @Column(name = "partner_split", nullable = false)
     private boolean partnerSplit = false;
 
+    @Column(name = "participants_count", nullable = false)
+    private int participantsCount = 1;
+
+    @Column(name = "my_share_percent", nullable = false, precision = 5, scale = 2)
+    private BigDecimal mySharePercent = new BigDecimal("100.00");
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DealStatus status = DealStatus.PENDING;

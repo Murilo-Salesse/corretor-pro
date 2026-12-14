@@ -36,6 +36,7 @@ public record BrokerResponse(
         String customDomain,
         boolean customDomainVerified,
         UUID agencyId,
+        java.math.BigDecimal defaultCommissionRate,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -68,6 +69,7 @@ public record BrokerResponse(
                 broker.getCustomDomain(),
                 broker.isCustomDomainVerified(),
                 broker.getAgencyId(),
+                broker.getDefaultCommissionRate(),
                 broker.getCreatedAt()
         );
     }

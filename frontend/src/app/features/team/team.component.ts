@@ -101,6 +101,10 @@ import { formatPhoneBR } from '../../core/utils/phone-mask.util';
                 <label class="text-xs font-semibold uppercase text-slate-600">CRECI</label>
                 <input formControlName="creci" placeholder="Ex: 123456-F" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
               </div>
+              <div class="space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Comissão Padrão (%)</label>
+                <input type="number" step="0.1" formControlName="defaultCommissionRate" placeholder="Ex: 3" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+              </div>
             </div>
             <div class="flex justify-end gap-2">
               <button type="button" (click)="showForm.set(false)" class="px-4 py-2 rounded-sm border border-slate-300 text-xs font-semibold uppercase text-slate-600 cursor-pointer">
@@ -242,6 +246,7 @@ export class TeamComponent implements OnInit {
     password: ['', [Validators.required, Validators.minLength(8)]],
     phone: [''],
     creci: [''],
+    defaultCommissionRate: [3 as number | null],
   });
 
   readonly activeMembersCount = computed(() => this.members().filter((m) => m.active).length);
@@ -283,6 +288,7 @@ export class TeamComponent implements OnInit {
         password: raw.password!,
         phone: raw.phone || null,
         creci: raw.creci || null,
+        defaultCommissionRate: raw.defaultCommissionRate ?? 3,
       })
       .subscribe({
         next: () => {

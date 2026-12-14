@@ -15,6 +15,8 @@ export interface Deal {
   commissionRate: number;
   commissionValue: number;
   partnerSplit: boolean;
+  participantsCount?: number;
+  mySharePercent?: number;
   status: DealStatus;
   closedAt: string;
   receivedAt: string | null;
@@ -31,6 +33,8 @@ export interface DealRequest {
   dealValue: number;
   commissionRate: number;
   partnerSplit: boolean;
+  participantsCount?: number;
+  mySharePercent?: number;
   status?: DealStatus;
   closedAt: string;
   notes?: string | null;

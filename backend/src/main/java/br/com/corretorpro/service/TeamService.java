@@ -90,6 +90,9 @@ public class TeamService {
         member.setRole(BrokerRole.BROKER);
         member.setPlan(BrokerPlan.ENTERPRISE);
         member.setAgencyId(owner.getId());
+        member.setDefaultCommissionRate(request.defaultCommissionRate() != null
+                ? request.defaultCommissionRate()
+                : new BigDecimal("3.00"));
         member.setActive(true);
         member.setMustChangePassword(true);
         member.setCity(owner.getCity());

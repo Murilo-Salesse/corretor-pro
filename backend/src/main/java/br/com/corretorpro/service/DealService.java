@@ -144,12 +144,27 @@ public class DealService {
                     .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado"));
         }
 
-        BigDecimal commission = request.dealValue()
-                .multiply(request.commissionRate())
+        // Team members cannot override their agency-defined commission rate
+        BigDecimal effectiveRate = broker.getAgencyId() != null
+                ? (broker.getDefaultCommissionRate() != null ? broker.getDefaultCommissionRate() : new BigDecimal("3.00"))
+                : request.commissionRate();
+
+        int participants = request.participantsCount() != null && request.participantsCount() >= 1
+                ? request.participantsCount()
+                : (request.partnerSplit() ? 2 : 1);
+
+        BigDecimal myShare = request.mySharePercent() != null && request.mySharePercent().compareTo(BigDecimal.ZERO) > 0
+                ? request.mySharePercent()
+                : (participants > 1
+                    ? BigDecimal.valueOf(100).divide(BigDecimal.valueOf(participants), 2, RoundingMode.HALF_UP)
+                    : new BigDecimal("100.00"));
+
+        BigDecimal grossCommission = request.dealValue()
+                .multiply(effectiveRate)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        if (request.partnerSplit()) {
-            commission = commission.divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
-        }
+        BigDecimal commission = grossCommission
+                .multiply(myShare)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
 
         DealStatus status = request.status() != null ? request.status() : DealStatus.PENDING;
 
@@ -163,9 +178,11 @@ public class DealService {
                 ? request.clientName().trim()
                 : (lead != null ? lead.getName() : null));
         deal.setDealValue(request.dealValue());
-        deal.setCommissionRate(request.commissionRate());
+        deal.setCommissionRate(effectiveRate);
         deal.setCommissionValue(commission);
-        deal.setPartnerSplit(request.partnerSplit());
+        deal.setPartnerSplit(participants > 1);
+        deal.setParticipantsCount(participants);
+        deal.setMySharePercent(myShare);
         deal.setStatus(status);
         deal.setClosedAt(request.closedAt());
         deal.setReceivedAt(status == DealStatus.RECEIVED ? LocalDate.now() : null);

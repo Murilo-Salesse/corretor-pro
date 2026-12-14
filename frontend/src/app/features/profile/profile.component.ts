@@ -31,13 +31,15 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
         </div>
 
         @if (auth.broker(); as broker) {
-          <a
-            [routerLink]="['/corretor', broker.slug || broker.id]"
-            target="_blank"
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
-          >
-            Ver meu portal ↗
-          </a>
+          @if (!auth.isAdmin()) {
+            <a
+              [routerLink]="['/corretor', broker.slug || broker.id]"
+              target="_blank"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+            >
+              Ver meu portal ↗
+            </a>
+          }
         }
       </div>
 
@@ -63,7 +65,7 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
         >
           Redes Sociais
         </button>
-        @if (!auth.broker()?.agencyId) {
+        @if (!auth.broker()?.agencyId && !auth.isAdmin()) {
           <button
             type="button"
             (click)="activeTab.set('portal')"

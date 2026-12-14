@@ -66,7 +66,9 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div class="space-y-1">
-                <label class="text-xs font-semibold uppercase text-slate-600">Imóvel (opcional)</label>
+                <label class="text-xs font-semibold uppercase text-slate-600">
+                  Imóvel {{ isTeamMember() ? '*' : '(opcional)' }}
+                </label>
                 <app-select
                   formControlName="propertyId"
                   [options]="propertyOptions()"
@@ -77,7 +79,12 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
 
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Título do Fechamento *</label>
-                <input formControlName="title" placeholder="Ex: Casa 3 Quartos - Centro" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                <input
+                  formControlName="title"
+                  [readonly]="isTeamMember()"
+                  placeholder="Ex: Casa 3 Quartos - Centro"
+                  class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041] read-only:bg-slate-100 read-only:text-slate-500"
+                />
               </div>
 
               <div class="space-y-1">
@@ -107,12 +114,31 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
 
               <div class="space-y-1">
                 <label class="text-xs font-semibold uppercase text-slate-600">Valor Fechado (R$) *</label>
-                <input type="number" step="0.01" formControlName="dealValue" placeholder="500000" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                <input
+                  type="number"
+                  step="0.01"
+                  formControlName="dealValue"
+                  [readonly]="isTeamMember()"
+                  placeholder="500000"
+                  class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041] read-only:bg-slate-100 read-only:text-slate-500"
+                />
               </div>
 
               <div class="space-y-1">
-                <label class="text-xs font-semibold uppercase text-slate-600">Comissão (%) *</label>
-                <input type="number" step="0.1" formControlName="commissionRate" placeholder="6" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                <label class="text-xs font-semibold uppercase text-slate-600">
+                  Comissão (%) *
+                  @if (isTeamMember()) {
+                    <span class="text-[10px] font-normal text-amber-700 normal-case">(definida pela imobiliária)</span>
+                  }
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  formControlName="commissionRate"
+                  [readonly]="isTeamMember()"
+                  placeholder="6"
+                  class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041] read-only:bg-slate-100 read-only:text-slate-500"
+                />
               </div>
 
               <div class="space-y-1">
@@ -121,17 +147,48 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
               </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
-              <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                <input type="checkbox" formControlName="partnerSplit" class="accent-[#CFA041] h-4 w-4" />
-                <span>Parceria 50/50 com outro corretor (divide a comissão pela metade)</span>
-              </label>
+            <!-- Multi-broker partnership split -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end pt-3 border-t border-slate-100">
+              <div class="space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Corretores participantes</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  formControlName="participantsCount"
+                  (input)="onParticipantsChange()"
+                  class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                />
+              </div>
 
-              <div class="text-sm text-slate-600">
-                Sua comissão estimada:
-                <strong class="text-lg text-emerald-700 ml-1">
-                  {{ previewCommission() | currency:'BRL':'symbol':'1.2-2' }}
-                </strong>
+              @if ((form.controls.participantsCount.value || 1) > 1) {
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-[#CFA041]">Sua participação na comissão (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    max="100"
+                    formControlName="mySharePercent"
+                    class="w-full h-10 px-3 rounded-sm border border-[#CFA041] text-sm focus:outline-none"
+                  />
+                </div>
+              }
+
+              <div class="sm:text-right" [class.sm:col-span-2]="(form.controls.participantsCount.value || 1) <= 1">
+                <div class="text-xs text-slate-500">
+                  @if ((form.controls.participantsCount.value || 1) > 1) {
+                    <span>Parceria entre {{ form.controls.participantsCount.value }} corretores ({{ form.controls.mySharePercent.value }}% seu)</span>
+                  } @else {
+                    <span>Venda direta (100% sua comissão)</span>
+                  }
+                </div>
+                <div class="text-sm text-slate-600 mt-0.5">
+                  Sua comissão estimada:
+                  <strong class="text-lg text-emerald-700 ml-1">
+                    {{ previewCommission() | currency:'BRL':'symbol':'1.2-2' }}
+                  </strong>
+                </div>
               </div>
             </div>
 
@@ -313,9 +370,9 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                         <span class="px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase bg-slate-100 text-slate-600">
                           {{ deal.dealType === 'SALE' ? 'Venda' : 'Locação' }}
                         </span>
-                        @if (deal.partnerSplit) {
+                        @if ((deal.participantsCount || 1) > 1 || deal.partnerSplit) {
                           <span class="px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase bg-blue-50 text-blue-700">
-                            Parceria 50/50
+                            Parceria ({{ deal.participantsCount || 2 }} corretores · {{ deal.mySharePercent ?? 50 }}%)
                           </span>
                         }
                         <span
@@ -354,13 +411,15 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                         {{ deal.status === 'RECEIVED' ? 'Marcar Pendente' : 'Recebida' }}
                       </button>
 
-                      <button
-                        type="button"
-                        (click)="deleteDeal(deal)"
-                        class="px-2.5 h-8 rounded-sm border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
-                      >
-                        Excluir
-                      </button>
+                      @if (!isTeamMember()) {
+                        <button
+                          type="button"
+                          (click)="deleteDeal(deal)"
+                          class="px-2.5 h-8 rounded-sm border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
+                        >
+                          Excluir
+                        </button>
+                      }
                     </div>
                   </div>
                 }
@@ -417,6 +476,8 @@ export class FinanceComponent implements OnInit {
     dealValue: [null as number | null, [Validators.required, Validators.min(0.01)]],
     commissionRate: [6 as number | null, [Validators.required, Validators.min(0.01)]],
     partnerSplit: [false],
+    participantsCount: [1 as number | null, [Validators.min(1)]],
+    mySharePercent: [100 as number | null, [Validators.min(0.1), Validators.max(100)]],
     status: ['PENDING' as DealStatus],
     closedAt: [new Date().toISOString().slice(0, 10), Validators.required],
     notes: [''],
@@ -438,8 +499,18 @@ export class FinanceComponent implements OnInit {
     return this.auth.broker()?.plan === 'ESSENTIAL';
   }
 
+  isTeamMember(): boolean {
+    return !!this.auth.broker()?.agencyId;
+  }
+
   ngOnInit(): void {
     if (this.isEssential()) return;
+    if (this.isTeamMember()) {
+      const rate = this.auth.broker()?.defaultCommissionRate ?? 3;
+      this.form.controls.commissionRate.setValue(rate);
+      this.form.controls.propertyId.addValidators(Validators.required);
+      this.form.controls.propertyId.updateValueAndValidity();
+    }
     this.loadSummary();
     this.propertyService.list({ size: 100 }).subscribe((res) => this.properties.set(res.content));
     this.leadService.list().subscribe((list) => this.leads.set(list));
@@ -449,12 +520,19 @@ export class FinanceComponent implements OnInit {
     this.financeService.getSummary().subscribe((s) => this.summary.set(s));
   }
 
+  onParticipantsChange(): void {
+    const count = Math.max(1, Number(this.form.controls.participantsCount.value || 1));
+    const share = Math.round((100 / count) * 100) / 100;
+    this.form.controls.mySharePercent.setValue(share);
+    this.form.controls.partnerSplit.setValue(count > 1);
+  }
+
   previewCommission(): number {
     const val = Number(this.form.controls.dealValue.value || 0);
     const rate = Number(this.form.controls.commissionRate.value || 0);
-    const split = this.form.controls.partnerSplit.value;
+    const share = Number(this.form.controls.mySharePercent.value ?? 100);
     const gross = (val * rate) / 100;
-    return split ? gross / 2 : gross;
+    return (gross * share) / 100;
   }
 
   barHeight(value: number): number {
@@ -468,7 +546,7 @@ export class FinanceComponent implements OnInit {
     const id = this.form.controls.propertyId.value;
     const prop = this.properties().find((p) => p.id === id);
     if (!prop) return;
-    if (!this.form.controls.title.value) {
+    if (this.isTeamMember() || !this.form.controls.title.value) {
       this.form.controls.title.setValue(prop.title);
     }
     if (prop.purpose === 'RENT') {
@@ -501,7 +579,9 @@ export class FinanceComponent implements OnInit {
         clientName: raw.clientName || null,
         dealValue: Number(raw.dealValue),
         commissionRate: Number(raw.commissionRate),
-        partnerSplit: !!raw.partnerSplit,
+        partnerSplit: (raw.participantsCount || 1) > 1,
+        participantsCount: Math.max(1, Number(raw.participantsCount || 1)),
+        mySharePercent: Number(raw.mySharePercent ?? 100),
         status: raw.status || 'PENDING',
         closedAt: raw.closedAt!,
         notes: raw.notes || null,
