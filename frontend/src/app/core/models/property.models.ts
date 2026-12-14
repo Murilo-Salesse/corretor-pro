@@ -197,6 +197,14 @@ export interface PublicPortal {
     businessHours: string | null;
     aboutPhotoUrl: string | null;
     startedYear: number | null;
+    attendantsJson?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    seoKeywords?: string | null;
+    seoSecondaryCities?: string | null;
+    ogImageUrl?: string | null;
+    googleAnalyticsId?: string | null;
+    metaPixelId?: string | null;
   };
   properties: PageResponse<PropertySummary>;
 }

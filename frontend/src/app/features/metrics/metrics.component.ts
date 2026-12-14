@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
@@ -8,20 +8,25 @@ import {
   BellRing,
   Building2,
   CalendarCheck,
+  Download,
   ExternalLink,
   Eye,
+  FileBarChart2,
   LucideAngularModule,
   MapPin,
   Pencil,
+  Printer,
   TrendingUp,
   Users,
 } from 'lucide-angular';
+import { LEAD_STAGE_LABELS, Lead, LeadSource, LeadStage } from '../../core/models/lead.models';
 import {
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_STATUS_LABELS,
   PROPERTY_TYPE_LABELS,
   PropertyStatus,
 } from '../../core/models/property.models';
+import { LeadService } from '../../core/services/lead.service';
 import {
   BrokerMetricsResponse,
   MetricsService,
@@ -31,7 +36,7 @@ import {
 @Component({
   selector: 'app-metrics',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, LucideAngularModule],
+  imports: [CurrencyPipe, DatePipe, RouterLink, LucideAngularModule],
   template: `
     <div class="max-w-6xl mx-auto space-y-6 animate-fade-up">
       <!-- Header -->
@@ -81,6 +86,18 @@ import {
         >
           <lucide-icon [img]="MapPinIcon" [size]="15"></lucide-icon>
           <span>Mapa da Carteira</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="switchTab('reports')"
+          class="inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+          [class]="activeTab() === 'reports'
+            ? 'border-[#CFA041] text-[#1B2430] bg-white'
+            : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+        >
+          <lucide-icon [img]="FileBarChart2Icon" [size]="15"></lucide-icon>
+          <span>Relatórios</span>
         </button>
       </div>
 
@@ -362,14 +379,165 @@ import {
             </div>
           </div>
         }
+
+        @if (activeTab() === 'reports') {
+          <!-- TAB 4: RELATÓRIOS GERENCIAIS -->
+          <div class="space-y-6">
+            <!-- Period Filter & Export Actions -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-sm p-4">
+              <div class="flex flex-wrap items-center gap-2">
+                @for (p of reportPeriods; track p.days) {
+                  <button
+                    type="button"
+                    (click)="reportDays.set(p.days)"
+                    class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
+                    [class]="reportDays() === p.days ? 'bg-[#1B2430] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  >
+                    {{ p.label }}
+                  </button>
+                }
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  (click)="exportLeadsCsv()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  <lucide-icon [img]="DownloadIcon" [size]="14" />
+                  Exportar CSV
+                </button>
+                <button
+                  type="button"
+                  (click)="printReport()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm border border-slate-300 bg-white hover:border-[#1B2430] text-slate-700 text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  <lucide-icon [img]="PrinterIcon" [size]="14" />
+                  Imprimir / PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Report KPIs -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200 rounded-sm p-5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total de Leads</div>
+                <div class="text-3xl font-bold text-[#1B2430] mt-1">{{ reportLeads().length }}</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-sm p-5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Convertidos</div>
+                <div class="text-3xl font-bold text-emerald-600 mt-1">{{ reportWonCount() }}</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-sm p-5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Taxa de Conversão</div>
+                <div class="text-3xl font-bold text-[#CFA041] mt-1">{{ reportConversionRate() }}%</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-sm p-5">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Perdidos</div>
+                <div class="text-3xl font-bold text-red-600 mt-1">{{ reportLostCount() }}</div>
+              </div>
+            </div>
+
+            <!-- Charts Grid: By Source + By Stage -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white border border-slate-200 rounded-sm p-6 space-y-4">
+                <div>
+                  <h3 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Leads por Origem</h3>
+                  <p class="text-xs text-slate-400">De onde estão vindo seus contatos no período</p>
+                </div>
+                <div class="space-y-3">
+                  @for (row of reportBySource(); track row.key) {
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium text-slate-700">{{ row.label }}</span>
+                        <span class="font-semibold text-[#1B2430]">{{ row.count }} ({{ row.pct }}%)</span>
+                      </div>
+                      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full bg-[#1B2430]" [style.width.%]="row.pct"></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-sm p-6 space-y-4">
+                <div>
+                  <h3 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">Distribuição por Etapa</h3>
+                  <p class="text-xs text-slate-400">Situação atual dos leads captados no período</p>
+                </div>
+                <div class="space-y-3">
+                  @for (row of reportByStage(); track row.key) {
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="font-medium text-slate-700">{{ row.label }}</span>
+                        <span class="font-semibold text-[#1B2430]">{{ row.count }} ({{ row.pct }}%)</span>
+                      </div>
+                      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full" [class]="row.color" [style.width.%]="row.pct"></div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Detailed Table -->
+            <div class="bg-white border border-slate-200 rounded-sm overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">
+                  Detalhamento de Leads ({{ reportLeads().length }})
+                </h3>
+              </div>
+              @if (reportLeads().length === 0) {
+                <div class="p-8 text-center text-sm text-slate-500">
+                  Nenhum lead registrado neste período.
+                </div>
+              } @else {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
+                      <tr>
+                        <th class="px-4 py-3 font-semibold">Cliente</th>
+                        <th class="px-4 py-3 font-semibold">Contato</th>
+                        <th class="px-4 py-3 font-semibold">Origem</th>
+                        <th class="px-4 py-3 font-semibold">Etapa</th>
+                        <th class="px-4 py-3 font-semibold">Entrada</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      @for (l of reportLeads(); track l.id) {
+                        <tr class="hover:bg-slate-50/70">
+                          <td class="px-4 py-3 font-semibold text-[#1B2430]">{{ l.name }}</td>
+                          <td class="px-4 py-3 text-slate-600">{{ l.phone || l.email || '—' }}</td>
+                          <td class="px-4 py-3 text-slate-600">{{ sourceLabel(l.source) }}</td>
+                          <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700 font-semibold">
+                              {{ leadStageLabels[l.stage] }}
+                            </span>
+                          </td>
+                          <td class="px-4 py-3 text-slate-500">{{ l.createdAt | date:'dd/MM/yyyy' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          </div>
+        }
       }
     </div>
   `,
 })
 export class MetricsComponent implements OnInit, OnDestroy {
   private readonly metricsService = inject(MetricsService);
+  private readonly leadService = inject(LeadService);
 
   readonly BarChart3Icon = BarChart3;
+  readonly FileBarChart2Icon = FileBarChart2;
+  readonly DownloadIcon = Download;
+  readonly PrinterIcon = Printer;
+  readonly leadStageLabels = LEAD_STAGE_LABELS;
   readonly BellRingIcon = BellRing;
   readonly AlertCircleIcon = AlertCircle;
   readonly TrendingUpIcon = TrendingUp;
@@ -385,10 +553,67 @@ export class MetricsComponent implements OnInit, OnDestroy {
   readonly typeLabels = PROPERTY_TYPE_LABELS;
   readonly purposeLabels = PROPERTY_PURPOSE_LABELS;
 
-  readonly activeTab = signal<'overview' | 'ranking' | 'map'>('overview');
+  readonly activeTab = signal<'overview' | 'ranking' | 'map' | 'reports'>('overview');
   readonly loading = signal(true);
   readonly metrics = signal<BrokerMetricsResponse | null>(null);
+  readonly allLeads = signal<Lead[]>([]);
+  readonly reportDays = signal<number>(30);
+  readonly reportPeriods = [
+    { days: 7, label: 'Últimos 7 dias' },
+    { days: 30, label: 'Últimos 30 dias' },
+    { days: 90, label: 'Últimos 90 dias' },
+    { days: 0, label: 'Todo o período' },
+  ];
   readonly mapStatusFilter = signal<'ALL' | 'AVAILABLE' | 'RESERVED' | 'CLOSED'>('ALL');
+
+  readonly reportLeads = computed(() => {
+    const days = this.reportDays();
+    const list = this.allLeads();
+    if (days === 0) return list;
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    return list.filter((l) => new Date(l.createdAt).getTime() >= cutoff);
+  });
+
+  readonly reportWonCount = computed(() => this.reportLeads().filter((l) => l.stage === 'CLOSED_WON').length);
+  readonly reportLostCount = computed(() => this.reportLeads().filter((l) => l.stage === 'CLOSED_LOST').length);
+  readonly reportConversionRate = computed(() => {
+    const total = this.reportLeads().length;
+    if (total === 0) return '0.0';
+    return ((this.reportWonCount() / total) * 100).toFixed(1);
+  });
+
+  readonly reportBySource = computed(() => {
+    const list = this.reportLeads();
+    const total = list.length || 1;
+    const sources: { key: LeadSource; label: string }[] = [
+      { key: 'PUBLIC_PORTAL', label: 'Portal Público' },
+      { key: 'WHATSAPP', label: 'Widget WhatsApp' },
+      { key: 'MANUAL', label: 'Cadastro Manual' },
+      { key: 'REFERRAL', label: 'Indicação' },
+      { key: 'OTHER', label: 'Outro' },
+    ];
+    return sources.map((s) => {
+      const count = list.filter((l) => l.source === s.key).length;
+      return { ...s, count, pct: Math.round((count / total) * 100) };
+    });
+  });
+
+  readonly reportByStage = computed(() => {
+    const list = this.reportLeads();
+    const total = list.length || 1;
+    const stages: { key: LeadStage; color: string }[] = [
+      { key: 'NEW', color: 'bg-sky-500' },
+      { key: 'CONTACTED', color: 'bg-amber-500' },
+      { key: 'VISIT', color: 'bg-indigo-500' },
+      { key: 'PROPOSAL', color: 'bg-[#CFA041]' },
+      { key: 'CLOSED_WON', color: 'bg-emerald-600' },
+      { key: 'CLOSED_LOST', color: 'bg-red-500' },
+    ];
+    return stages.map((s) => {
+      const count = list.filter((l) => l.stage === s.key).length;
+      return { key: s.key, label: LEAD_STAGE_LABELS[s.key], color: s.color, count, pct: Math.round((count / total) * 100) };
+    });
+  });
 
   readonly mapProperties = computed(() => {
     const list = this.metrics()?.properties ?? [];
@@ -408,19 +633,63 @@ export class MetricsComponent implements OnInit, OnDestroy {
         this.loading.set(false);
       },
     });
+    this.leadService.list().subscribe({ next: (list) => this.allLeads.set(list) });
   }
 
   ngOnDestroy(): void {
     this.destroyMap();
   }
 
-  switchTab(tab: 'overview' | 'ranking' | 'map'): void {
+  switchTab(tab: 'overview' | 'ranking' | 'map' | 'reports'): void {
     this.activeTab.set(tab);
     if (tab === 'map') {
       setTimeout(() => this.initMap(), 50);
     } else {
       this.destroyMap();
     }
+  }
+
+  sourceLabel(source: LeadSource): string {
+    switch (source) {
+      case 'PUBLIC_PORTAL': return 'Portal Público';
+      case 'WHATSAPP': return 'Widget WhatsApp';
+      case 'MANUAL': return 'Manual';
+      case 'REFERRAL': return 'Indicação';
+      default: return 'Outro';
+    }
+  }
+
+  exportLeadsCsv(): void {
+    const rows = this.reportLeads();
+    const header = ['Nome', 'Telefone', 'E-mail', 'Origem', 'Etapa', 'Imóvel', 'Orçamento', 'Data de Entrada'];
+    const lines = [
+      header.join(';'),
+      ...rows.map((l) =>
+        [
+          l.name,
+          l.phone || '',
+          l.email || '',
+          this.sourceLabel(l.source),
+          LEAD_STAGE_LABELS[l.stage],
+          l.propertyCode || '',
+          l.maxBudget ?? '',
+          new Date(l.createdAt).toLocaleDateString('pt-BR'),
+        ]
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(';'),
+      ),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `relatorio-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  printReport(): void {
+    window.print();
   }
 
   setMapStatus(status: 'ALL' | 'AVAILABLE' | 'RESERVED' | 'CLOSED'): void {

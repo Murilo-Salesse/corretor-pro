@@ -37,6 +37,14 @@ public record BrokerResponse(
         boolean customDomainVerified,
         UUID agencyId,
         java.math.BigDecimal defaultCommissionRate,
+        String attendantsJson,
+        String seoTitle,
+        String seoDescription,
+        String seoKeywords,
+        String seoSecondaryCities,
+        String ogImageUrl,
+        String googleAnalyticsId,
+        String metaPixelId,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -70,6 +78,14 @@ public record BrokerResponse(
                 broker.isCustomDomainVerified(),
                 broker.getAgencyId(),
                 broker.getDefaultCommissionRate(),
+                broker.getAttendantsJson(),
+                broker.getSeoTitle(),
+                broker.getSeoDescription(),
+                broker.getSeoKeywords(),
+                broker.getSeoSecondaryCities(),
+                broker.getOgImageUrl(),
+                broker.getGoogleAnalyticsId(),
+                broker.getMetaPixelId(),
                 broker.getCreatedAt()
         );
     }

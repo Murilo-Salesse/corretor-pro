@@ -93,6 +93,14 @@ public class AuthService {
         broker.setBusinessHours(StringUtils.hasText(request.businessHours()) ? request.businessHours().trim() : null);
         broker.setAboutPhotoUrl(StringUtils.hasText(request.aboutPhotoUrl()) ? request.aboutPhotoUrl().trim() : null);
         broker.setStartedYear(request.startedYear());
+        broker.setAttendantsJson(StringUtils.hasText(request.attendantsJson()) ? request.attendantsJson().trim() : null);
+        broker.setSeoTitle(StringUtils.hasText(request.seoTitle()) ? request.seoTitle().trim() : null);
+        broker.setSeoDescription(StringUtils.hasText(request.seoDescription()) ? request.seoDescription().trim() : null);
+        broker.setSeoKeywords(StringUtils.hasText(request.seoKeywords()) ? request.seoKeywords().trim() : null);
+        broker.setSeoSecondaryCities(StringUtils.hasText(request.seoSecondaryCities()) ? request.seoSecondaryCities().trim() : null);
+        broker.setOgImageUrl(StringUtils.hasText(request.ogImageUrl()) ? request.ogImageUrl().trim() : null);
+        broker.setGoogleAnalyticsId(StringUtils.hasText(request.googleAnalyticsId()) ? request.googleAnalyticsId().trim() : null);
+        broker.setMetaPixelId(StringUtils.hasText(request.metaPixelId()) ? request.metaPixelId().trim() : null);
 
         // White-label branding only for PRO / ENTERPRISE
         if (broker.getPlan() != null && broker.getPlan().supportsWhiteLabel()) {

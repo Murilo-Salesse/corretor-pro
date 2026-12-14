@@ -114,4 +114,29 @@ public class Broker extends BaseEntity {
     /** Commission rate (%) defined by the agency owner for this team member. */
     @Column(name = "default_commission_rate", precision = 5, scale = 2)
     private java.math.BigDecimal defaultCommissionRate;
+
+    // ---- WhatsApp widget attendants & SEO / Marketing ----
+    @Column(name = "attendants_json", columnDefinition = "TEXT")
+    private String attendantsJson;
+
+    @Column(name = "seo_title", length = 120)
+    private String seoTitle;
+
+    @Column(name = "seo_description", length = 250)
+    private String seoDescription;
+
+    @Column(name = "seo_keywords", columnDefinition = "TEXT")
+    private String seoKeywords;
+
+    @Column(name = "seo_secondary_cities", length = 500)
+    private String seoSecondaryCities;
+
+    @Column(name = "og_image_url", length = 500)
+    private String ogImageUrl;
+
+    @Column(name = "google_analytics_id", length = 60)
+    private String googleAnalyticsId;
+
+    @Column(name = "meta_pixel_id", length = 60)
+    private String metaPixelId;
 }

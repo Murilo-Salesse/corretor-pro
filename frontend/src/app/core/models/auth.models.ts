@@ -1,6 +1,14 @@
 export type BrokerRole = 'ADMIN' | 'BROKER';
 export type BrokerPlan = 'ESSENTIAL' | 'PRO' | 'ENTERPRISE';
 
+export interface BrokerAttendant {
+  id: string;
+  sector: string;
+  name: string;
+  whatsapp: string;
+  primary?: boolean;
+}
+
 export interface Broker {
   id: string;
   name: string;
@@ -31,6 +39,14 @@ export interface Broker {
   customDomainVerified: boolean;
   agencyId?: string | null;
   defaultCommissionRate?: number | null;
+  attendantsJson?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoKeywords?: string | null;
+  seoSecondaryCities?: string | null;
+  ogImageUrl?: string | null;
+  googleAnalyticsId?: string | null;
+  metaPixelId?: string | null;
   createdAt: string;
 }
 
@@ -55,6 +71,14 @@ export interface UpdateProfileRequest {
   aboutPhotoUrl?: string | null;
   startedYear?: number | null;
   customDomain?: string | null;
+  attendantsJson?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  seoKeywords?: string | null;
+  seoSecondaryCities?: string | null;
+  ogImageUrl?: string | null;
+  googleAnalyticsId?: string | null;
+  metaPixelId?: string | null;
 }
 
 export interface CreateBrokerRequest {

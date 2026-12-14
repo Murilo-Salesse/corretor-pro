@@ -94,6 +94,32 @@ public class LeadService {
     }
 
     @Transactional
+    public LeadResponse captureFromPublicPortal(String brokerKey, PublicLeadRequest request) {
+        Broker broker;
+        try {
+            UUID id = UUID.fromString(brokerKey);
+            broker = brokerRepository.findById(id)
+                    .filter(Broker::isActive)
+                    .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        } catch (IllegalArgumentException ignored) {
+            broker = brokerRepository.findBySlug(brokerKey)
+                    .filter(Broker::isActive)
+                    .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        }
+
+        Lead lead = new Lead();
+        lead.setBroker(broker);
+        lead.setName(request.name().trim());
+        lead.setPhone(request.phone().trim());
+        lead.setEmail(request.email());
+        lead.setStage(LeadStage.NEW);
+        lead.setSource(LeadSource.WHATSAPP);
+        lead.setNotes(request.message());
+
+        return LeadResponse.from(leadRepository.saveAndFlush(lead));
+    }
+
+    @Transactional
     public LeadResponse update(UUID brokerId, UUID leadId, LeadRequest request) {
         Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));

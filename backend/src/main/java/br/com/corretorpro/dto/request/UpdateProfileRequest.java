@@ -26,6 +26,14 @@ public record UpdateProfileRequest(
         @Size(max = 200) String businessHours,
         @Size(max = 500) String aboutPhotoUrl,
         Integer startedYear,
-        @Size(max = 255) String customDomain
+        @Size(max = 255) String customDomain,
+        String attendantsJson,
+        @Size(max = 120) String seoTitle,
+        @Size(max = 250) String seoDescription,
+        @Size(max = 1000) String seoKeywords,
+        @Size(max = 500) String seoSecondaryCities,
+        @Size(max = 500) String ogImageUrl,
+        @Size(max = 60) String googleAnalyticsId,
+        @Size(max = 60) String metaPixelId
 ) {
 }

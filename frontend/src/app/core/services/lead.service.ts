@@ -9,6 +9,7 @@ export class LeadService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/leads`;
   private readonly publicUrl = `${environment.apiUrl}/public/properties`;
+  private readonly publicBrokersUrl = `${environment.apiUrl}/public/brokers`;
 
   list(): Observable<Lead[]> {
     return this.http.get<Lead[]>(this.apiUrl);
@@ -24,6 +25,10 @@ export class LeadService {
 
   capturePublic(propertyId: string, request: PublicLeadRequest): Observable<Lead> {
     return this.http.post<Lead>(`${this.publicUrl}/${propertyId}/leads`, request);
+  }
+
+  capturePublicPortal(brokerKey: string, request: PublicLeadRequest): Observable<Lead> {
+    return this.http.post<Lead>(`${this.publicBrokersUrl}/${brokerKey}/leads`, request);
   }
 
   updateStage(id: string, stage: LeadStage): Observable<Lead> {

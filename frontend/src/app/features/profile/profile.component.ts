@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Lock, LucideAngularModule } from 'lucide-angular';
-import { ProblemDetail } from '../../core/models/auth.models';
+import { Lock, LucideAngularModule, MessageCircle, Plus, Search, Sparkles, Star, Trash2, Upload } from 'lucide-angular';
+import { BrokerAttendant, ProblemDetail } from '../../core/models/auth.models';
 import { AuthService } from '../../core/services/auth.service';
 import {
   CustomDomainService,
@@ -75,6 +75,26 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
               : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
           >
             Portal Público
+          </button>
+          <button
+            type="button"
+            (click)="activeTab.set('attendants')"
+            class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+            [class]="activeTab() === 'attendants'
+              ? 'border-[#CFA041] text-[#1B2430] bg-white'
+              : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+          >
+            Atendimento WhatsApp
+          </button>
+          <button
+            type="button"
+            (click)="activeTab.set('seo')"
+            class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+            [class]="activeTab() === 'seo'
+              ? 'border-[#CFA041] text-[#1B2430] bg-white'
+              : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+          >
+            SEO &amp; Marketing
           </button>
         }
       </div>
@@ -566,6 +586,291 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
           </section>
         }
 
+        @if (activeTab() === 'attendants') {
+          <!-- TAB 4: Atendimento WhatsApp (Widget do Portal) -->
+          <section class="space-y-6">
+            <div>
+              <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430] border-b border-slate-100 pb-2">
+                Widget Flutuante de WhatsApp no Portal
+              </h2>
+              <p class="text-xs text-slate-500 mt-2">
+                Cadastre os setores/atendentes que aparecerão no botão flutuante de WhatsApp do seu portal. Quando o visitante iniciar o atendimento, um <strong>Lead é criado automaticamente no seu CRM</strong> antes de abrir o WhatsApp.
+              </p>
+            </div>
+
+            <!-- Add Attendant Form -->
+            <div class="p-5 rounded-sm bg-slate-50 border border-slate-200 space-y-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B2430]">Adicionar Atendente</h3>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Setor *</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="newAttendantSector"
+                    [ngModelOptions]="{ standalone: true }"
+                    placeholder="Ex: Vendas, Locação, Financeiro"
+                    class="w-full h-10 px-3 rounded-sm border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Nome do Atendente *</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="newAttendantName"
+                    [ngModelOptions]="{ standalone: true }"
+                    placeholder="Ex: João Silva"
+                    class="w-full h-10 px-3 rounded-sm border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">WhatsApp *</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="newAttendantWhatsapp"
+                    [ngModelOptions]="{ standalone: true }"
+                    placeholder="(18) 99999-9999"
+                    class="w-full h-10 px-3 rounded-sm border border-slate-300 bg-white text-sm focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="newAttendantPrimary"
+                    [ngModelOptions]="{ standalone: true }"
+                    class="accent-[#CFA041]"
+                  />
+                  Definir como atendente principal (aparece primeiro no widget)
+                </label>
+                <button
+                  type="button"
+                  (click)="addAttendant()"
+                  class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-sm bg-[#1B2430] hover:bg-[#2c3a4d] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  <lucide-icon [img]="PlusIcon" class="w-3.5 h-3.5" />
+                  Adicionar Atendente
+                </button>
+              </div>
+            </div>
+
+            <!-- Attendants List -->
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Atendentes Cadastrados ({{ attendants().length }})
+              </h3>
+              @if (attendants().length === 0) {
+                <div class="p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-sm">
+                  Nenhum atendente extra cadastrado. O widget usará automaticamente o seu nome e WhatsApp do Perfil.
+                </div>
+              } @else {
+                <div class="divide-y divide-slate-200 border border-slate-200 rounded-sm">
+                  @for (att of attendants(); track att.id) {
+                    <div class="p-3.5 flex items-center justify-between gap-3 bg-white">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                          <lucide-icon [img]="MessageCircleIcon" class="w-4 h-4" />
+                        </div>
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="text-sm font-semibold text-[#1B2430] truncate">{{ att.name }}</span>
+                            @if (att.primary) {
+                              <span class="px-2 py-0.5 rounded-sm bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold uppercase">
+                                Principal
+                              </span>
+                            }
+                          </div>
+                          <div class="text-xs text-slate-500">{{ att.sector }} · {{ att.whatsapp }}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        @if (!att.primary) {
+                          <button
+                            type="button"
+                            (click)="setPrimaryAttendant(att.id)"
+                            title="Tornar principal"
+                            class="p-1.5 rounded-sm border border-slate-200 text-slate-400 hover:text-[#CFA041] hover:border-[#CFA041] cursor-pointer"
+                          >
+                            <lucide-icon [img]="StarIcon" class="w-3.5 h-3.5" />
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          (click)="removeAttendant(att.id)"
+                          title="Remover"
+                          class="p-1.5 rounded-sm border border-slate-200 text-slate-400 hover:text-red-600 hover:border-red-200 cursor-pointer"
+                        >
+                          <lucide-icon [img]="Trash2Icon" class="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="p-4 rounded-sm bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 space-y-1">
+              <div class="font-semibold">Como funciona no seu portal:</div>
+              <p>• Botão flutuante de WhatsApp no canto inferior direito do site.</p>
+              <p>• Visitante preenche Nome, Telefone e escolhe o setor → o Lead entra automaticamente no seu CRM.</p>
+              <p>• Mensagem já abre pronta no WhatsApp do atendente escolhido. Clique em <strong>Salvar Alterações</strong> abaixo para publicar.</p>
+            </div>
+          </section>
+        }
+
+        @if (activeTab() === 'seo') {
+          <!-- TAB 5: SEO & Marketing -->
+          <section class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430]">
+                  Configurações de SEO, Open Graph e Tags
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">
+                  Otimize como seu site aparece no Google e ao compartilhar o link no WhatsApp ou Facebook.
+                </p>
+              </div>
+              <button
+                type="button"
+                (click)="generateSmartSeo()"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-[#1B2430] hover:bg-[#2c3a4d] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0"
+              >
+                <lucide-icon [img]="SparklesIcon" class="w-3.5 h-3.5 text-[#CFA041]" />
+                Gerar SEO automático
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Cidade Principal (do Perfil)</label>
+                <input
+                  type="text"
+                  [value]="(form.controls.city.value || 'Não informada') + (form.controls.state.value ? ' / ' + form.controls.state.value : '')"
+                  disabled
+                  class="w-full h-11 px-3 rounded-sm border border-slate-200 bg-slate-50 text-sm text-slate-600"
+                />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Cidades Secundárias (separadas por vírgula)</label>
+                <input
+                  formControlName="seoSecondaryCities"
+                  placeholder="Ex: Araçatuba, Penápolis, Guararapes"
+                  class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold uppercase text-slate-600">Título do Site (SEO)</label>
+                <span class="text-[11px] text-slate-400">{{ (form.controls.seoTitle.value || '').length }}/60 caracteres</span>
+              </div>
+              <input
+                formControlName="seoTitle"
+                maxlength="120"
+                placeholder="Ex: Imobiliária em Birigui SP | Compra, Venda e Aluguel"
+                class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold uppercase text-slate-600">Descrição para Buscadores</label>
+                <span class="text-[11px] text-slate-400">{{ (form.controls.seoDescription.value || '').length }}/160 caracteres</span>
+              </div>
+              <textarea
+                formControlName="seoDescription"
+                rows="2"
+                maxlength="250"
+                placeholder="Encontre casas, apartamentos e terrenos com atendimento especializado..."
+                class="w-full p-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+              ></textarea>
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Palavras-chave (separadas por vírgula)</label>
+              <textarea
+                formControlName="seoKeywords"
+                rows="2"
+                placeholder="imóveis em Birigui, casas à venda, apartamentos, terrenos, aluguel..."
+                class="w-full p-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
+              ></textarea>
+            </div>
+
+            <!-- Open Graph Image + WhatsApp Preview -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+              <div class="space-y-2">
+                <label class="text-xs font-semibold uppercase text-slate-600">Imagem de Compartilhamento (Open Graph)</label>
+                <p class="text-[11px] text-slate-500">Aparece quando seu link é enviado no WhatsApp ou Facebook (1200×630px).</p>
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-xs font-semibold text-slate-700 cursor-pointer">
+                    <lucide-icon [img]="UploadIcon" class="w-3.5 h-3.5" />
+                    {{ uploadingOg() ? 'Enviando...' : 'Fazer upload' }}
+                    <input type="file" accept="image/*" (change)="onUploadFile($event, 'ogImageUrl')" class="hidden" />
+                  </label>
+                  @if (form.controls.ogImageUrl.value) {
+                    <button
+                      type="button"
+                      (click)="form.controls.ogImageUrl.setValue('')"
+                      class="px-3 py-2 rounded-sm text-xs text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      Remover
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Live Preview Card -->
+              <div class="border border-slate-200 rounded-sm overflow-hidden bg-slate-50">
+                <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  Prévia ao compartilhar no WhatsApp
+                </div>
+                @if (form.controls.ogImageUrl.value || form.controls.bannerUrl.value) {
+                  <img
+                    [src]="form.controls.ogImageUrl.value || form.controls.bannerUrl.value"
+                    alt="Prévia OG"
+                    class="w-full h-32 object-cover"
+                  />
+                }
+                <div class="p-3 space-y-1">
+                  <div class="text-[10px] text-slate-400 uppercase">
+                    {{ form.controls.customDomain.value || 'kaza.com.br/corretor/' + (form.controls.slug.value || 'seu-portal') }}
+                  </div>
+                  <div class="text-xs font-bold text-[#1B2430] line-clamp-1">
+                    {{ form.controls.seoTitle.value || (form.controls.name.value + ' | Portal de Imóveis') }}
+                  </div>
+                  <div class="text-[11px] text-slate-500 line-clamp-2">
+                    {{ form.controls.seoDescription.value || form.controls.bio.value || 'Confira nossa carteira completa de imóveis disponíveis.' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Analytics & Pixel -->
+            <div class="pt-4 border-t border-slate-100 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B2430]">Rastreamento &amp; Anúncios (opcional)</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Google Analytics 4 (Measurement ID)</label>
+                  <input
+                    formControlName="googleAnalyticsId"
+                    placeholder="Ex: G-XXXXXXXXXX"
+                    class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-xs font-semibold uppercase text-slate-600">Meta Pixel ID (Facebook / Instagram Ads)</label>
+                  <input
+                    formControlName="metaPixelId"
+                    placeholder="Ex: 123456789012345"
+                    class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm font-mono focus:outline-none focus:border-[#CFA041]"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+        }
+
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
           <a routerLink="/change-password" class="px-4 py-2.5 rounded-sm border border-slate-300 text-slate-700 text-xs font-semibold uppercase tracking-wider hover:bg-slate-50">
             Alterar senha
@@ -590,12 +895,26 @@ export class ProfileComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   readonly LockIcon = Lock;
+  readonly MessageCircleIcon = MessageCircle;
+  readonly PlusIcon = Plus;
+  readonly StarIcon = Star;
+  readonly Trash2Icon = Trash2;
+  readonly SparklesIcon = Sparkles;
+  readonly UploadIcon = Upload;
+  readonly SearchIcon = Search;
 
-  readonly activeTab = signal<'personal' | 'social' | 'portal'>('personal');
+  readonly activeTab = signal<'personal' | 'social' | 'portal' | 'attendants' | 'seo'>('personal');
   readonly saving = signal(false);
   readonly uploadingLogo = signal(false);
   readonly uploadingBanner = signal(false);
   readonly uploadingAboutPhoto = signal(false);
+  readonly uploadingOg = signal(false);
+  readonly attendants = signal<BrokerAttendant[]>([]);
+
+  newAttendantSector = '';
+  newAttendantName = '';
+  newAttendantWhatsapp = '';
+  newAttendantPrimary = false;
   readonly checkingDomain = signal(false);
   readonly verifyingDns = signal(false);
   readonly domainCheck = signal<DomainAvailabilityResponse | null>(null);
@@ -671,6 +990,13 @@ export class ProfileComponent implements OnInit {
     aboutPhotoUrl: [''],
     startedYear: [null as number | null],
     customDomain: [''],
+    seoTitle: [''],
+    seoDescription: [''],
+    seoKeywords: [''],
+    seoSecondaryCities: [''],
+    ogImageUrl: [''],
+    googleAnalyticsId: [''],
+    metaPixelId: [''],
   });
 
   isEssential(): boolean {
@@ -700,8 +1026,16 @@ export class ProfileComponent implements OnInit {
         aboutPhotoUrl: b.aboutPhotoUrl ?? '',
         startedYear: b.startedYear,
         customDomain: b.customDomain ?? '',
+        seoTitle: b.seoTitle ?? '',
+        seoDescription: b.seoDescription ?? '',
+        seoKeywords: b.seoKeywords ?? '',
+        seoSecondaryCities: b.seoSecondaryCities ?? '',
+        ogImageUrl: b.ogImageUrl ?? '',
+        googleAnalyticsId: b.googleAnalyticsId ?? '',
+        metaPixelId: b.metaPixelId ?? '',
       });
       this.parseExistingHours(b.businessHours);
+      this.attendants.set(this.parseAttendants(b.attendantsJson));
     });
   }
 
@@ -775,7 +1109,7 @@ export class ProfileComponent implements OnInit {
     this.form.controls.state.setValue(cleaned, { emitEvent: false });
   }
 
-  onUploadFile(event: Event, target: 'logoUrl' | 'bannerUrl' | 'aboutPhotoUrl'): void {
+  onUploadFile(event: Event, target: 'logoUrl' | 'bannerUrl' | 'aboutPhotoUrl' | 'ogImageUrl'): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -785,7 +1119,9 @@ export class ProfileComponent implements OnInit {
         ? this.uploadingLogo
         : target === 'bannerUrl'
           ? this.uploadingBanner
-          : this.uploadingAboutPhoto;
+          : target === 'aboutPhotoUrl'
+            ? this.uploadingAboutPhoto
+            : this.uploadingOg;
     flag.set(true);
     this.uploadService.uploadImage(file).subscribe({
       next: (res) => {
@@ -860,6 +1196,74 @@ export class ProfileComponent implements OnInit {
     );
   }
 
+  addAttendant(): void {
+    const sector = this.newAttendantSector.trim();
+    const name = this.newAttendantName.trim();
+    const whatsapp = this.newAttendantWhatsapp.trim();
+    if (!sector || !name || !whatsapp) {
+      this.ui.error('Preencha Setor, Nome e WhatsApp do atendente.');
+      return;
+    }
+    const id = `att_${Date.now()}`;
+    const isPrimary = this.newAttendantPrimary || this.attendants().length === 0;
+    this.attendants.update((list) => [
+      ...list.map((a) => (isPrimary ? { ...a, primary: false } : a)),
+      { id, sector, name, whatsapp, primary: isPrimary },
+    ]);
+    this.newAttendantSector = '';
+    this.newAttendantName = '';
+    this.newAttendantWhatsapp = '';
+    this.newAttendantPrimary = false;
+  }
+
+  setPrimaryAttendant(id: string): void {
+    this.attendants.update((list) => list.map((a) => ({ ...a, primary: a.id === id })));
+  }
+
+  removeAttendant(id: string): void {
+    this.attendants.update((list) => list.filter((a) => a.id !== id));
+  }
+
+  generateSmartSeo(): void {
+    const name = this.form.controls.name.value?.trim() || 'Corretor de Imóveis';
+    const city = this.form.controls.city.value?.trim() || 'sua cidade';
+    const state = this.form.controls.state.value?.trim()?.toUpperCase() || '';
+    const cityUf = state ? `${city} ${state}` : city;
+    const secondary = (this.form.controls.seoSecondaryCities.value || '')
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+    const title = `Imóveis em ${cityUf} | ${name}`.slice(0, 60);
+    const description = `Encontre casas, apartamentos e terrenos em ${city}${secondary.length ? ' e região' : ''}. Compra, venda e locação com ${name}.`.slice(0, 160);
+    const keywords = [
+      `imóveis em ${city}`,
+      `casas à venda em ${city}`,
+      `apartamentos em ${city}`,
+      `terrenos em ${city}`,
+      `aluguel em ${city}`,
+      `corretor de imóveis ${city}`,
+      ...secondary.slice(0, 5).map((c) => `imóveis em ${c}`),
+    ].join(', ');
+
+    this.form.patchValue({
+      seoTitle: title,
+      seoDescription: description,
+      seoKeywords: keywords,
+    });
+    this.ui.success('SEO gerado automaticamente! Clique em Salvar Alterações.');
+  }
+
+  private parseAttendants(raw?: string | null): BrokerAttendant[] {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
   save(): void {
     if (this.form.invalid || this.saving()) return;
     this.saving.set(true);
@@ -886,6 +1290,14 @@ export class ProfileComponent implements OnInit {
         aboutPhotoUrl: raw.aboutPhotoUrl || null,
         startedYear: raw.startedYear,
         customDomain: raw.customDomain?.trim() || null,
+        attendantsJson: this.attendants().length > 0 ? JSON.stringify(this.attendants()) : null,
+        seoTitle: raw.seoTitle?.trim() || null,
+        seoDescription: raw.seoDescription?.trim() || null,
+        seoKeywords: raw.seoKeywords?.trim() || null,
+        seoSecondaryCities: raw.seoSecondaryCities?.trim() || null,
+        ogImageUrl: raw.ogImageUrl?.trim() || null,
+        googleAnalyticsId: raw.googleAnalyticsId?.trim() || null,
+        metaPixelId: raw.metaPixelId?.trim() || null,
       })
       .subscribe({
         next: () => {

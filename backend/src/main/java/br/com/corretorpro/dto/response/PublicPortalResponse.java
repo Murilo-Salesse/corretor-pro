@@ -31,7 +31,15 @@ public record PublicPortalResponse(
             String state,
             String businessHours,
             String aboutPhotoUrl,
-            Integer startedYear
+            Integer startedYear,
+            String attendantsJson,
+            String seoTitle,
+            String seoDescription,
+            String seoKeywords,
+            String seoSecondaryCities,
+            String ogImageUrl,
+            String googleAnalyticsId,
+            String metaPixelId
     ) {
         public static PublicBrokerProfile from(Broker broker) {
             return new PublicBrokerProfile(
@@ -54,7 +62,15 @@ public record PublicPortalResponse(
                     broker.getState(),
                     broker.getBusinessHours(),
                     broker.getAboutPhotoUrl(),
-                    broker.getStartedYear()
+                    broker.getStartedYear(),
+                    broker.getAttendantsJson(),
+                    broker.getSeoTitle(),
+                    broker.getSeoDescription(),
+                    broker.getSeoKeywords(),
+                    broker.getSeoSecondaryCities(),
+                    broker.getOgImageUrl(),
+                    broker.getGoogleAnalyticsId(),
+                    broker.getMetaPixelId()
             );
         }
     }

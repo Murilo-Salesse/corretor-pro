@@ -62,4 +62,11 @@ public class PublicPropertyController {
             @PageableDefault(size = 24, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return propertyService.getPublicPortal(brokerKey, type, purpose, search, pageable);
     }
+
+    @PostMapping("/brokers/{brokerKey}/leads")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LeadResponse createPublicPortalLead(@PathVariable String brokerKey,
+                                               @Valid @RequestBody PublicLeadRequest request) {
+        return leadService.captureFromPublicPortal(brokerKey, request);
+    }
 }

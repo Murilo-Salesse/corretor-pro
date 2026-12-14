@@ -1,6 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import {
@@ -24,9 +25,11 @@ import {
   Send,
   SlidersHorizontal,
   TrendingDown,
+  X,
   Youtube,
   Zap,
 } from 'lucide-angular';
+import { BrokerAttendant } from '../../../core/models/auth.models';
 import {
   PROPERTY_PURPOSE_LABELS,
   PROPERTY_TYPE_LABELS,
@@ -35,6 +38,7 @@ import {
   PropertyType,
   PublicPortal,
 } from '../../../core/models/property.models';
+import { LeadService } from '../../../core/services/lead.service';
 import { buildSocialLinks, SocialLinkItem } from '../../../core/utils/social-links.util';
 import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 import { PropertyService } from '../../../core/services/property.service';
@@ -1074,12 +1078,131 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           </div>
         </div>
       </footer>
+
+      <!-- Floating WhatsApp Widget with Automatic CRM Lead Capture -->
+      @if (portalAttendants().length > 0) {
+        <div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+          @if (waWidgetOpen()) {
+            <div class="w-[330px] sm:w-[360px] bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden animate-fade-up">
+              <div class="px-4 py-3.5 bg-[#075E54] text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                    <lucide-icon [img]="MessageCircleIcon" [size]="18" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold leading-tight truncate">Atendimento WhatsApp</div>
+                    <div class="text-[11px] text-emerald-100 truncate">Resposta rápida com nossa equipe</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="waWidgetOpen.set(false)"
+                  class="p-1 rounded-full hover:bg-white/15 text-white/80 hover:text-white cursor-pointer"
+                >
+                  <lucide-icon [img]="XIcon" [size]="16" />
+                </button>
+              </div>
+
+              <form (ngSubmit)="submitWaWidget()" class="p-4 space-y-3 text-slate-800">
+                @if (portalAttendants().length > 1) {
+                  <div class="space-y-1">
+                    <label class="text-[11px] font-semibold uppercase text-slate-500">Escolha o setor / atendente</label>
+                    <div class="grid grid-cols-1 gap-1.5 max-h-32 overflow-y-auto">
+                      @for (att of portalAttendants(); track att.id) {
+                        <button
+                          type="button"
+                          (click)="selectedAttendantId.set(att.id)"
+                          class="text-left px-3 py-2 rounded-lg border text-xs transition-colors cursor-pointer flex items-center justify-between"
+                          [class]="activeAttendant()?.id === att.id
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-950 font-semibold'
+                            : 'border-slate-200 hover:border-slate-300 text-slate-700'"
+                        >
+                          <span class="truncate">{{ att.name }} · <span class="text-slate-500 font-normal">{{ att.sector }}</span></span>
+                          @if (att.primary) {
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold shrink-0 ml-2">Principal</span>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="space-y-1">
+                  <input
+                    type="text"
+                    [(ngModel)]="waLeadName"
+                    name="waLeadName"
+                    required
+                    placeholder="Seu nome *"
+                    class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <input
+                    type="tel"
+                    [(ngModel)]="waLeadPhone"
+                    name="waLeadPhone"
+                    required
+                    placeholder="Seu WhatsApp / Telefone *"
+                    class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <input
+                    type="email"
+                    [(ngModel)]="waLeadEmail"
+                    name="waLeadEmail"
+                    placeholder="E-mail (opcional)"
+                    class="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-600"
+                  />
+                </div>
+                <div class="space-y-1">
+                  <textarea
+                    [(ngModel)]="waLeadMessage"
+                    name="waLeadMessage"
+                    rows="2"
+                    placeholder="Como podemos ajudar? (opcional)"
+                    class="w-full p-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-600"
+                  ></textarea>
+                </div>
+
+                <button
+                  type="submit"
+                  [disabled]="waWidgetSending() || !waLeadName.trim() || !waLeadPhone.trim()"
+                  class="w-full py-2.5 rounded-lg bg-[#25D366] hover:bg-[#1fb858] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <lucide-icon [img]="SendIcon" [size]="14" />
+                  <span>{{ waWidgetSending() ? 'Abrindo WhatsApp...' : 'Iniciar conversa no WhatsApp' }}</span>
+                </button>
+              </form>
+            </div>
+          }
+
+          <button
+            type="button"
+            (click)="waWidgetOpen.set(!waWidgetOpen())"
+            aria-label="Falar no WhatsApp"
+            class="h-14 px-4 rounded-full bg-[#25D366] hover:bg-[#1fb858] text-white shadow-xl hover:scale-105 transition-all flex items-center gap-2 cursor-pointer"
+          >
+            <lucide-icon [img]="waWidgetOpen() ? XIcon : MessageCircleIcon" [size]="22" />
+            @if (!waWidgetOpen()) {
+              <span class="hidden sm:inline text-xs font-bold uppercase tracking-wider pr-1">WhatsApp</span>
+            }
+          </button>
+        </div>
+      }
     </div>
   `,
 })
 export class PublicPortalComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly propertyService = inject(PropertyService);
+  private readonly leadService = inject(LeadService);
+  private readonly titleService = inject(Title);
+  private readonly metaService = inject(Meta);
+  private trackingInjected = false;
+
+  readonly XIcon = X;
 
   readonly PhoneIcon = Phone;
   readonly ClockIcon = Clock;
@@ -1202,6 +1325,39 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   contactName = '';
   contactMessage = '';
 
+  // WhatsApp floating widget
+  readonly waWidgetOpen = signal(false);
+  readonly waWidgetSending = signal(false);
+  readonly selectedAttendantId = signal<string | null>(null);
+  waLeadName = '';
+  waLeadPhone = '';
+  waLeadEmail = '';
+  waLeadMessage = '';
+
+  readonly portalAttendants = computed<BrokerAttendant[]>(() => {
+    const broker = this.portal()?.broker;
+    if (!broker) return [];
+    if (broker.attendantsJson) {
+      try {
+        const parsed = JSON.parse(broker.attendantsJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return [...parsed].sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+        }
+      } catch {}
+    }
+    if (broker.phone) {
+      return [{ id: 'default', sector: 'Atendimento', name: broker.name, whatsapp: broker.phone, primary: true }];
+    }
+    return [];
+  });
+
+  readonly activeAttendant = computed<BrokerAttendant | null>(() => {
+    const list = this.portalAttendants();
+    if (list.length === 0) return null;
+    const selected = this.selectedAttendantId();
+    return list.find((a) => a.id === selected) ?? list[0];
+  });
+
   readonly typeLabels = PROPERTY_TYPE_LABELS;
   readonly purposeLabels = PROPERTY_PURPOSE_LABELS;
   readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
@@ -1289,6 +1445,7 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
           this.properties.set(res.properties.content);
           this.totalElements.set(res.properties.totalElements);
           this.loading.set(false);
+          this.applySeoAndTracking(res.broker);
           if (this.viewMode() === 'map') {
             setTimeout(() => this.initOrUpdateMap(), 50);
           }
@@ -1496,6 +1653,80 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
 
   accentColor(): string {
     return this.portal()?.broker?.primaryColor || '#CFA041';
+  }
+
+  submitWaWidget(): void {
+    const att = this.activeAttendant();
+    if (!att || !this.waLeadName.trim() || !this.waLeadPhone.trim()) return;
+    this.waWidgetSending.set(true);
+
+    const userMsg = this.waLeadMessage.trim() || 'Olá! Gostaria de falar sobre imóveis disponíveis.';
+    const note = `[Widget WhatsApp · Setor: ${att.sector} (${att.name})] ${userMsg}`;
+    const digits = att.whatsapp.replace(/\D/g, '');
+    const fullNumber = digits.startsWith('55') ? digits : `55${digits}`;
+    const waLink = `https://wa.me/${fullNumber}?text=${encodeURIComponent(`Olá ${att.name}! Sou ${this.waLeadName.trim()}. ${userMsg}`)}`;
+
+    this.leadService
+      .capturePublicPortal(this.brokerId, {
+        name: this.waLeadName.trim(),
+        phone: this.waLeadPhone.trim(),
+        email: this.waLeadEmail.trim() || null,
+        message: note,
+      })
+      .subscribe({
+        next: () => {
+          this.waWidgetSending.set(false);
+          this.waWidgetOpen.set(false);
+          window.open(waLink, '_blank', 'noopener');
+        },
+        error: () => {
+          // Even if lead capture fails, still open WhatsApp so visitor is never blocked
+          this.waWidgetSending.set(false);
+          this.waWidgetOpen.set(false);
+          window.open(waLink, '_blank', 'noopener');
+        },
+      });
+  }
+
+  private applySeoAndTracking(broker: PublicPortal['broker']): void {
+    const pageTitle = broker.seoTitle?.trim() || `${broker.name} | Portal de Imóveis`;
+    const description =
+      broker.seoDescription?.trim() ||
+      broker.bio?.trim() ||
+      `Confira os imóveis disponíveis com ${broker.name}${broker.city ? ' em ' + broker.city : ''}.`;
+    const ogImg = broker.ogImageUrl?.trim() || broker.bannerUrl?.trim() || broker.logoUrl?.trim();
+
+    this.titleService.setTitle(pageTitle);
+    this.metaService.updateTag({ name: 'description', content: description });
+    if (broker.seoKeywords?.trim()) {
+      this.metaService.updateTag({ name: 'keywords', content: broker.seoKeywords.trim() });
+    }
+    this.metaService.updateTag({ property: 'og:title', content: pageTitle });
+    this.metaService.updateTag({ property: 'og:description', content: description });
+    if (ogImg) {
+      this.metaService.updateTag({ property: 'og:image', content: ogImg });
+    }
+
+    if (this.trackingInjected) return;
+    this.trackingInjected = true;
+
+    const gaId = broker.googleAnalyticsId?.trim();
+    if (gaId && /^(G|UA)-[A-Za-z0-9-]+$/.test(gaId)) {
+      const s1 = document.createElement('script');
+      s1.async = true;
+      s1.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+      document.head.appendChild(s1);
+      const s2 = document.createElement('script');
+      s2.text = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`;
+      document.head.appendChild(s2);
+    }
+
+    const pixelId = broker.metaPixelId?.trim();
+    if (pixelId && /^\d{8,20}$/.test(pixelId)) {
+      const s = document.createElement('script');
+      s.text = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixelId}');fbq('track','PageView');`;
+      document.head.appendChild(s);
+    }
   }
 
   whatsappUrl(): string | null {
