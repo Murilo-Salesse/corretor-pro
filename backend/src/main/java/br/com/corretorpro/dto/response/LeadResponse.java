@@ -27,6 +27,7 @@ public record LeadResponse(
         BigDecimal maxBudget,
         String desiredCity,
         Integer minBedrooms,
+        String brokerName,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {
@@ -48,6 +49,7 @@ public record LeadResponse(
                 lead.getMaxBudget(),
                 lead.getDesiredCity(),
                 lead.getMinBedrooms(),
+                lead.getBroker() != null ? lead.getBroker().getName() : null,
                 lead.getCreatedAt(),
                 lead.getUpdatedAt()
         );

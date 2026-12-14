@@ -29,6 +29,7 @@ public record PropertySummaryResponse(
         BigDecimal longitude,
         String coverPhotoUrl,
         long viewsCount,
+        String brokerName,
         OffsetDateTime createdAt
 ) {
     public static PropertySummaryResponse from(Property property, String coverPhotoUrl) {
@@ -52,6 +53,7 @@ public record PropertySummaryResponse(
                 property.getLongitude(),
                 coverPhotoUrl,
                 property.getViewsCount(),
+                property.getBroker() != null ? property.getBroker().getName() : null,
                 property.getCreatedAt()
         );
     }

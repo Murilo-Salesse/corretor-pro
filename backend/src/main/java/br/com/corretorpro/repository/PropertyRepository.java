@@ -26,4 +26,8 @@ public interface PropertyRepository extends JpaRepository<Property, UUID>, JpaSp
     long countByBrokerId(UUID brokerId);
 
     java.util.List<Property> findAllByBrokerId(UUID brokerId);
+
+    java.util.List<Property> findAllByBrokerIdIn(java.util.Collection<UUID> brokerIds);
+
+    Optional<Property> findByIdAndBrokerIdIn(UUID id, java.util.Collection<UUID> brokerIds);
 }

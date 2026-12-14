@@ -27,10 +27,11 @@ public class VisitService {
     private final PropertyRepository propertyRepository;
     private final LeadRepository leadRepository;
     private final BrokerRepository brokerRepository;
+    private final TeamService teamService;
 
     @Transactional(readOnly = true)
     public List<VisitResponse> listByBroker(UUID brokerId) {
-        return visitRepository.findAllByBrokerIdOrderByScheduledAtAsc(brokerId)
+        return visitRepository.findAllByBrokerIdInOrderByScheduledAtAsc(teamService.visibleBrokerIds(brokerId))
                 .stream()
                 .map(VisitResponse::from)
                 .toList();
@@ -63,7 +64,7 @@ public class VisitService {
 
     @Transactional
     public VisitResponse updateStatus(UUID brokerId, UUID visitId, VisitStatus status) {
-        Visit visit = visitRepository.findByIdAndBrokerId(visitId, brokerId)
+        Visit visit = visitRepository.findByIdAndBrokerIdIn(visitId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Visita não encontrada"));
         visit.setStatus(status);
         return VisitResponse.from(visitRepository.saveAndFlush(visit));
@@ -71,7 +72,7 @@ public class VisitService {
 
     @Transactional
     public void delete(UUID brokerId, UUID visitId) {
-        Visit visit = visitRepository.findByIdAndBrokerId(visitId, brokerId)
+        Visit visit = visitRepository.findByIdAndBrokerIdIn(visitId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Visita não encontrada"));
         visitRepository.delete(visit);
     }

@@ -44,6 +44,7 @@ public class PropertyService {
     private final PropertyPhotoRepository photoRepository;
     private final BrokerRepository brokerRepository;
     private final NearbyPoiService nearbyPoiService;
+    private final TeamService teamService;
 
     private static final long ESSENTIAL_PROPERTY_LIMIT = 30;
 
@@ -85,9 +86,10 @@ public class PropertyService {
                                                       String neighborhood,
                                                       String search,
                                                       Pageable pageable) {
+        List<UUID> visibleIds = teamService.visibleBrokerIds(brokerId);
         Specification<Property> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("broker").get("id"), brokerId));
+            predicates.add(root.get("broker").get("id").in(visibleIds));
 
             if (status != null) {
                 predicates.add(cb.equal(root.get("status"), status));
@@ -177,16 +179,24 @@ public class PropertyService {
     }
 
     private Broker resolveActiveBroker(String brokerKey) {
+        Broker found;
         try {
             UUID id = UUID.fromString(brokerKey);
-            return brokerRepository.findById(id)
+            found = brokerRepository.findById(id)
                     .filter(Broker::isActive)
                     .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
         } catch (IllegalArgumentException ignored) {
-            return brokerRepository.findBySlug(brokerKey)
+            found = brokerRepository.findBySlug(brokerKey)
                     .filter(Broker::isActive)
                     .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
         }
+        // If this broker belongs to an agency, always serve the agency's unified public portal
+        if (found.getAgencyId() != null) {
+            return brokerRepository.findById(found.getAgencyId())
+                    .filter(Broker::isActive)
+                    .orElse(found);
+        }
+        return found;
     }
 
     @Transactional
@@ -276,7 +286,7 @@ public class PropertyService {
     }
 
     private Property findOwnedOrThrow(UUID brokerId, UUID propertyId) {
-        return propertyRepository.findByIdAndBrokerId(propertyId, brokerId)
+        return propertyRepository.findByIdAndBrokerIdIn(propertyId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
     }
 

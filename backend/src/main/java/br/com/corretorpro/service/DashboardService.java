@@ -33,12 +33,14 @@ public class DashboardService {
     private final LeadRepository leadRepository;
     private final VisitRepository visitRepository;
     private final DealService dealService;
+    private final TeamService teamService;
 
     @Transactional(readOnly = true)
     public DashboardResponse getDashboard(UUID brokerId) {
-        List<Property> properties = propertyRepository.findAllByBrokerId(brokerId);
-        List<Lead> leads = leadRepository.findAllByBrokerIdOrderByCreatedAtDesc(brokerId);
-        List<Visit> visits = visitRepository.findAllByBrokerIdOrderByScheduledAtAsc(brokerId);
+        List<UUID> visibleIds = teamService.visibleBrokerIds(brokerId);
+        List<Property> properties = propertyRepository.findAllByBrokerIdIn(visibleIds);
+        List<Lead> leads = leadRepository.findAllByBrokerIdInOrderByCreatedAtDesc(visibleIds);
+        List<Visit> visits = visitRepository.findAllByBrokerIdInOrderByScheduledAtAsc(visibleIds);
         FinanceSummaryResponse finance = dealService.getSummary(brokerId);
 
         long activeProperties = properties.stream()

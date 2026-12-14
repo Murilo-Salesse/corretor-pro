@@ -11,5 +11,9 @@ public interface VisitRepository extends JpaRepository<Visit, UUID> {
 
     List<Visit> findAllByBrokerIdOrderByScheduledAtAsc(UUID brokerId);
 
+    List<Visit> findAllByBrokerIdInOrderByScheduledAtAsc(java.util.Collection<UUID> brokerIds);
+
     Optional<Visit> findByIdAndBrokerId(UUID id, UUID brokerId);
+
+    Optional<Visit> findByIdAndBrokerIdIn(UUID id, java.util.Collection<UUID> brokerIds);
 }

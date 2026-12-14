@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Lead } from '../../core/models/lead.models';
 import { PropertySummary } from '../../core/models/property.models';
 import { Visit, VisitStatus } from '../../core/models/visit.models';
+import { AuthService } from '../../core/services/auth.service';
 import { LeadService } from '../../core/services/lead.service';
 import { PropertyService } from '../../core/services/property.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
@@ -102,6 +103,11 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                   <span class="px-2 py-0.5 rounded-sm bg-[#1B2430] text-[#CFA041] text-xs font-bold">
                     {{ v.scheduledAt | date:'dd/MM/yyyy • HH:mm' }}
                   </span>
+                  @if (v.brokerName && v.brokerName !== auth.broker()?.name) {
+                    <span class="px-2 py-0.5 rounded-sm bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
+                      Corretor: {{ v.brokerName }}
+                    </span>
+                  }
                   <span
                     class="px-2 py-0.5 rounded-sm text-xs font-semibold"
                     [class]="
@@ -165,6 +171,7 @@ export class VisitsComponent implements OnInit {
   private readonly propertyService = inject(PropertyService);
   private readonly leadService = inject(LeadService);
   private readonly ui = inject(UiFeedbackService);
+  readonly auth = inject(AuthService);
 
   readonly visits = signal<Visit[]>([]);
   readonly properties = signal<PropertySummary[]>([]);

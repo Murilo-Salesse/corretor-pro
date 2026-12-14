@@ -282,6 +282,11 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                           >
                             {{ lead.source === 'PUBLIC_PORTAL' ? 'Portal' : 'Manual' }}
                           </span>
+                          @if (lead.brokerName && lead.brokerName !== auth.broker()?.name) {
+                            <span class="px-1.5 py-0.5 rounded-sm text-[10px] font-semibold bg-blue-50 text-blue-700 truncate">
+                              {{ lead.brokerName }}
+                            </span>
+                          }
                           @if (lead.phone) {
                             <span class="text-xs text-slate-500 truncate">{{ lead.phone }}</span>
                           }

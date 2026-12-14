@@ -47,6 +47,15 @@ public class TeamService {
     }
 
     @Transactional(readOnly = true)
+    public List<UUID> visibleBrokerIds(UUID brokerId) {
+        java.util.List<UUID> ids = new java.util.ArrayList<>();
+        ids.add(brokerId);
+        brokerRepository.findAllByAgencyIdOrderByCreatedAtDesc(brokerId)
+                .forEach(m -> ids.add(m.getId()));
+        return ids;
+    }
+
+    @Transactional(readOnly = true)
     public List<TeamMemberResponse> listMembers(UUID ownerId) {
         requireAgencyOwner(ownerId);
         return brokerRepository.findAllByAgencyIdOrderByCreatedAtDesc(ownerId).stream()

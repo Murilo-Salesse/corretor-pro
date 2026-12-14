@@ -11,5 +11,9 @@ public interface LeadRepository extends JpaRepository<Lead, UUID> {
 
     List<Lead> findAllByBrokerIdOrderByCreatedAtDesc(UUID brokerId);
 
+    List<Lead> findAllByBrokerIdInOrderByCreatedAtDesc(java.util.Collection<UUID> brokerIds);
+
     Optional<Lead> findByIdAndBrokerId(UUID id, UUID brokerId);
+
+    Optional<Lead> findByIdAndBrokerIdIn(UUID id, java.util.Collection<UUID> brokerIds);
 }

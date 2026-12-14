@@ -29,6 +29,8 @@ export interface PropertySummary {
   latitude: number | null;
   longitude: number | null;
   coverPhotoUrl: string | null;
+  viewsCount?: number;
+  brokerName?: string | null;
   createdAt: string;
 }
 

@@ -19,6 +19,7 @@ public record VisitResponse(
         OffsetDateTime scheduledAt,
         VisitStatus status,
         String notes,
+        String brokerName,
         OffsetDateTime createdAt
 ) {
     public static VisitResponse from(Visit visit) {
@@ -35,6 +36,7 @@ public record VisitResponse(
                 visit.getScheduledAt(),
                 visit.getStatus(),
                 visit.getNotes(),
+                visit.getBroker() != null ? visit.getBroker().getName() : null,
                 visit.getCreatedAt()
         );
     }

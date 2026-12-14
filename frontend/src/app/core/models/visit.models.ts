@@ -11,6 +11,7 @@ export interface Visit {
   scheduledAt: string;
   status: VisitStatus;
   notes: string | null;
+  brokerName?: string | null;
   createdAt: string;
 }
 

@@ -28,10 +28,11 @@ public class LeadService {
     private final PropertyRepository propertyRepository;
     private final BrokerRepository brokerRepository;
     private final NotificationService notificationService;
+    private final TeamService teamService;
 
     @Transactional(readOnly = true)
     public List<LeadResponse> listByBroker(UUID brokerId) {
-        return leadRepository.findAllByBrokerIdOrderByCreatedAtDesc(brokerId)
+        return leadRepository.findAllByBrokerIdInOrderByCreatedAtDesc(teamService.visibleBrokerIds(brokerId))
                 .stream()
                 .map(LeadResponse::from)
                 .toList();
@@ -86,7 +87,7 @@ public class LeadService {
 
     @Transactional
     public LeadResponse update(UUID brokerId, UUID leadId, LeadRequest request) {
-        Lead lead = leadRepository.findByIdAndBrokerId(leadId, brokerId)
+        Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
         Property property = resolveOwnedProperty(brokerId, request.propertyId());
 
@@ -112,7 +113,7 @@ public class LeadService {
 
     @Transactional
     public LeadResponse updateStage(UUID brokerId, UUID leadId, LeadStage stage) {
-        Lead lead = leadRepository.findByIdAndBrokerId(leadId, brokerId)
+        Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
         lead.setStage(stage);
         return LeadResponse.from(leadRepository.saveAndFlush(lead));
@@ -120,7 +121,7 @@ public class LeadService {
 
     @Transactional
     public void delete(UUID brokerId, UUID leadId) {
-        Lead lead = leadRepository.findByIdAndBrokerId(leadId, brokerId)
+        Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
         leadRepository.delete(lead);
     }

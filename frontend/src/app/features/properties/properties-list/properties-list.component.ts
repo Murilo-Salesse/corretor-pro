@@ -204,6 +204,13 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                 <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">
                   {{ item.neighborhood ? item.neighborhood + ', ' : '' }}{{ item.city }} - {{ item.state }}
                 </p>
+                @if (item.brokerName && item.brokerName !== auth.broker()?.name) {
+                  <div class="mt-1.5">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-blue-50 text-blue-700 text-[11px] font-semibold">
+                      Corretor: {{ item.brokerName }}
+                    </span>
+                  </div>
+                }
 
                 <!-- Features -->
                 <div class="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600">

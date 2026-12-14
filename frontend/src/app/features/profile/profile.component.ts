@@ -63,16 +63,18 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
         >
           Redes Sociais
         </button>
-        <button
-          type="button"
-          (click)="activeTab.set('portal')"
-          class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
-          [class]="activeTab() === 'portal'
-            ? 'border-[#CFA041] text-[#1B2430] bg-white'
-            : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
-        >
-          Portal Público
-        </button>
+        @if (!auth.broker()?.agencyId) {
+          <button
+            type="button"
+            (click)="activeTab.set('portal')"
+            class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+            [class]="activeTab() === 'portal'
+              ? 'border-[#CFA041] text-[#1B2430] bg-white'
+              : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+          >
+            Portal Público
+          </button>
+        }
       </div>
 
       <form [formGroup]="form" (ngSubmit)="save()" class="bg-white border border-slate-200 rounded-sm shadow-xs p-6 sm:p-8 space-y-8">

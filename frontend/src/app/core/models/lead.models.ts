@@ -19,6 +19,7 @@ export interface Lead {
   maxBudget: number | null;
   desiredCity: string | null;
   minBedrooms: number | null;
+  brokerName?: string | null;
   createdAt: string;
   updatedAt: string;
 }
