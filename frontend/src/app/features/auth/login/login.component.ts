@@ -783,7 +783,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
           ? '/change-password'
           : res.broker.role === 'ADMIN'
             ? '/admin/brokers'
-            : '/properties';
+            : '/dashboard';
         this.router.navigate([target]);
       },
       error: (err: HttpErrorResponse) => {

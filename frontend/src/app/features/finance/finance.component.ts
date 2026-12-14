@@ -204,15 +204,34 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
         }
 
         @if (loading()) {
-          <div class="space-y-5">
+          <div class="space-y-5 animate-pulse">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               @for (n of [1, 2, 3, 4]; track n) {
-                <div class="bg-white border border-slate-200 rounded-sm h-28 animate-pulse"></div>
+                <div class="bg-white border border-slate-200 rounded-sm p-5 space-y-3">
+                  <div class="h-3 w-28 bg-slate-200 rounded"></div>
+                  <div class="h-7 w-24 bg-slate-200 rounded"></div>
+                  <div class="h-3 w-36 bg-slate-100 rounded"></div>
+                </div>
               }
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div class="lg:col-span-5 bg-white border border-slate-200 rounded-sm h-48 animate-pulse"></div>
-              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-sm h-48 animate-pulse"></div>
+              <div class="lg:col-span-5 bg-white border border-slate-200 rounded-sm p-6 space-y-4">
+                <div class="h-4 w-44 bg-slate-200 rounded"></div>
+                <div class="h-3 w-56 bg-slate-100 rounded"></div>
+                <div class="h-3 w-full bg-slate-200 rounded-full"></div>
+                <div class="h-6 w-32 bg-slate-200 rounded"></div>
+              </div>
+              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-sm p-6 space-y-4">
+                <div class="h-4 w-44 bg-slate-200 rounded"></div>
+                <div class="flex items-end gap-3 h-32 pt-4">
+                  <div class="flex-1 h-16 bg-slate-200 rounded-t"></div>
+                  <div class="flex-1 h-24 bg-slate-200 rounded-t"></div>
+                  <div class="flex-1 h-14 bg-slate-100 rounded-t"></div>
+                  <div class="flex-1 h-28 bg-slate-200 rounded-t"></div>
+                  <div class="flex-1 h-20 bg-slate-200 rounded-t"></div>
+                  <div class="flex-1 h-24 bg-slate-100 rounded-t"></div>
+                </div>
+              </div>
             </div>
           </div>
         } @else if (summary(); as s) {

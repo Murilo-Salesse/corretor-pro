@@ -113,7 +113,20 @@ import {
               </div>
             }
           </div>
-          <div class="bg-white border border-slate-200 rounded-sm p-6 h-64"></div>
+          <div class="bg-white border border-slate-200 rounded-sm p-6 space-y-4">
+            <div class="h-4 w-44 bg-slate-200 rounded-sm"></div>
+            @for (r of [1, 2, 3, 4]; track r) {
+              <div class="space-y-1.5">
+                <div class="flex justify-between">
+                  <div class="h-3 w-28 bg-slate-200 rounded"></div>
+                  <div class="h-3 w-12 bg-slate-100 rounded"></div>
+                </div>
+                <div class="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full w-2/3 bg-slate-200 rounded-full"></div>
+                </div>
+              </div>
+            }
+          </div>
         </div>
       } @else if (metrics(); as m) {
         @if (activeTab() === 'overview') {

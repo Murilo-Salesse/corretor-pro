@@ -55,10 +55,37 @@ import { VisitService } from '../../core/services/visit.service';
       </div>
 
       @if (loading()) {
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          @for (n of [1, 2, 3, 4]; track n) {
-            <div class="bg-white border border-slate-200 rounded-sm h-28 animate-pulse"></div>
-          }
+        <div class="space-y-6 animate-pulse">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            @for (n of [1, 2, 3, 4]; track n) {
+              <div class="bg-white border border-slate-200 rounded-sm p-5 space-y-3">
+                <div class="h-3 w-24 bg-slate-200 rounded"></div>
+                <div class="h-7 w-16 bg-slate-200 rounded"></div>
+                <div class="h-3 w-36 bg-slate-100 rounded"></div>
+              </div>
+            }
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-6 bg-white border border-slate-200 rounded-sm p-5 space-y-3">
+              <div class="h-4 w-40 bg-slate-200 rounded"></div>
+              <div class="h-9 w-full bg-slate-200 rounded"></div>
+              <div class="h-9 w-5/6 bg-slate-200 rounded"></div>
+              <div class="h-9 w-4/6 bg-slate-200 rounded"></div>
+              <div class="h-9 w-3/6 bg-slate-100 rounded"></div>
+            </div>
+            <div class="lg:col-span-6 bg-white border border-slate-200 rounded-sm p-5 space-y-3">
+              <div class="h-4 w-40 bg-slate-200 rounded"></div>
+              @for (r of [1, 2, 3]; track r) {
+                <div class="flex items-center justify-between gap-3 py-2 border-t border-slate-100">
+                  <div class="space-y-1.5 flex-1">
+                    <div class="h-3.5 w-44 bg-slate-200 rounded"></div>
+                    <div class="h-3 w-32 bg-slate-100 rounded"></div>
+                  </div>
+                  <div class="h-7 w-20 bg-slate-200 rounded"></div>
+                </div>
+              }
+            </div>
+          </div>
         </div>
       } @else if (data(); as d) {
         <!-- KPI Cards -->

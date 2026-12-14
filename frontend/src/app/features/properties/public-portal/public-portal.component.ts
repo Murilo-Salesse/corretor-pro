@@ -813,8 +813,23 @@ const FAVORITES_KEY = 'kaza_public_favorites';
 
           @if (loading()) {
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              @for (n of [1, 2, 3]; track n) {
-                <div class="bg-white rounded-2xl h-80 animate-pulse"></div>
+              @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs animate-pulse">
+                  <div class="h-56 bg-slate-200"></div>
+                  <div class="p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="h-3 w-20 bg-slate-200 rounded"></div>
+                      <div class="h-4 w-24 bg-slate-200 rounded"></div>
+                    </div>
+                    <div class="h-4 w-4/5 bg-slate-200 rounded"></div>
+                    <div class="h-3 w-3/5 bg-slate-100 rounded"></div>
+                    <div class="pt-3 border-t border-slate-100 flex items-center gap-3">
+                      <div class="h-3 w-12 bg-slate-200 rounded"></div>
+                      <div class="h-3 w-12 bg-slate-200 rounded"></div>
+                      <div class="h-3 w-14 bg-slate-200 rounded"></div>
+                    </div>
+                  </div>
+                </div>
               }
             </div>
           } @else if (visibleProperties().length === 0) {

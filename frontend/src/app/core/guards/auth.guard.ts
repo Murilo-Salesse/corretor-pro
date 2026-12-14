@@ -30,7 +30,7 @@ export const adminGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (!auth.isAuthenticated() || !auth.isAdmin()) {
-    return router.createUrlTree(['/properties']);
+    return router.createUrlTree(['/dashboard']);
   }
   return true;
 };
@@ -53,7 +53,7 @@ export const guestGuard: CanActivateFn = () => {
     if (auth.mustChangePassword()) {
       return router.createUrlTree(['/change-password']);
     }
-    return router.createUrlTree([auth.isAdmin() ? '/admin/brokers' : '/properties']);
+    return router.createUrlTree([auth.isAdmin() ? '/admin/brokers' : '/dashboard']);
   }
   return true;
 };

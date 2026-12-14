@@ -122,9 +122,22 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
 
       <!-- Visits Content -->
       @if (loading()) {
-        <div class="space-y-3">
-          @for (n of [1, 2, 3]; track n) {
-            <div class="bg-white border border-slate-200 rounded-sm h-24 animate-pulse"></div>
+        <div class="space-y-3 animate-pulse">
+          @for (n of [1, 2, 3, 4]; track n) {
+            <div class="bg-white border border-slate-200 rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-2 flex-1">
+                <div class="flex items-center gap-2">
+                  <div class="h-5 w-32 bg-slate-200 rounded-sm"></div>
+                  <div class="h-5 w-20 bg-slate-100 rounded-sm"></div>
+                </div>
+                <div class="h-4 w-48 bg-slate-200 rounded"></div>
+                <div class="h-3 w-64 bg-slate-100 rounded"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="h-8 w-20 bg-slate-200 rounded-sm"></div>
+                <div class="h-8 w-20 bg-slate-100 rounded-sm"></div>
+              </div>
+            </div>
           }
         </div>
       } @else if (viewMode() === 'calendar') {
