@@ -499,7 +499,7 @@ export class LeadsKanbanComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly leadService = inject(LeadService);
   private readonly propertyService = inject(PropertyService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   readonly ui = inject(UiFeedbackService);
 
   isEssential(): boolean {
