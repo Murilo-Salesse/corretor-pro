@@ -40,12 +40,15 @@ public class LeadService {
 
     @Transactional
     public LeadResponse create(UUID brokerId, LeadRequest request) {
-        Broker broker = brokerRepository.getReferenceById(brokerId);
+        Broker broker = teamService.resolveTargetBroker(brokerId, request.assignedBrokerId());
         Property property = resolveOwnedProperty(brokerId, request.propertyId());
 
         Lead lead = new Lead();
         lead.setBroker(broker);
         lead.setProperty(property);
+        if (request.assignedBrokerId() != null) {
+            lead.setBroker(teamService.resolveTargetBroker(brokerId, request.assignedBrokerId()));
+        }
         lead.setName(request.name().trim());
         lead.setPhone(request.phone());
         lead.setEmail(request.email());
@@ -92,6 +95,9 @@ public class LeadService {
         Property property = resolveOwnedProperty(brokerId, request.propertyId());
 
         lead.setProperty(property);
+        if (request.assignedBrokerId() != null) {
+            lead.setBroker(teamService.resolveTargetBroker(brokerId, request.assignedBrokerId()));
+        }
         lead.setName(request.name().trim());
         lead.setPhone(request.phone());
         lead.setEmail(request.email());

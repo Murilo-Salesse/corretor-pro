@@ -132,6 +132,7 @@ export interface PropertyRequest {
   type: PropertyType;
   purpose: PropertyPurpose;
   status?: PropertyStatus | null;
+  assignedBrokerId?: string | null;
   salePrice?: number | null;
   rentPrice?: number | null;
   condoFee?: number | null;

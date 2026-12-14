@@ -15,6 +15,7 @@ import java.util.UUID;
 
 public record LeadRequest(
         UUID propertyId,
+        UUID assignedBrokerId,
         @NotBlank @Size(max = 150) String name,
         @Size(max = 30) String phone,
         @Email @Size(max = 150) String email,

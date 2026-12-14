@@ -47,6 +47,16 @@ public class TeamService {
     }
 
     @Transactional(readOnly = true)
+    public Broker resolveTargetBroker(UUID currentBrokerId, UUID assignedBrokerId) {
+        if (assignedBrokerId != null && !assignedBrokerId.equals(currentBrokerId)) {
+            return brokerRepository.findByIdAndAgencyId(assignedBrokerId, currentBrokerId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Corretor da equipe não encontrado"));
+        }
+        return brokerRepository.findById(currentBrokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+    }
+
+    @Transactional(readOnly = true)
     public List<UUID> visibleBrokerIds(UUID brokerId) {
         java.util.List<UUID> ids = new java.util.ArrayList<>();
         ids.add(brokerId);

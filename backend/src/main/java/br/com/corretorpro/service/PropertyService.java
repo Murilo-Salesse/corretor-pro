@@ -52,16 +52,15 @@ public class PropertyService {
     public PropertyResponse create(UUID brokerId, PropertyRequest request) {
         validatePrices(request);
 
-        Broker broker = brokerRepository.findById(brokerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+        Broker broker = teamService.resolveTargetBroker(brokerId, request.assignedBrokerId());
         if (broker.getPlan() == BrokerPlan.ESSENTIAL
-                && propertyRepository.countByBrokerId(brokerId) >= ESSENTIAL_PROPERTY_LIMIT) {
+                && propertyRepository.countByBrokerId(broker.getId()) >= ESSENTIAL_PROPERTY_LIMIT) {
             throw new BadRequestException(
                     "Limite de 30 imóveis do plano Essencial atingido. Faça upgrade para o plano Profissional.");
         }
 
-        String code = resolveCode(brokerId, request.code(), request.type());
-        if (propertyRepository.existsByBrokerIdAndCode(brokerId, code)) {
+        String code = resolveCode(broker.getId(), request.code(), request.type());
+        if (propertyRepository.existsByBrokerIdAndCode(broker.getId(), code)) {
             throw new ConflictException("Já existe um imóvel com o código " + code);
         }
 
@@ -213,6 +212,9 @@ public class PropertyService {
         }
 
         applyFields(property, request);
+        if (request.assignedBrokerId() != null) {
+            property.setBroker(teamService.resolveTargetBroker(brokerId, request.assignedBrokerId()));
+        }
         Property saved = propertyRepository.saveAndFlush(property);
         List<PropertyPhoto> photos = photoRepository.findAllByPropertyIdOrderByPositionAscCreatedAtAsc(propertyId);
         return PropertyResponse.from(saved, photos);

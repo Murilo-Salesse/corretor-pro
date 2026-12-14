@@ -39,18 +39,19 @@ public class VisitService {
 
     @Transactional
     public VisitResponse create(UUID brokerId, VisitRequest request) {
-        Broker broker = brokerRepository.getReferenceById(brokerId);
-        Property property = propertyRepository.findByIdAndBrokerId(request.propertyId(), brokerId)
+        Broker targetBroker = teamService.resolveTargetBroker(brokerId, request.assignedBrokerId());
+        List<UUID> visibleIds = teamService.visibleBrokerIds(brokerId);
+        Property property = propertyRepository.findByIdAndBrokerIdIn(request.propertyId(), visibleIds)
                 .orElseThrow(() -> new ResourceNotFoundException("Imóvel não encontrado"));
 
         Lead lead = null;
         if (request.leadId() != null) {
-            lead = leadRepository.findByIdAndBrokerId(request.leadId(), brokerId)
+            lead = leadRepository.findByIdAndBrokerIdIn(request.leadId(), visibleIds)
                     .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
         }
 
         Visit visit = new Visit();
-        visit.setBroker(broker);
+        visit.setBroker(targetBroker);
         visit.setProperty(property);
         visit.setLead(lead);
         visit.setVisitorName(request.visitorName().trim());

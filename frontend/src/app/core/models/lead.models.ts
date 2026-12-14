@@ -26,6 +26,7 @@ export interface Lead {
 
 export interface LeadRequest {
   propertyId?: string | null;
+  assignedBrokerId?: string | null;
   name: string;
   phone?: string | null;
   email?: string | null;

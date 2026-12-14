@@ -21,6 +21,7 @@ public record PropertyRequest(
         @NotNull PropertyType type,
         @NotNull PropertyPurpose purpose,
         PropertyStatus status,
+        java.util.UUID assignedBrokerId,
 
         // prices (required > 0 according to purpose is enforced in PropertyService)
         @DecimalMin(value = "0.00") BigDecimal salePrice,

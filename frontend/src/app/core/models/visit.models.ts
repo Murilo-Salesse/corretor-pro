@@ -18,6 +18,7 @@ export interface Visit {
 export interface VisitRequest {
   propertyId: string;
   leadId?: string | null;
+  assignedBrokerId?: string | null;
   visitorName: string;
   visitorPhone?: string | null;
   scheduledAt: string;

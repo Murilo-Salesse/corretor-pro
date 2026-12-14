@@ -14,6 +14,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { LeadService } from '../../../core/services/lead.service';
 import { PropertyService } from '../../../core/services/property.service';
+import { TeamMember, TeamService } from '../../../core/services/team.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
 import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
@@ -135,6 +136,12 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
               <label class="text-xs font-semibold uppercase text-slate-600">Orçamento Máx. (R$)</label>
               <input type="number" formControlName="maxBudget" placeholder="500000" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
             </div>
+            @if (isAgencyOwner()) {
+              <div class="md:col-span-3 space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Atribuir a um corretor da equipe (opcional)</label>
+                <app-select formControlName="assignedBrokerId" [options]="teamOptions()" placeholder="Imobiliária (padrão)" />
+              </div>
+            }
             <div class="md:col-span-3 space-y-1">
               <label class="text-xs font-semibold uppercase text-slate-600">Observações</label>
               <textarea formControlName="notes" rows="2" placeholder="O que o cliente procura..." class="w-full p-2.5 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"></textarea>
@@ -499,8 +506,19 @@ export class LeadsKanbanComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly leadService = inject(LeadService);
   private readonly propertyService = inject(PropertyService);
+  private readonly teamService = inject(TeamService);
   readonly auth = inject(AuthService);
   readonly ui = inject(UiFeedbackService);
+  readonly teamMembers = signal<TeamMember[]>([]);
+  readonly teamOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Imobiliária (padrão)' },
+    ...this.teamMembers().filter((m) => m.active).map((m) => ({ value: m.id, label: m.name })),
+  ]);
+
+  isAgencyOwner(): boolean {
+    const b = this.auth.broker();
+    return !!b && !b.agencyId && (b.plan === 'ENTERPRISE' || b.role === 'ADMIN');
+  }
 
   isEssential(): boolean {
     return this.auth.broker()?.plan === 'ESSENTIAL';
@@ -585,6 +603,7 @@ export class LeadsKanbanComponent implements OnInit {
     desiredPurpose: ['' as PropertyPurpose | ''],
     desiredType: ['' as PropertyType | ''],
     maxBudget: [null as number | null],
+    assignedBrokerId: [''],
     notes: [''],
   });
 
@@ -593,6 +612,9 @@ export class LeadsKanbanComponent implements OnInit {
     this.propertyService.list({ status: 'AVAILABLE', size: 100 }).subscribe((res) => {
       this.availableProperties.set(res.content);
     });
+    if (this.isAgencyOwner()) {
+      this.teamService.list().subscribe((list) => this.teamMembers.set(list));
+    }
   }
 
   loadLeads(): void {
@@ -656,6 +678,7 @@ export class LeadsKanbanComponent implements OnInit {
       desiredPurpose: raw.desiredPurpose || null,
       desiredType: raw.desiredType || null,
       maxBudget: raw.maxBudget,
+      assignedBrokerId: raw.assignedBrokerId || null,
       notes: raw.notes?.trim() || null,
     };
 

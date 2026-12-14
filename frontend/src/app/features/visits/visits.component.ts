@@ -7,6 +7,7 @@ import { Visit, VisitStatus } from '../../core/models/visit.models';
 import { AuthService } from '../../core/services/auth.service';
 import { LeadService } from '../../core/services/lead.service';
 import { PropertyService } from '../../core/services/property.service';
+import { TeamMember, TeamService } from '../../core/services/team.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
 import { VisitService } from '../../core/services/visit.service';
 import { formatPhoneBR } from '../../core/utils/phone-mask.util';
@@ -65,6 +66,12 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
               <label class="text-xs font-semibold uppercase text-slate-600">Observações</label>
               <input formControlName="notes" placeholder="Ex: Pegar chaves na portaria" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
             </div>
+            @if (isAgencyOwner()) {
+              <div class="space-y-1 md:col-span-2">
+                <label class="text-xs font-semibold uppercase text-slate-600">Atribuir a um corretor da equipe (opcional)</label>
+                <app-select formControlName="assignedBrokerId" [options]="teamOptions()" placeholder="Imobiliária (padrão)" />
+              </div>
+            }
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" (click)="showForm.set(false)" class="px-4 py-2 rounded-sm border border-slate-300 text-xs font-semibold uppercase text-slate-600 cursor-pointer">Cancelar</button>
@@ -170,12 +177,23 @@ export class VisitsComponent implements OnInit {
   private readonly visitService = inject(VisitService);
   private readonly propertyService = inject(PropertyService);
   private readonly leadService = inject(LeadService);
+  private readonly teamService = inject(TeamService);
   private readonly ui = inject(UiFeedbackService);
   readonly auth = inject(AuthService);
 
   readonly visits = signal<Visit[]>([]);
   readonly properties = signal<PropertySummary[]>([]);
   readonly leads = signal<Lead[]>([]);
+  readonly teamMembers = signal<TeamMember[]>([]);
+  readonly teamOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Imobiliária (padrão)' },
+    ...this.teamMembers().filter((m) => m.active).map((m) => ({ value: m.id, label: m.name })),
+  ]);
+
+  isAgencyOwner(): boolean {
+    const b = this.auth.broker();
+    return !!b && !b.agencyId && (b.plan === 'ENTERPRISE' || b.role === 'ADMIN');
+  }
   readonly propertyOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'Selecione um imóvel...' },
     ...this.properties().map((p) => ({ value: p.id, label: `${p.code} - ${p.title}` })),
@@ -204,6 +222,7 @@ export class VisitsComponent implements OnInit {
   readonly form = this.fb.nonNullable.group({
     propertyId: ['', Validators.required],
     leadId: [''],
+    assignedBrokerId: [''],
     visitorName: ['', Validators.required],
     visitorPhone: [''],
     scheduledAt: ['', Validators.required],
@@ -214,6 +233,9 @@ export class VisitsComponent implements OnInit {
     this.loadVisits();
     this.propertyService.list({ size: 100 }).subscribe((res) => this.properties.set(res.content));
     this.leadService.list().subscribe((list) => this.leads.set(list));
+    if (this.isAgencyOwner()) {
+      this.teamService.list().subscribe((list) => this.teamMembers.set(list));
+    }
   }
 
   loadVisits(): void {
@@ -248,6 +270,7 @@ export class VisitsComponent implements OnInit {
       .create({
         propertyId: raw.propertyId,
         leadId: raw.leadId || null,
+        assignedBrokerId: raw.assignedBrokerId || null,
         visitorName: raw.visitorName,
         visitorPhone: raw.visitorPhone || null,
         scheduledAt: isoDate,

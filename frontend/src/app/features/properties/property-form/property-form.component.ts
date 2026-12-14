@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProblemDetail } from '../../../core/models/auth.models';
@@ -16,6 +16,7 @@ import {
 } from '../../../core/models/property.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { PropertyService } from '../../../core/services/property.service';
+import { TeamMember, TeamService } from '../../../core/services/team.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { UploadService } from '../../../core/services/upload.service';
 import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
@@ -98,6 +99,13 @@ interface ViaCepResponse {
               <label class="text-xs font-semibold uppercase text-slate-600">Status</label>
               <app-select formControlName="status" [options]="statusOptions" placeholder="Selecione..." />
             </div>
+
+            @if (isAgencyOwner()) {
+              <div class="md:col-span-12 space-y-1">
+                <label class="text-xs font-semibold uppercase text-slate-600">Atribuir a um corretor da equipe (opcional — os dados dele aparecerão no portal público deste imóvel)</label>
+                <app-select formControlName="assignedBrokerId" [options]="teamOptions()" placeholder="Imobiliária (padrão)" />
+              </div>
+            }
 
             <div class="md:col-span-12 space-y-1">
               <div class="flex items-center justify-between gap-2">
@@ -487,6 +495,7 @@ export class PropertyFormComponent implements OnInit {
     type: ['HOUSE' as PropertyType, Validators.required],
     purpose: ['SALE' as PropertyPurpose, Validators.required],
     status: ['AVAILABLE' as PropertyStatus],
+    assignedBrokerId: [''],
     salePrice: [null as number | null],
     rentPrice: [null as number | null],
     condoFee: [null as number | null],
@@ -516,7 +525,22 @@ export class PropertyFormComponent implements OnInit {
     { value: 'SALE_AND_RENT', label: 'Venda e Aluguel' },
   ];
 
+  private readonly teamService = inject(TeamService);
+  readonly teamMembers = signal<TeamMember[]>([]);
+  readonly teamOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Imobiliária (padrão)' },
+    ...this.teamMembers().filter((m) => m.active).map((m) => ({ value: m.id, label: m.name })),
+  ]);
+
+  isAgencyOwner(): boolean {
+    const b = this.auth.broker();
+    return !!b && !b.agencyId && (b.plan === 'ENTERPRISE' || b.role === 'ADMIN');
+  }
+
   ngOnInit(): void {
+    if (this.isAgencyOwner()) {
+      this.teamService.list().subscribe((list) => this.teamMembers.set(list));
+    }
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.propertyId.set(id);
@@ -664,6 +688,7 @@ export class PropertyFormComponent implements OnInit {
       type: raw.type!,
       purpose: raw.purpose!,
       status: raw.status || 'AVAILABLE',
+      assignedBrokerId: raw.assignedBrokerId || null,
       salePrice: this.isForSale() ? raw.salePrice : null,
       rentPrice: this.isForRent() ? raw.rentPrice : null,
       condoFee: raw.condoFee,

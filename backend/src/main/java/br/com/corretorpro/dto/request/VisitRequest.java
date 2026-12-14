@@ -10,6 +10,7 @@ import java.util.UUID;
 public record VisitRequest(
         @NotNull UUID propertyId,
         UUID leadId,
+        UUID assignedBrokerId,
         @NotBlank @Size(max = 150) String visitorName,
         @Size(max = 30) String visitorPhone,
         @NotNull OffsetDateTime scheduledAt,
