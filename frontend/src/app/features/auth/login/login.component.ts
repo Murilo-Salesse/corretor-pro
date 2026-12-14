@@ -2,6 +2,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import {
+  BarChart3,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  FileUp,
+  Globe,
+  Link2,
+  LucideAngularModule,
+  MessageCircle,
+  Sparkles,
+  Users,
+} from 'lucide-angular';
 import { ZardInputComponent } from '@/shared/components/input';
 import { BrokerPlan, ProblemDetail } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
@@ -23,7 +36,7 @@ interface PricingTier {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, ZardInputComponent, FaqScrollerComponent, BrandLogoComponent, RouterLink],
+  imports: [ReactiveFormsModule, ZardInputComponent, FaqScrollerComponent, BrandLogoComponent, RouterLink, LucideAngularModule],
   template: `
     <div class="min-h-screen flex flex-col bg-white text-slate-800">
       <!-- Floating Morphing Header -->
@@ -101,29 +114,43 @@ interface PricingTier {
           <!-- Left Copy -->
           <div class="lg:col-span-7 space-y-5 text-white">
             <span class="inline-block px-3 py-1 rounded-sm bg-white/10 border border-white/15 text-[#CFA041] text-[11px] font-semibold uppercase tracking-[0.2em] animate-fade-up">
-              CRM Imobiliário • Venda &amp; Locação
+              Plataforma Completa • Site + CRM + BioLink
             </span>
             <h1 class="text-4xl sm:text-5xl font-light tracking-tight leading-tight animate-fade-up delay-100">
-              O sistema ideal para gerenciar seus imóveis está aqui
+              Venda mais imóveis com seu <span class="font-semibold text-[#CFA041]">site próprio</span> e CRM inteligente
             </h1>
             <p class="text-base sm:text-lg text-white/85 max-w-xl font-light leading-relaxed animate-fade-up delay-200">
-              Organize imóveis de venda e aluguel, compartilhe páginas profissionais no WhatsApp e acompanhe cada cliente do primeiro contato ao fechamento.
+              Portal com seu domínio, botão de WhatsApp que cria leads no funil automaticamente, BioLink para o Instagram, agenda semanal e importação de imóveis em 1 clique.
             </p>
             <div class="flex flex-wrap items-center gap-3 pt-2 animate-fade-up delay-300">
               <a
                 href="#planos"
                 (click)="scrollTo($event, 'planos')"
-                class="px-6 py-2.5 bg-[#CFA041] hover:bg-[#b88c35] hover:-translate-y-0.5 text-white text-xs font-semibold tracking-widest uppercase transition-all duration-200 shadow-sm"
+                class="px-6 py-3 bg-[#CFA041] hover:bg-[#b88c35] hover:-translate-y-0.5 text-white text-xs font-semibold tracking-widest uppercase transition-all duration-200 shadow-md"
               >
-                Ver Planos
+                Ver Planos e Começar
               </a>
               <a
                 href="#recursos"
                 (click)="scrollTo($event, 'recursos')"
-                class="px-6 py-2.5 border border-white text-white text-xs font-semibold tracking-widest uppercase hover:bg-white hover:text-[#1B2430] transition-all duration-200"
+                class="px-6 py-3 border border-white text-white text-xs font-semibold tracking-widest uppercase hover:bg-white hover:text-[#1B2430] transition-all duration-200"
               >
                 Conheça os Recursos
               </a>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 text-xs text-white/80 animate-fade-up delay-300">
+              <span class="inline-flex items-center gap-1.5">
+                <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4 text-[#CFA041]" />
+                Importe sua carteira via XML/CSV
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4 text-[#CFA041]" />
+                Domínio próprio (.com.br)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4 text-[#CFA041]" />
+                Sem taxa de implantação
+              </span>
             </div>
           </div>
 
@@ -194,66 +221,120 @@ interface PricingTier {
         </div>
       </section>
 
+      <!-- Migration Highlight Strip -->
+      <section class="bg-[#1B2430] border-y border-white/10 py-6 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 text-center md:text-left">
+            <div class="w-10 h-10 rounded-sm bg-[#CFA041]/15 text-[#CFA041] flex items-center justify-center shrink-0">
+              <lucide-icon [img]="FileUpIcon" class="w-5 h-5" />
+            </div>
+            <div>
+              <div class="text-sm font-semibold">Já usa outro sistema? Traga todos os seus imóveis em segundos</div>
+              <div class="text-xs text-white/70">Importação automática de fotos, descrições e preços via XML ou CSV.</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-wider">
+            <span class="px-3 py-1 rounded-sm bg-white/10 text-white/90">Villareal</span>
+            <span class="px-3 py-1 rounded-sm bg-white/10 text-white/90">Kenlo / VRSync</span>
+            <span class="px-3 py-1 rounded-sm bg-white/10 text-white/90">Grupo Pro</span>
+            <span class="px-3 py-1 rounded-sm bg-white/10 text-white/90">Planilha CSV</span>
+          </div>
+        </div>
+      </section>
+
       <!-- Recursos Section -->
       <section id="recursos" class="py-20 bg-[#F6F7F9]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
-          <div class="text-center max-w-xl mx-auto mb-14 reveal">
-            <h2 class="text-3xl font-light text-[#1B2430]">Feito para a rotina do corretor</h2>
+          <div class="text-center max-w-2xl mx-auto mb-14 reveal">
+            <span class="text-xs font-semibold uppercase tracking-[0.2em] text-[#CFA041]">Tudo em uma plataforma</span>
+            <h2 class="text-3xl sm:text-4xl font-light text-[#1B2430] mt-2">Tudo que o corretor moderno precisa para vender mais</h2>
             <div class="flex flex-col items-center gap-1 my-3">
               <span class="w-16 h-[2px] bg-[#CFA041]"></span>
               <span class="w-8 h-[1px] bg-[#CFA041]/60"></span>
             </div>
             <p class="text-sm text-slate-500">
-              Simples de usar no celular, completo para gerenciar sua carteira de venda e locação.
+              Chega de pagar site, CRM, Linktree e planilhas separados. O Kaza reúne tudo com visual profissional e rápido no celular.
             </p>
           </div>
 
-          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 group">
-              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-                </svg>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="GlobeIcon" class="w-5 h-5" />
               </div>
-              <h3 class="font-semibold text-[#1B2430] mb-1.5">Venda e Aluguel</h3>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">Site Próprio &amp; SEO</h3>
               <p class="text-sm text-slate-500 leading-relaxed">
-                Cadastre valores, condomínio, IPTU, instalações, CEP automático e descrição gerada por IA.
+                Portal white-label com sua logo, domínio .com.br, SEO automático para o Google, Open Graph e Meta Pixel.
               </p>
             </div>
 
-            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 group" style="transition-delay: 80ms;">
-              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path stroke-linecap="round" stroke-linejoin="round" d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-                </svg>
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="MessageCircleIcon" class="w-5 h-5" />
               </div>
-              <h3 class="font-semibold text-[#1B2430] mb-1.5">Portal &amp; Link WhatsApp</h3>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">WhatsApp que Captura Leads</h3>
               <p class="text-sm text-slate-500 leading-relaxed">
-                Cada imóvel gera uma página com fotos, satélite e botão de interesse direto para o seu funil.
+                Botão flutuante com setores de atendimento que salva automaticamente o lead no seu CRM antes de abrir o WhatsApp.
               </p>
             </div>
 
-            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 group" style="transition-delay: 160ms;">
-              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                </svg>
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="UsersIcon" class="w-5 h-5" />
               </div>
-              <h3 class="font-semibold text-[#1B2430] mb-1.5">Kanban &amp; Match</h3>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">CRM Kanban &amp; Histórico</h3>
               <p class="text-sm text-slate-500 leading-relaxed">
-                Arraste leads por etapa e veja automaticamente quais imóveis combinam com o perfil do cliente.
+                Funil visual, ficha completa do cliente com timeline de interações, alertas de follow-up e Match automático.
               </p>
             </div>
 
-            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 group" style="transition-delay: 240ms;">
-              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="SparklesIcon" class="w-5 h-5" />
               </div>
-              <h3 class="font-semibold text-[#1B2430] mb-1.5">Agenda de Visitas</h3>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">Qualidade 0–100 &amp; IA</h3>
               <p class="text-sm text-slate-500 leading-relaxed">
-                Vincule imóvel e cliente com data e hora para acompanhar visitas agendadas e realizadas.
+                Score automático que mostra o que falta em cada anúncio para vender mais + geração de descrição com IA.
+              </p>
+            </div>
+
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="Link2Icon" class="w-5 h-5" />
+              </div>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">BioLink para Instagram</h3>
+              <p class="text-sm text-slate-500 leading-relaxed">
+                Página pronta estilo Linktree com sua foto, CRECI, botão para o catálogo, WhatsApp, financiamento e redes sociais.
+              </p>
+            </div>
+
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="CalendarDaysIcon" class="w-5 h-5" />
+              </div>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">Agenda Semanal de Visitas</h3>
+              <p class="text-sm text-slate-500 leading-relaxed">
+                Alterne entre lista e calendário semanal (Seg–Dom) com avisos automáticos de compromissos atrasados.
+              </p>
+            </div>
+
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="BarChart3Icon" class="w-5 h-5" />
+              </div>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">Métricas &amp; Relatórios</h3>
+              <p class="text-sm text-slate-500 leading-relaxed">
+                Ranking de imóveis mais vistos, mapa da carteira, taxa de conversão por origem e exportação em CSV e PDF.
+              </p>
+            </div>
+
+            <div class="reveal bg-white border border-slate-200/80 p-6 rounded-sm shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 group">
+              <div class="w-10 h-10 rounded-sm bg-[#1B2430] text-[#CFA041] flex items-center justify-center mb-4">
+                <lucide-icon [img]="Building2Icon" class="w-5 h-5" />
+              </div>
+              <h3 class="font-semibold text-[#1B2430] mb-1.5">Comissões &amp; Equipe</h3>
+              <p class="text-sm text-slate-500 leading-relaxed">
+                Controle financeiro de vendas e aluguéis, metas mensais e gestão de múltiplos corretores na imobiliária.
               </p>
             </div>
           </div>
@@ -465,6 +546,17 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly el: ElementRef<HTMLElement> = inject(ElementRef);
 
   private observer?: IntersectionObserver;
+
+  readonly CheckCircle2Icon = CheckCircle2;
+  readonly FileUpIcon = FileUp;
+  readonly GlobeIcon = Globe;
+  readonly MessageCircleIcon = MessageCircle;
+  readonly UsersIcon = Users;
+  readonly SparklesIcon = Sparkles;
+  readonly Link2Icon = Link2;
+  readonly CalendarDaysIcon = CalendarDays;
+  readonly BarChart3Icon = BarChart3;
+  readonly Building2Icon = Building2;
 
   readonly loading = signal(false);
   readonly showPassword = signal(false);
