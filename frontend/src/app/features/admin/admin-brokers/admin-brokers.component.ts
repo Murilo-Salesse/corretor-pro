@@ -5,6 +5,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { Broker, BrokerPlan, BrokerRole, ProblemDetail } from '../../../core/models/auth.models';
 import { AdminBrokerService } from '../../../core/services/admin-broker.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PlanPricingItem, PlanPricingService } from '../../../core/services/plan-pricing.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
 import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
 import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
@@ -108,6 +109,14 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
           </button>
           <button
             type="button"
+            (click)="adminTab.set('plans')"
+            class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
+            [class]="adminTab() === 'plans' ? 'border-[#CFA041] text-[#1B2430] bg-white' : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
+          >
+            Planos &amp; Calculadora
+          </button>
+          <button
+            type="button"
             (click)="adminTab.set('integrations')"
             class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors cursor-pointer"
             [class]="adminTab() === 'integrations' ? 'border-[#CFA041] text-[#1B2430] bg-white' : 'border-transparent text-slate-500 hover:text-[#1B2430]'"
@@ -146,7 +155,289 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
         }
       </div>
 
-      @if (adminTab() === 'integrations') {
+      @if (adminTab() === 'plans') {
+        <div class="space-y-6">
+          <!-- 1. Plan Prices Editor (synced with Landing Page) -->
+          <div class="bg-white border border-slate-200 border-t-4 border-t-[#CFA041] rounded-sm p-6 shadow-xs space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div>
+                <h2 class="text-base font-semibold text-[#1B2430]">Valores dos Planos (Página Inicial)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Os valores salvos aqui atualizam automaticamente os planos exibidos na página inicial e o cálculo do MRR.
+                </p>
+              </div>
+              <button
+                type="button"
+                (click)="savePlanPricing()"
+                [disabled]="savingPlans()"
+                class="px-5 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0"
+              >
+                {{ savingPlans() ? 'Salvando...' : 'Salvar valores dos planos' }}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              @for (p of editablePlans(); track p.planKey) {
+                <div class="rounded-sm border border-slate-200 bg-[#F6F7F9]/70 p-5 space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-[#1B2430]">{{ p.displayName }}</h3>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-sm bg-white border border-slate-200 text-slate-600">
+                      {{ p.planKey }}
+                    </span>
+                  </div>
+
+                  <div class="space-y-3">
+                    <div class="space-y-1">
+                      <label class="text-[11px] font-semibold uppercase text-slate-600">Valor Mensal (R$)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        [ngModel]="p.monthlyPrice"
+                        (ngModelChange)="updateEditablePlan(p.planKey, 'monthlyPrice', +$event || 0)"
+                        class="w-full h-10 px-3 rounded-sm border border-slate-300 bg-white text-sm font-semibold text-[#1B2430] focus:outline-none focus:border-[#CFA041]"
+                      />
+                    </div>
+
+                    <div class="space-y-1">
+                      <label class="text-[11px] font-semibold uppercase text-slate-600">Valor no Plano Anual (R$/mês)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        [ngModel]="p.yearlyPrice"
+                        (ngModelChange)="updateEditablePlan(p.planKey, 'yearlyPrice', +$event || 0)"
+                        class="w-full h-10 px-3 rounded-sm border border-slate-300 bg-white text-sm font-semibold text-[#1B2430] focus:outline-none focus:border-[#CFA041]"
+                      />
+                    </div>
+
+                    <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        [ngModel]="p.customQuote"
+                        (ngModelChange)="updateEditablePlan(p.planKey, 'customQuote', !!$event)"
+                        class="accent-[#CFA041]"
+                      />
+                      <span>Exibir como <strong>"Sob consulta"</strong> na página inicial</span>
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- 2. Revenue Goal Calculator -->
+          <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs space-y-6">
+            <div class="border-b border-slate-100 pb-4">
+              <h2 class="text-base font-semibold text-[#1B2430]">Calculadora de Meta de Faturamento (MRR)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Simule quanto precisa cobrar em cada plano e quantos assinantes são necessários para bater sua meta mensal.
+              </p>
+            </div>
+
+            <!-- Target Income + Quick Presets + Progress -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+              <div class="lg:col-span-5 space-y-2">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">
+                  Meta de Renda Mensal (R$)
+                </label>
+                <input
+                  type="number"
+                  min="1000"
+                  step="1000"
+                  [ngModel]="targetRevenue()"
+                  (ngModelChange)="targetRevenue.set(+$event || 0)"
+                  class="w-full h-12 px-4 rounded-sm border-2 border-[#CFA041] text-xl font-bold text-[#1B2430] focus:outline-none"
+                />
+                <div class="flex flex-wrap gap-1.5">
+                  @for (preset of revenuePresets; track preset) {
+                    <button
+                      type="button"
+                      (click)="targetRevenue.set(preset)"
+                      class="px-2.5 py-1 rounded-sm text-[11px] font-semibold border cursor-pointer transition-colors"
+                      [class]="targetRevenue() === preset
+                        ? 'bg-[#1B2430] text-[#CFA041] border-[#1B2430]'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#CFA041]'"
+                    >
+                      {{ preset | currency:'BRL':'symbol':'1.0-0' }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 rounded-sm bg-[#F6F7F9] border border-slate-200 p-4 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-slate-600">
+                    MRR atual: <strong class="text-emerald-700">{{ estimatedMrr() | currency:'BRL':'symbol':'1.0-0' }}</strong>
+                  </span>
+                  <span class="font-semibold text-[#1B2430]">
+                    Faltam: <strong>{{ remainingRevenue() | currency:'BRL':'symbol':'1.0-0' }}</strong> ({{ revenueProgressPct() }}%)
+                  </span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full bg-[#CFA041] transition-all duration-300" [style.width.%]="revenueProgressPct()"></div>
+                </div>
+                <div class="flex flex-wrap justify-between text-[11px] text-slate-500">
+                  <span>Meta anual (ARR): <strong>{{ targetRevenue() * 12 | currency:'BRL':'symbol':'1.0-0' }}</strong></span>
+                  <span>Usando os valores mensais configurados acima</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scenario A: Mix of Plans -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="rounded-sm border border-slate-200 p-5 space-y-4">
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B2430]">
+                    Cenário 1 — Quantos assinantes preciso? (Mix de Planos)
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    Ajuste a proporção estimada de clientes em cada plano (total: {{ mixTotalPct() }}%):
+                  </p>
+                </div>
+
+                <div class="space-y-3">
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                      <span class="font-semibold text-slate-700">Essencial ({{ planPrice('ESSENTIAL') | currency:'BRL':'symbol':'1.0-0' }})</span>
+                      <span class="font-bold text-[#1B2430]">{{ mixEssentialPct() }}%</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="5" [ngModel]="mixEssentialPct()" (ngModelChange)="mixEssentialPct.set(+$event)" class="w-full accent-[#1B2430]" />
+                  </div>
+
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                      <span class="font-semibold text-slate-700">Profissional ({{ planPrice('PRO') | currency:'BRL':'symbol':'1.0-0' }})</span>
+                      <span class="font-bold text-[#CFA041]">{{ mixProPct() }}%</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="5" [ngModel]="mixProPct()" (ngModelChange)="mixProPct.set(+$event)" class="w-full accent-[#CFA041]" />
+                  </div>
+
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                      <span class="font-semibold text-slate-700">Imobiliária ({{ planPrice('ENTERPRISE') | currency:'BRL':'symbol':'1.0-0' }})</span>
+                      <span class="font-bold text-emerald-700">{{ mixEnterprisePct() }}%</span>
+                    </div>
+                    <input type="range" min="0" max="100" step="5" [ngModel]="mixEnterprisePct()" (ngModelChange)="mixEnterprisePct.set(+$event)" class="w-full accent-emerald-600" />
+                  </div>
+                </div>
+
+                @if (mixSimulation(); as sim) {
+                  <div class="rounded-sm bg-[#1B2430] text-white p-4 space-y-3">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                      <div>
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Total necessário</span>
+                        <span class="text-2xl font-bold text-[#CFA041]">{{ sim.totalSubscribers }} assinantes</span>
+                      </div>
+                      <div class="text-right">
+                        <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Ticket médio</span>
+                        <span class="text-lg font-bold">{{ sim.avgTicket | currency:'BRL':'symbol':'1.0-0' }}</span>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                      <div class="bg-white/10 rounded-sm p-2">
+                        <div class="text-slate-300 text-[10px] uppercase">Essencial</div>
+                        <div class="text-base font-bold">{{ sim.essentialCount }}</div>
+                        <div class="text-[10px] text-slate-400">{{ sim.essentialRevenue | currency:'BRL':'symbol':'1.0-0' }}</div>
+                      </div>
+                      <div class="bg-white/10 rounded-sm p-2">
+                        <div class="text-[#CFA041] text-[10px] uppercase">Profissional</div>
+                        <div class="text-base font-bold">{{ sim.proCount }}</div>
+                        <div class="text-[10px] text-slate-400">{{ sim.proRevenue | currency:'BRL':'symbol':'1.0-0' }}</div>
+                      </div>
+                      <div class="bg-white/10 rounded-sm p-2">
+                        <div class="text-emerald-400 text-[10px] uppercase">Imobiliária</div>
+                        <div class="text-base font-bold">{{ sim.enterpriseCount }}</div>
+                        <div class="text-[10px] text-slate-400">{{ sim.enterpriseRevenue | currency:'BRL':'symbol':'1.0-0' }}</div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Scenario B: Reverse mode (Given X subscribers, what prices to charge?) -->
+              <div class="rounded-sm border border-slate-200 p-5 space-y-4 flex flex-col justify-between">
+                <div class="space-y-4">
+                  <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#1B2430]">
+                      Cenário 2 — Qual preço cobrar para bater com X assinantes?
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      Informe quantos assinantes você quer ter na base para calcular o preço ideal de cada plano:
+                    </p>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label class="text-[11px] font-semibold uppercase text-slate-600">Quantidade desejada de assinantes</label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="10"
+                      [ngModel]="targetSubscribers()"
+                      (ngModelChange)="targetSubscribers.set(+$event || 1)"
+                      class="w-full h-11 px-3 rounded-sm border border-slate-300 text-base font-bold text-[#1B2430] focus:outline-none focus:border-[#CFA041]"
+                    />
+                  </div>
+
+                  @if (reversePricing(); as rev) {
+                    <div class="rounded-sm bg-amber-50/70 border border-amber-200 p-4 space-y-3">
+                      <div class="flex items-center justify-between text-xs">
+                        <span class="text-amber-900 font-semibold">Ticket médio necessário:</span>
+                        <span class="text-lg font-bold text-[#1B2430]">{{ rev.requiredAvgTicket | currency:'BRL':'symbol':'1.0-0' }}/mês</span>
+                      </div>
+
+                      <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                        <div class="bg-white rounded-sm border border-amber-200/80 p-2.5">
+                          <div class="text-[10px] uppercase text-slate-500 font-semibold">Essencial</div>
+                          <div class="text-sm font-bold text-[#1B2430] mt-0.5">{{ rev.essential | currency:'BRL':'symbol':'1.0-0' }}</div>
+                        </div>
+                        <div class="bg-white rounded-sm border border-amber-200/80 p-2.5">
+                          <div class="text-[10px] uppercase text-[#CFA041] font-semibold">Profissional</div>
+                          <div class="text-sm font-bold text-[#1B2430] mt-0.5">{{ rev.pro | currency:'BRL':'symbol':'1.0-0' }}</div>
+                        </div>
+                        <div class="bg-white rounded-sm border border-amber-200/80 p-2.5">
+                          <div class="text-[10px] uppercase text-emerald-700 font-semibold">Imobiliária</div>
+                          <div class="text-sm font-bold text-[#1B2430] mt-0.5">{{ rev.enterprise | currency:'BRL':'symbol':'1.0-0' }}</div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        (click)="applySuggestedPricing()"
+                        class="w-full py-2.5 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
+                      >
+                        Aplicar preços sugeridos nos campos acima
+                      </button>
+                    </div>
+                  }
+                </div>
+
+                <!-- Scenario C: Solo plan comparison -->
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    Ou se vendesse apenas 1 plano:
+                  </span>
+                  <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div class="p-2 rounded-sm bg-slate-50 border border-slate-200">
+                      <div class="text-[10px] text-slate-500">Só Essencial</div>
+                      <div class="font-bold text-[#1B2430]">{{ soloSubscribers('ESSENTIAL') }} clientes</div>
+                    </div>
+                    <div class="p-2 rounded-sm bg-slate-50 border border-slate-200">
+                      <div class="text-[10px] text-slate-500">Só Pro</div>
+                      <div class="font-bold text-[#CFA041]">{{ soloSubscribers('PRO') }} clientes</div>
+                    </div>
+                    <div class="p-2 rounded-sm bg-slate-50 border border-slate-200">
+                      <div class="text-[10px] text-slate-500">Só Imobiliária</div>
+                      <div class="font-bold text-emerald-700">{{ soloSubscribers('ENTERPRISE') }} clientes</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      } @else if (adminTab() === 'integrations') {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           @for (item of integrations; track item.key) {
             <div class="bg-white border border-slate-200 rounded-sm p-6 shadow-xs space-y-3">
@@ -285,11 +576,96 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
 export class AdminBrokersComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly adminService = inject(AdminBrokerService);
+  private readonly planPricingService = inject(PlanPricingService);
   private readonly ui = inject(UiFeedbackService);
   readonly auth = inject(AuthService);
 
   readonly brokers = signal<Broker[]>([]);
-  readonly adminTab = signal<'subscribers' | 'integrations'>('subscribers');
+  readonly adminTab = signal<'subscribers' | 'plans' | 'integrations'>('subscribers');
+  readonly savingPlans = signal(false);
+  readonly editablePlans = signal<PlanPricingItem[]>([
+    { planKey: 'ESSENTIAL', displayName: 'Essencial', monthlyPrice: 49, yearlyPrice: 39, customQuote: false },
+    { planKey: 'PRO', displayName: 'Profissional', monthlyPrice: 99, yearlyPrice: 79, customQuote: false },
+    { planKey: 'ENTERPRISE', displayName: 'Imobiliária', monthlyPrice: 299, yearlyPrice: 249, customQuote: false },
+  ]);
+
+  // Revenue goal calculator signals
+  readonly revenuePresets = [10000, 30000, 55000, 100000];
+  readonly targetRevenue = signal(55000);
+  readonly targetSubscribers = signal(250);
+  readonly mixEssentialPct = signal(40);
+  readonly mixProPct = signal(45);
+  readonly mixEnterprisePct = signal(15);
+
+  readonly mixTotalPct = computed(
+    () => this.mixEssentialPct() + this.mixProPct() + this.mixEnterprisePct(),
+  );
+
+  readonly remainingRevenue = computed(() => Math.max(0, this.targetRevenue() - this.estimatedMrr()));
+
+  readonly revenueProgressPct = computed(() => {
+    const target = this.targetRevenue();
+    if (target <= 0) return 0;
+    return Math.min(100, Math.round((this.estimatedMrr() / target) * 100));
+  });
+
+  readonly mixSimulation = computed(() => {
+    const target = this.targetRevenue();
+    const totalWeight = this.mixTotalPct();
+    if (target <= 0 || totalWeight <= 0) return null;
+
+    const wE = this.mixEssentialPct() / totalWeight;
+    const wP = this.mixProPct() / totalWeight;
+    const wEnt = this.mixEnterprisePct() / totalWeight;
+
+    const pE = this.planPrice('ESSENTIAL');
+    const pP = this.planPrice('PRO');
+    const pEnt = this.planPrice('ENTERPRISE');
+
+    const avgTicket = wE * pE + wP * pP + wEnt * pEnt;
+    if (avgTicket <= 0) return null;
+
+    const totalSubscribers = Math.ceil(target / avgTicket);
+    const essentialCount = Math.round(totalSubscribers * wE);
+    const enterpriseCount = Math.round(totalSubscribers * wEnt);
+    const proCount = Math.max(0, totalSubscribers - essentialCount - enterpriseCount);
+
+    return {
+      totalSubscribers,
+      avgTicket,
+      essentialCount,
+      proCount,
+      enterpriseCount,
+      essentialRevenue: essentialCount * pE,
+      proRevenue: proCount * pP,
+      enterpriseRevenue: enterpriseCount * pEnt,
+    };
+  });
+
+  readonly reversePricing = computed(() => {
+    const target = this.targetRevenue();
+    const subs = Math.max(1, this.targetSubscribers());
+    const requiredAvgTicket = target / subs;
+
+    const totalWeight = this.mixTotalPct() || 100;
+    const wE = (this.mixEssentialPct() || 0) / totalWeight;
+    const wP = (this.mixProPct() || 0) / totalWeight;
+    const wEnt = (this.mixEnterprisePct() || 0) / totalWeight;
+
+    // Preserve relative price ratios (default 1 : 2 : 5 if current prices are 0)
+    const curE = this.planPrice('ESSENTIAL') || 49;
+    const curP = this.planPrice('PRO') || 99;
+    const curEnt = this.planPrice('ENTERPRISE') || 299;
+    const curWeighted = wE * curE + wP * curP + wEnt * curEnt || 1;
+    const factor = requiredAvgTicket / curWeighted;
+
+    return {
+      requiredAvgTicket,
+      essential: Math.max(1, Math.round(curE * factor)),
+      pro: Math.max(1, Math.round(curP * factor)),
+      enterprise: Math.max(1, Math.round(curEnt * factor)),
+    };
+  });
   readonly statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   readonly filteredBrokers = computed(() => {
     const f = this.statusFilter();
@@ -320,10 +696,13 @@ export class AdminBrokersComponent implements OnInit {
   });
   readonly estimatedMrr = computed(() => {
     const list = this.brokers().filter((b) => b.active && b.role !== 'ADMIN' && !b.agencyId);
+    const pE = this.planPrice('ESSENTIAL');
+    const pP = this.planPrice('PRO');
+    const pEnt = this.planPrice('ENTERPRISE');
     return list.reduce((sum, b) => {
-      if (b.plan === 'ESSENTIAL') return sum + 69;
-      if (b.plan === 'PRO') return sum + 149;
-      if (b.plan === 'ENTERPRISE') return sum + 299;
+      if (b.plan === 'ESSENTIAL') return sum + pE;
+      if (b.plan === 'PRO') return sum + pP;
+      if (b.plan === 'ENTERPRISE') return sum + pEnt;
       return sum;
     }, 0);
   });
@@ -365,6 +744,72 @@ export class AdminBrokersComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadBrokers();
+    this.loadPlanPricing();
+  }
+
+  planPrice(key: BrokerPlan): number {
+    return this.editablePlans().find((p) => p.planKey === key)?.monthlyPrice ?? 0;
+  }
+
+  soloSubscribers(key: BrokerPlan): number {
+    const price = this.planPrice(key);
+    if (price <= 0) return 0;
+    return Math.ceil(this.targetRevenue() / price);
+  }
+
+  updateEditablePlan(key: BrokerPlan, field: 'monthlyPrice' | 'yearlyPrice' | 'customQuote', value: number | boolean): void {
+    this.editablePlans.update((list) =>
+      list.map((p) => (p.planKey === key ? { ...p, [field]: value } : p)),
+    );
+  }
+
+  applySuggestedPricing(): void {
+    const rev = this.reversePricing();
+    this.editablePlans.update((list) =>
+      list.map((p) => {
+        const monthly =
+          p.planKey === 'ESSENTIAL' ? rev.essential : p.planKey === 'PRO' ? rev.pro : rev.enterprise;
+        return {
+          ...p,
+          monthlyPrice: monthly,
+          yearlyPrice: Math.max(1, Math.round(monthly * 0.8)),
+        };
+      }),
+    );
+    this.ui.info('Preços sugeridos aplicados nos campos acima. Clique em "Salvar valores dos planos" para confirmar.');
+  }
+
+  loadPlanPricing(): void {
+    this.planPricingService.listPublic().subscribe({
+      next: (plans) => {
+        if (plans.length > 0) {
+          this.editablePlans.set(plans);
+        }
+      },
+    });
+  }
+
+  savePlanPricing(): void {
+    if (this.savingPlans()) return;
+    this.savingPlans.set(true);
+    const payload = this.editablePlans().map((p) => ({
+      planKey: p.planKey,
+      monthlyPrice: Number(p.monthlyPrice) || 0,
+      yearlyPrice: Number(p.yearlyPrice) || 0,
+      customQuote: p.customQuote,
+    }));
+    this.planPricingService.updateAdmin(payload).subscribe({
+      next: (saved) => {
+        this.savingPlans.set(false);
+        this.editablePlans.set(saved);
+        this.ui.success('Valores dos planos atualizados na página inicial!');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.savingPlans.set(false);
+        const problem = err.error as ProblemDetail | undefined;
+        this.ui.error(problem?.detail || 'Não foi possível salvar os valores dos planos.');
+      },
+    });
   }
 
   onPhoneInput(event: Event): void {

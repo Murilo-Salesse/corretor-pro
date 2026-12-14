@@ -83,12 +83,12 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
       }
 
       <!-- Status Filter -->
-      <div class="flex gap-2">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         @for (f of filters; track f.key) {
           <button
             type="button"
             (click)="statusFilter.set(f.key)"
-            class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
+            class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors whitespace-nowrap text-center"
             [class]="statusFilter() === f.key ? 'bg-[#1B2430] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#CFA041]'"
           >
             {{ f.label }}

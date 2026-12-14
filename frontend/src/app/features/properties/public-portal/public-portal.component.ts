@@ -676,11 +676,11 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               <p class="text-xs text-slate-500 mt-0.5">{{ visibleProperties().length }} imóvel(is) encontrado(s)</p>
             </div>
 
-            <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-xs self-start sm:self-auto">
+            <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-xs w-full sm:w-auto">
               <button
                 type="button"
                 (click)="showAdvancedFilters.set(!showAdvancedFilters())"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap"
                 [class]="showAdvancedFilters() || activeAdvancedFilterCount() > 0 ? 'bg-[#1B2430] text-white' : 'text-slate-600 hover:bg-slate-100'"
               >
                 <lucide-icon [img]="SlidersIcon" [size]="14"></lucide-icon>
@@ -694,7 +694,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               <button
                 type="button"
                 (click)="setViewMode('grid')"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap"
                 [style.background-color]="viewMode() === 'grid' ? accentColor() : 'transparent'"
                 [class]="viewMode() === 'grid' ? 'text-white' : 'text-slate-600 hover:bg-slate-100'"
               >
@@ -704,7 +704,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               <button
                 type="button"
                 (click)="setViewMode('list')"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap"
                 [style.background-color]="viewMode() === 'list' ? accentColor() : 'transparent'"
                 [class]="viewMode() === 'list' ? 'text-white' : 'text-slate-600 hover:bg-slate-100'"
               >
@@ -714,7 +714,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
               <button
                 type="button"
                 (click)="setViewMode('map')"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap"
                 [style.background-color]="viewMode() === 'map' ? accentColor() : 'transparent'"
                 [class]="viewMode() === 'map' ? 'text-white' : 'text-slate-600 hover:bg-slate-100'"
               >

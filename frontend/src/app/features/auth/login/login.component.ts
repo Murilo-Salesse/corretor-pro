@@ -1,14 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ZardInputComponent } from '@/shared/components/input';
-import { ProblemDetail } from '../../../core/models/auth.models';
+import { BrokerPlan, ProblemDetail } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
+import { PlanPricingService } from '../../../core/services/plan-pricing.service';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
 import { FaqData, FaqScrollerComponent } from '../../../shared/components/faq-scroller/faq-scroller.component';
 
 interface PricingTier {
+  planKey: BrokerPlan;
   name: string;
   description: string;
   monthlyPrice: string;
@@ -330,7 +332,7 @@ interface PricingTier {
           </div>
 
           <div class="grid md:grid-cols-3 gap-6 items-stretch">
-            @for (tier of pricingTiers; track tier.name) {
+            @for (tier of pricingTiers(); track tier.name) {
               <div
                 class="reveal relative flex flex-col rounded-sm transition-all duration-300"
                 [class]="tier.featured
@@ -455,9 +457,10 @@ interface PricingTier {
     </div>
   `,
 })
-export class LoginComponent implements AfterViewInit, OnDestroy {
+export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly planPricingService = inject(PlanPricingService);
   private readonly router = inject(Router);
   private readonly el: ElementRef<HTMLElement> = inject(ElementRef);
 
@@ -470,8 +473,9 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
   readonly mobileMenuOpen = signal(false);
   readonly billingCycle = signal<'monthly' | 'yearly'>('monthly');
 
-  readonly pricingTiers: PricingTier[] = [
+  readonly pricingTiers = signal<PricingTier[]>([
     {
+      planKey: 'ESSENTIAL',
       name: 'Essencial',
       description: 'Ideal para corretores autônomos organizando sua carteira',
       monthlyPrice: 'R$ 49',
@@ -487,6 +491,7 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       ],
     },
     {
+      planKey: 'PRO',
       name: 'Profissional',
       description: 'O favorito de quem quer fechar mais negócios todo mês',
       monthlyPrice: 'R$ 99',
@@ -503,10 +508,11 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
       ],
     },
     {
+      planKey: 'ENTERPRISE',
       name: 'Imobiliária',
       description: 'Para equipes com múltiplos corretores e gestão centralizada',
-      monthlyPrice: 'Sob consulta',
-      yearlyPrice: 'Sob consulta',
+      monthlyPrice: 'R$ 299',
+      yearlyPrice: 'R$ 249',
       cta: 'Falar com vendas',
       featured: false,
       features: [
@@ -517,7 +523,35 @@ export class LoginComponent implements AfterViewInit, OnDestroy {
         'Treinamento e implantação assistida',
       ],
     },
-  ];
+  ]);
+
+  ngOnInit(): void {
+    this.planPricingService.listPublic().subscribe({
+      next: (plans) => {
+        if (!plans || plans.length === 0) return;
+        const map = new Map(plans.map((p) => [p.planKey, p]));
+        this.pricingTiers.update((tiers) =>
+          tiers.map((tier) => {
+            const cfg = map.get(tier.planKey);
+            if (!cfg) return tier;
+            return {
+              ...tier,
+              monthlyPrice: cfg.customQuote ? 'Sob consulta' : this.formatPlanPrice(cfg.monthlyPrice),
+              yearlyPrice: cfg.customQuote ? 'Sob consulta' : this.formatPlanPrice(cfg.yearlyPrice),
+            };
+          }),
+        );
+      },
+    });
+  }
+
+  private formatPlanPrice(value: number): string {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    }).format(value);
+  }
 
   readonly faqData: FaqData = {
     mainTitle: 'Perguntas Frequentes',

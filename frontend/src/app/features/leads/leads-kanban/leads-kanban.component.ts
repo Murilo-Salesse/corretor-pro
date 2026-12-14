@@ -60,10 +60,13 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Fechados</div>
           <div class="text-2xl font-bold text-emerald-700 mt-1">{{ closedWonCount() }}</div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-sm p-4 shadow-xs">
+        <div class="bg-white border border-slate-200 rounded-sm p-4 shadow-xs min-w-0">
           <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Potencial em Carteira</div>
-          <div class="text-2xl font-bold text-[#1B2430] mt-1">
-            {{ pipelineBudget() | currency:'BRL':'symbol':'1.0-0' }}
+          <div
+            class="text-lg sm:text-xl lg:text-2xl font-bold text-[#1B2430] mt-1 truncate"
+            [title]="(pipelineBudget() | currency:'BRL':'symbol':'1.0-0') || ''"
+          >
+            {{ formatCompactCurrency(pipelineBudget()) }}
           </div>
         </div>
       </div>
@@ -431,6 +434,20 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
                       </button>
                     }
                   </div>
+                  <!-- Mobile-friendly stage selector (since touch drag-and-drop is not supported on mobile) -->
+                  <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 shrink-0">Etapa:</span>
+                    <select
+                      [ngModel]="lead.stage"
+                      (ngModelChange)="moveLeadStage(lead, $event)"
+                      aria-label="Mover etapa do lead"
+                      class="flex-1 h-8 px-2 rounded-sm border border-slate-300 bg-white text-xs font-medium text-[#1B2430] focus:outline-none focus:border-[#CFA041]"
+                    >
+                      @for (st of stages; track st.key) {
+                        <option [value]="st.key">{{ st.label }}</option>
+                      }
+                    </select>
+                  </div>
                 </div>
               } @empty {
                 <div class="text-center text-xs text-slate-400 py-10 border border-dashed border-slate-200 rounded-sm">
@@ -742,15 +759,35 @@ export class LeadsKanbanComponent implements OnInit {
     this.dragOverStage.set(null);
     this.draggedLead.set(null);
     if (lead && lead.stage !== targetStage) {
-      const stageLabel = this.stages.find((s) => s.key === targetStage)?.label ?? targetStage;
-      this.leadService.updateStage(lead.id, targetStage).subscribe({
-        next: () => {
-          this.ui.info(`${lead.name} movido para "${stageLabel}".`);
-          this.loadLeads();
-        },
-        error: () => this.ui.error('Não foi possível mover o lead.'),
-      });
+      this.moveLeadStage(lead, targetStage);
     }
+  }
+
+  moveLeadStage(lead: Lead, targetStage: LeadStage): void {
+    if (!lead || lead.stage === targetStage) return;
+    const stageLabel = this.stages.find((s) => s.key === targetStage)?.label ?? targetStage;
+    this.leadService.updateStage(lead.id, targetStage).subscribe({
+      next: () => {
+        this.ui.info(`${lead.name} movido para "${stageLabel}".`);
+        this.loadLeads();
+      },
+      error: () => this.ui.error('Não foi possível mover o lead.'),
+    });
+  }
+
+  formatCompactCurrency(value: number): string {
+    if (!value) return 'R$ 0';
+    if (value >= 1_000_000_000) {
+      return `R$ ${(value / 1_000_000_000).toFixed(1).replace('.', ',')} bi`;
+    }
+    if (value >= 1_000_000) {
+      return `R$ ${(value / 1_000_000).toFixed(1).replace('.', ',')} mi`;
+    }
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      maximumFractionDigits: 0,
+    }).format(value);
   }
 
   async deleteLead(lead: Lead): Promise<void> {
