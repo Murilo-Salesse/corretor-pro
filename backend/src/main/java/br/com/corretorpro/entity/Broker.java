@@ -103,4 +103,7 @@ public class Broker extends BaseEntity {
 
     @Column(name = "custom_domain_verified", nullable = false)
     private boolean customDomainVerified;
+
+    @Column(name = "monthly_commission_goal", precision = 14, scale = 2)
+    private java.math.BigDecimal monthlyCommissionGoal;
 }

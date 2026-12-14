@@ -23,15 +23,22 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
       <header class="sticky top-0 z-40 bg-[#1B2430] text-white shadow-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div class="flex items-center gap-6">
-            <a routerLink="/properties" class="hover:opacity-90 transition-opacity">
+            <a routerLink="/dashboard" class="hover:opacity-90 transition-opacity">
               <app-brand-logo theme="dark" size="sm" />
             </a>
 
             <nav class="hidden sm:flex items-center gap-1 text-sm font-medium">
               <a
+                routerLink="/dashboard"
+                routerLinkActive="bg-[#CFA041] text-white"
+                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Início
+              </a>
+              <a
                 routerLink="/properties"
                 routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
               >
                 Imóveis
               </a>
@@ -50,9 +57,16 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
               <a
                 routerLink="/visits"
                 routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
               >
                 Visitas
+              </a>
+              <a
+                routerLink="/finance"
+                routerLinkActive="bg-[#CFA041] text-white"
+                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Financeiro
               </a>
               <a
                 routerLink="/metrics"

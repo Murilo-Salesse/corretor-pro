@@ -28,6 +28,7 @@ public record PropertySummaryResponse(
         BigDecimal latitude,
         BigDecimal longitude,
         String coverPhotoUrl,
+        long viewsCount,
         OffsetDateTime createdAt
 ) {
     public static PropertySummaryResponse from(Property property, String coverPhotoUrl) {
@@ -50,6 +51,7 @@ public record PropertySummaryResponse(
                 property.getLatitude(),
                 property.getLongitude(),
                 coverPhotoUrl,
+                property.getViewsCount(),
                 property.getCreatedAt()
         );
     }

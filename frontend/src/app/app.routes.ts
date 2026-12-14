@@ -3,6 +3,8 @@ import { adminGuard, authGuard, changePasswordGuard, guestGuard } from './core/g
 import { AdminBrokersComponent } from './features/admin/admin-brokers/admin-brokers.component';
 import { ChangePasswordComponent } from './features/auth/change-password/change-password.component';
 import { LoginComponent } from './features/auth/login/login.component';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { FinanceComponent } from './features/finance/finance.component';
 import { LeadsKanbanComponent } from './features/leads/leads-kanban/leads-kanban.component';
 import { LegalComponent } from './features/legal/legal.component';
 import { MetricsComponent } from './features/metrics/metrics.component';
@@ -26,15 +28,17 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard],
     children: [
+      { path: 'dashboard', component: DashboardComponent },
       { path: 'properties', component: PropertiesListComponent },
       { path: 'properties/new', component: PropertyFormComponent },
       { path: 'properties/:id/edit', component: PropertyFormComponent },
       { path: 'leads', component: LeadsKanbanComponent },
       { path: 'visits', component: VisitsComponent },
+      { path: 'finance', component: FinanceComponent },
       { path: 'metrics', component: MetricsComponent },
       { path: 'profile', component: ProfileComponent },
       { path: 'admin/brokers', component: AdminBrokersComponent, canActivate: [adminGuard] },
-      { path: '', pathMatch: 'full', redirectTo: 'properties' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },
   { path: '**', redirectTo: '' },
