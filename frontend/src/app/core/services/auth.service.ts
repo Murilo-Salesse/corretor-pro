@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { clearApiCache } from '../interceptors/cache.interceptor';
 import { AuthResponse, Broker, ChangePasswordRequest, LoginRequest, UpdateProfileRequest } from '../models/auth.models';
 
 const TOKEN_KEY = 'corretorpro_token';
@@ -66,6 +67,7 @@ export class AuthService {
   }
 
   logout(): void {
+    clearApiCache();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(BROKER_KEY);
     this._token.set(null);

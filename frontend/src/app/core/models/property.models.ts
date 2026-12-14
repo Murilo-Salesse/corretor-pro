@@ -173,6 +173,8 @@ export interface PropertyRequest {
   neighborhood?: string | null;
   city: string;
   state: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface PublicPortal {

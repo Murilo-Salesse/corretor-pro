@@ -370,6 +370,33 @@ interface ViaCepResponse {
                 <p class="text-xs text-red-600">2 letras (ex: SP).</p>
               }
             </div>
+
+            <!-- Latitude & Longitude (auto-filled after CEP or manual) -->
+            @if (cepLookedUp() || isEdit() || form.controls.latitude.value || form.controls.longitude.value) {
+              <div class="md:col-span-12 pt-2 border-t border-slate-100 space-y-3">
+                @if (geoLoading()) {
+                  <p class="text-xs text-slate-500">Buscando coordenadas (Latitude / Longitude) para o mapa e locais próximos...</p>
+                } @else if (!form.controls.latitude.value || !form.controls.longitude.value) {
+                  <div class="rounded-sm bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 space-y-1">
+                    <div class="font-semibold">Coordenadas não localizadas automaticamente</div>
+                    <p>
+                      Sem <strong>Latitude</strong> e <strong>Longitude</strong>, o mapa e os <strong>locais próximos ao imóvel</strong> não serão exibidos no portal público. Você pode preencher manualmente abaixo (clique com o botão direito no endereço no Google Maps para copiar).
+                    </p>
+                  </div>
+                }
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-1">
+                    <label class="text-xs font-semibold uppercase text-slate-600">Latitude (opcional)</label>
+                    <input formControlName="latitude" placeholder="Ex: -21.2886" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                  </div>
+                  <div class="space-y-1">
+                    <label class="text-xs font-semibold uppercase text-slate-600">Longitude (opcional)</label>
+                    <input formControlName="longitude" placeholder="Ex: -50.3401" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                  </div>
+                </div>
+              </div>
+            }
           </div>
         </section>
 
@@ -472,6 +499,8 @@ export class PropertyFormComponent implements OnInit {
   readonly featuresOpen = signal(true);
   readonly cepLoading = signal(false);
   readonly cepError = signal<string | null>(null);
+  readonly cepLookedUp = signal(false);
+  readonly geoLoading = signal(false);
 
   readonly salePriceDisplay = signal('');
   readonly rentPriceDisplay = signal('');
@@ -515,6 +544,8 @@ export class PropertyFormComponent implements OnInit {
     neighborhood: [''],
     city: ['', Validators.required],
     state: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2}$/)]],
+    latitude: [''],
+    longitude: [''],
   });
 
   readonly typeOptions: SelectOption[] = (Object.entries(PROPERTY_TYPE_LABELS) as [PropertyType, string][]).map(([value, label]) => ({ value, label }));
@@ -618,12 +649,14 @@ export class PropertyFormComponent implements OnInit {
           this.cepError.set('CEP não encontrado.');
           return;
         }
+        this.cepLookedUp.set(true);
         this.form.patchValue({
           street: res.logradouro || this.form.controls.street.value,
           neighborhood: res.bairro || this.form.controls.neighborhood.value,
           city: res.localidade || this.form.controls.city.value,
           state: res.uf || this.form.controls.state.value,
         });
+        this.geocodeAddress(res.logradouro, res.bairro, res.localidade, res.uf);
       },
       error: () => {
         this.cepLoading.set(false);
@@ -661,6 +694,8 @@ export class PropertyFormComponent implements OnInit {
           neighborhood: p.neighborhood ?? '',
           city: p.city,
           state: p.state,
+          latitude: p.latitude != null ? String(p.latitude) : '',
+          longitude: p.longitude != null ? String(p.longitude) : '',
         });
         this.salePriceDisplay.set(p.salePrice ? this.formatBrl(p.salePrice) : '');
         this.rentPriceDisplay.set(p.rentPrice ? this.formatBrl(p.rentPrice) : '');
@@ -710,6 +745,8 @@ export class PropertyFormComponent implements OnInit {
       neighborhood: raw.neighborhood?.trim() || null,
       city: raw.city!,
       state: raw.state!.toUpperCase(),
+      latitude: this.parseDecimalOrNull(raw.latitude),
+      longitude: this.parseDecimalOrNull(raw.longitude),
     };
 
     const req$ = this.isEdit() && this.propertyId()
@@ -865,6 +902,32 @@ export class PropertyFormComponent implements OnInit {
 
   private formatBrl(value: number): string {
     return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  private geocodeAddress(street?: string, neighborhood?: string, city?: string, state?: string): void {
+    const query = [street, neighborhood, city, state, 'Brasil'].filter(Boolean).join(', ');
+    if (!query) return;
+    this.geoLoading.set(true);
+    this.http
+      .get<Array<{ lat: string; lon: string }>>(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`,
+      )
+      .subscribe({
+        next: (results) => {
+          this.geoLoading.set(false);
+          if (results && results.length > 0) {
+            this.form.patchValue({
+              latitude: results[0].lat,
+              longitude: results[0].lon,
+            });
+          } else {
+            this.form.patchValue({ latitude: '', longitude: '' });
+          }
+        },
+        error: () => {
+          this.geoLoading.set(false);
+        },
+      });
   }
 
   private parseIntOrNull(val: string | null | undefined): number | null {
