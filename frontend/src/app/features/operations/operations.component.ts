@@ -20,12 +20,13 @@ import {
 } from '../../core/services/operations.service';
 import { PropertyService } from '../../core/services/property.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
+import { AppDatePickerComponent } from '../../shared/components/app-date-picker/app-date-picker.component';
 import { AppSelectComponent, SelectOption } from '../../shared/components/app-select/app-select.component';
 
 @Component({
   selector: 'app-operations',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe, DatePipe, LucideAngularModule, AppSelectComponent],
+  imports: [FormsModule, CurrencyPipe, DatePipe, LucideAngularModule, AppSelectComponent, AppDatePickerComponent],
   template: `
     <div class="space-y-6 animate-fade-up">
       <!-- Header -->
@@ -121,7 +122,7 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                 </div>
                 <div class="space-y-1">
                   <label class="text-xs font-semibold uppercase text-slate-600">Validade da Proposta</label>
-                  <input type="date" [(ngModel)]="propValidUntil" name="propValidUntil" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+                  <app-date-picker [(ngModel)]="propValidUntil" name="propValidUntil" placeholder="Selecionar data..." />
                 </div>
                 <div class="md:col-span-3 space-y-1">
                   <label class="text-xs font-semibold uppercase text-slate-600">Condições / Observações</label>
