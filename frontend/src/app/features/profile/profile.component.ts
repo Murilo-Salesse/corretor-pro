@@ -227,7 +227,7 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
               </div>
             </div>
           </section>
-        } @else {
+        } @else if (activeTab() === 'portal') {
           <!-- TAB 3: Portal Público (Sobre + White-label) -->
           <section class="space-y-4">
             <h2 class="text-sm font-semibold uppercase tracking-wider text-[#1B2430] border-b border-slate-100 pb-2">
