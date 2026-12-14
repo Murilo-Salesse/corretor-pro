@@ -38,7 +38,12 @@ export interface SelectOption {
       </button>
 
       @if (open()) {
-        <div class="absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-sm shadow-lg py-1 max-h-60 overflow-y-auto">
+        <div
+          class="fixed z-[9999] bg-white border border-slate-200 rounded-sm shadow-xl py-1 max-h-60 overflow-y-auto"
+          [style.top.px]="dropdownTop()"
+          [style.left.px]="dropdownLeft()"
+          [style.width.px]="dropdownWidth()"
+        >
           @for (opt of options; track opt.value) {
             <button
               type="button"
@@ -73,6 +78,9 @@ export class AppSelectComponent implements ControlValueAccessor {
   readonly open = signal(false);
   readonly value = signal<string>('');
   readonly disabled = signal(false);
+  readonly dropdownTop = signal(0);
+  readonly dropdownLeft = signal(0);
+  readonly dropdownWidth = signal(200);
 
   private onChange: (v: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -84,8 +92,28 @@ export class AppSelectComponent implements ControlValueAccessor {
 
   toggle(): void {
     if (this.disabled()) return;
-    this.open.update((v) => !v);
-    if (!this.open()) this.onTouched();
+    const next = !this.open();
+    if (next) {
+      this.updatePosition();
+    } else {
+      this.onTouched();
+    }
+    this.open.set(next);
+  }
+
+  private updatePosition(): void {
+    const rect = this.host.nativeElement.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const menuHeight = Math.min(this.options.length * 38 + 12, 240);
+    const openUp = spaceBelow < menuHeight && rect.top > menuHeight;
+    this.dropdownTop.set(openUp ? Math.max(8, rect.top - menuHeight - 4) : rect.bottom + 4);
+    this.dropdownLeft.set(rect.left);
+    this.dropdownWidth.set(rect.width);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (this.open()) this.updatePosition();
   }
 
   select(val: string): void {
