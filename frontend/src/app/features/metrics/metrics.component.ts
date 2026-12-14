@@ -326,7 +326,7 @@ import {
               </div>
             }
           </div>
-        } @else {
+        } @else if (activeTab() === 'map') {
           <!-- TAB 3: MAPA DA CARTEIRA -->
           <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">

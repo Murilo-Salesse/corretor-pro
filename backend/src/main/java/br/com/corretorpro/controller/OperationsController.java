@@ -28,7 +28,11 @@ public class OperationsController {
     private final OperationsService operationsService;
     private final CurrentBroker currentBroker;
 
-    public record UpdateProposalStatusRequest(@NotNull ProposalStatus status) {}
+    public record UpdateProposalStatusRequest(
+            @NotNull ProposalStatus status,
+            java.math.BigDecimal proposedValue,
+            String notes
+    ) {}
 
     // ---- Proposals ----
     @GetMapping("/proposals")
@@ -47,7 +51,8 @@ public class OperationsController {
     public OperationsService.ProposalResponse updateProposalStatus(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateProposalStatusRequest request) {
-        return operationsService.updateProposalStatus(currentBroker.id(), id, request.status());
+        return operationsService.updateProposalStatus(
+                currentBroker.id(), id, request.status(), request.proposedValue(), request.notes());
     }
 
     @DeleteMapping("/proposals/{id}")

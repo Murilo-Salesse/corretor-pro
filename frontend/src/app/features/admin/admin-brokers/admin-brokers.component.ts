@@ -476,7 +476,7 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
         </div>
       } @else {
       <!-- Brokers Table -->
-      <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-x-auto">
+      <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-x-auto lg:overflow-visible pb-20 lg:pb-0">
         <table class="w-full text-sm text-left">
           <thead class="bg-[#F6F7F9] border-b border-slate-200 text-xs uppercase text-slate-600">
             <tr>

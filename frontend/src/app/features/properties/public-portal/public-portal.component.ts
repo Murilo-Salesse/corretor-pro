@@ -119,16 +119,6 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             </div>
 
             <div class="flex items-center gap-2">
-              @if (whatsappUrl(); as wa) {
-                <a
-                  [href]="wa"
-                  target="_blank"
-                  rel="noopener"
-                  class="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
-                >
-                  WhatsApp
-                </a>
-              }
               <button
                 type="button"
                 (click)="mobileMenuOpen.set(!mobileMenuOpen())"
@@ -160,6 +150,50 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             <h1 class="text-2xl font-light text-[#1B2430]">Portal não encontrado</h1>
             <p class="text-sm text-slate-500">Verifique o link com o corretor responsável.</p>
           </div>
+          <div class="mt-4 flex items-center justify-between flex-wrap gap-3">
+            @if (catalogFullMode()) {
+              <button
+                type="button"
+                (click)="exitFullCatalog()"
+                class="text-xs font-semibold text-slate-600 hover:text-[#1B2430] underline underline-offset-4 cursor-pointer"
+              >
+                ← Voltar para a página inicial
+              </button>
+            } @else {
+              <span></span>
+              <button
+                type="button"
+                (click)="openFullCatalog()"
+                class="text-sm font-semibold text-[#1B2430] hover:text-[#CFA041] underline underline-offset-4 cursor-pointer"
+              >
+                Ver todos os imóveis ({{ visibleProperties().length }}) →
+              </button>
+            }
+          </div>
+
+          @if (catalogFullMode() && totalCatalogPages() > 1) {
+            <div class="mt-8 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                [disabled]="currentPage() <= 1"
+                (click)="goToPage(currentPage() - 1)"
+                class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:border-[#1B2430] disabled:opacity-40 text-xs font-semibold text-[#1B2430] cursor-pointer"
+              >
+                ← Anterior
+              </button>
+              <span class="text-xs font-semibold text-slate-600">
+                Página {{ currentPage() }} de {{ totalCatalogPages() }}
+              </span>
+              <button
+                type="button"
+                [disabled]="currentPage() >= totalCatalogPages()"
+                (click)="goToPage(currentPage() + 1)"
+                class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:border-[#1B2430] disabled:opacity-40 text-xs font-semibold text-[#1B2430] cursor-pointer"
+              >
+                Próxima →
+              </button>
+            </div>
+          }
         </main>
       } @else if (activeTab() === 'about') {
         <!-- ABOUT TAB (Editorial 2-column layout with "Desde YYYY" badge + portrait photo) -->
@@ -535,7 +569,8 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           </main>
         }
       } @else {
-        <!-- PROPERTIES TAB (Home) -->
+        <!-- PROPERTIES TAB (Home or Full Catalog) -->
+        @if (!catalogFullMode()) {
         <!-- Hero Search Banner -->
         <section
           class="relative py-16 sm:py-24 bg-cover bg-center bg-[#1B2430]"
@@ -671,6 +706,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
             }
           </div>
         </section>
+        }
 
         <!-- Catalog + View Switcher -->
         <main id="catalogo" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
@@ -902,7 +938,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           } @else if (viewMode() === 'list') {
             <!-- LIST VIEW -->
             <div class="space-y-4">
-              @for (item of visibleProperties(); track item.id) {
+              @for (item of paginatedProperties(); track item.id) {
                 <a
                   [routerLink]="['/p', item.id]"
                   class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row sm:h-44"
@@ -939,7 +975,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           } @else {
             <!-- QUINTOANDAR-STYLE CLEAN MODERN CARDS -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
-              @for (item of visibleProperties(); track item.id; let idx = $index) {
+              @for (item of paginatedProperties(); track item.id; let idx = $index) {
                 <article
                   class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col animate-fade-up"
                   [style.animation-delay]="(idx * 60) + 'ms'"
@@ -1020,6 +1056,50 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                   </div>
                 </article>
               }
+            </div>
+          }
+          <div class="mt-4 flex items-center justify-between flex-wrap gap-3">
+            @if (catalogFullMode()) {
+              <button
+                type="button"
+                (click)="exitFullCatalog()"
+                class="text-xs font-semibold text-slate-600 hover:text-[#1B2430] underline underline-offset-4 cursor-pointer"
+              >
+                ← Voltar para a página inicial
+              </button>
+            } @else {
+              <span></span>
+              <button
+                type="button"
+                (click)="openFullCatalog()"
+                class="text-sm font-semibold text-[#1B2430] hover:text-[#CFA041] underline underline-offset-4 cursor-pointer"
+              >
+                Ver todos os imóveis ({{ visibleProperties().length }}) →
+              </button>
+            }
+          </div>
+
+          @if (catalogFullMode() && totalCatalogPages() > 1) {
+            <div class="mt-8 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                [disabled]="currentPage() <= 1"
+                (click)="goToPage(currentPage() - 1)"
+                class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:border-[#1B2430] disabled:opacity-40 text-xs font-semibold text-[#1B2430] cursor-pointer"
+              >
+                ← Anterior
+              </button>
+              <span class="text-xs font-semibold text-slate-600">
+                Página {{ currentPage() }} de {{ totalCatalogPages() }}
+              </span>
+              <button
+                type="button"
+                [disabled]="currentPage() >= totalCatalogPages()"
+                (click)="goToPage(currentPage() + 1)"
+                class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:border-[#1B2430] disabled:opacity-40 text-xs font-semibold text-[#1B2430] cursor-pointer"
+              >
+                Próxima →
+              </button>
             </div>
           }
         </main>
@@ -1298,7 +1378,41 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   private markers = new Map<string, L.CircleMarker>();
 
   readonly activeTab = signal<'properties' | 'about' | 'financing' | 'contact'>('properties');
+  readonly catalogFullMode = signal(false);
+  readonly currentPage = signal(1);
+  readonly pageSize = 12;
   readonly viewMode = signal<'grid' | 'list' | 'map'>('grid');
+
+  readonly totalCatalogPages = computed(() =>
+    Math.max(1, Math.ceil(this.visibleProperties().length / this.pageSize)),
+  );
+
+  readonly paginatedProperties = computed(() => {
+    const all = this.visibleProperties();
+    if (!this.catalogFullMode()) {
+      return all.slice(0, 10);
+    }
+    const page = Math.min(this.currentPage(), this.totalCatalogPages());
+    const start = (page - 1) * this.pageSize;
+    return all.slice(start, start + this.pageSize);
+  });
+
+  openFullCatalog(): void {
+    this.catalogFullMode.set(true);
+    this.currentPage.set(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  exitFullCatalog(): void {
+    this.catalogFullMode.set(false);
+    this.currentPage.set(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  goToPage(page: number): void {
+    this.currentPage.set(Math.max(1, Math.min(page, this.totalCatalogPages())));
+    document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+  }
   readonly mapLayer = signal<'streets' | 'satellite'>('streets');
   readonly scrolled = signal(false);
   readonly mobileMenuOpen = signal(false);

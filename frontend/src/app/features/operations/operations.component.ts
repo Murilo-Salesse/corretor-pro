@@ -173,7 +173,7 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                       <button type="button" (click)="setProposalStatus(p, 'ACCEPTED')" class="px-3 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
                         Aceitar
                       </button>
-                      <button type="button" (click)="setProposalStatus(p, 'COUNTERED')" class="px-3 py-1.5 rounded-sm border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer">
+                      <button type="button" (click)="openCounterModal(p)" class="px-3 py-1.5 rounded-sm border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer">
                         Contraproposta
                       </button>
                       <button type="button" (click)="setProposalStatus(p, 'REJECTED')" class="px-3 py-1.5 rounded-sm border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer">
@@ -257,7 +257,7 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
                       <div class="text-xs text-amber-800 bg-amber-50/70 inline-block px-2.5 py-1 rounded-sm mt-1">
                         Com: <strong>{{ k.holderName }}</strong>
                         @if (k.holderPhone) { ({{ k.holderPhone }}) }
-                        @if (k.checkedOutAt) { · desde {{ k.checkedOutAt | date:'dd/MM às HH:mm' }} }
+                        @if (k.checkedOutAt) { · desde {{ k.checkedOutAt | date:"dd/MM 'às' HH:mm" }} }
                       </div>
                     }
                   </div>
@@ -293,6 +293,36 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
         </div>
       }
     </div>
+
+    <!-- Counter Proposal Modal -->
+    @if (counterProposalItem(); as cp) {
+      <div class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" (click)="counterProposalItem.set(null)">
+        <div class="bg-white rounded-sm shadow-xl max-w-md w-full p-6 space-y-4" (click)="$event.stopPropagation()">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-[#1B2430]">
+            Registrar Contraproposta — {{ cp.propertyCode }}
+          </h3>
+          <p class="text-xs text-slate-500">
+            Proponente: <strong>{{ cp.buyerName }}</strong> · Valor atual: <strong>{{ cp.proposedValue | currency:'BRL':'symbol':'1.0-0' }}</strong>
+          </p>
+          <div class="space-y-3">
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Novo Valor da Contraproposta (R$) *</label>
+              <input type="number" [(ngModel)]="counterValue" placeholder="340000" class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-semibold uppercase text-slate-600">Condições / Detalhes da Contraproposta *</label>
+              <textarea [(ngModel)]="counterNotes" rows="3" placeholder="Ex: Proprietário aceita R$ 340.000 à vista ou R$ 350.000 financiado..." class="w-full p-2.5 rounded-sm border border-slate-300 text-sm"></textarea>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" (click)="counterProposalItem.set(null)" class="px-4 py-2 rounded-sm border border-slate-300 text-xs font-semibold uppercase text-slate-600 cursor-pointer">Cancelar</button>
+            <button type="button" [disabled]="!counterValue || !counterNotes.trim()" (click)="confirmCounterProposal()" class="px-5 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] disabled:opacity-50 text-white text-xs font-semibold uppercase cursor-pointer">
+              Salvar Contraproposta
+            </button>
+          </div>
+        </div>
+      </div>
+    }
 
     <!-- Checkout Key Modal -->
     @if (checkoutKeyItem(); as k) {
@@ -343,6 +373,9 @@ export class OperationsComponent implements OnInit {
   readonly showKeyForm = signal(false);
   readonly saving = signal(false);
   readonly checkoutKeyItem = signal<PropertyKeyItem | null>(null);
+  readonly counterProposalItem = signal<PropertyProposal | null>(null);
+  counterValue: number | null = null;
+  counterNotes = '';
 
   readonly pendingProposalsCount = computed(() => this.proposals().filter((p) => p.status === 'PENDING' || p.status === 'COUNTERED').length);
   readonly acceptedProposalsCount = computed(() => this.proposals().filter((p) => p.status === 'ACCEPTED').length);
@@ -418,6 +451,30 @@ export class OperationsComponent implements OnInit {
           this.saving.set(false);
           this.ui.error('Não foi possível registrar a proposta.');
         },
+      });
+  }
+
+  openCounterModal(p: PropertyProposal): void {
+    this.counterProposalItem.set(p);
+    this.counterValue = p.proposedValue;
+    this.counterNotes = p.notes || '';
+  }
+
+  confirmCounterProposal(): void {
+    const p = this.counterProposalItem();
+    if (!p || !this.counterValue || !this.counterNotes.trim()) return;
+    this.opsService
+      .updateProposalStatus(p.id, 'COUNTERED', {
+        proposedValue: this.counterValue,
+        notes: `[Contraproposta] ${this.counterNotes.trim()}`,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.proposals.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
+          this.counterProposalItem.set(null);
+          this.ui.success('Contraproposta registrada com os novos valores!');
+        },
+        error: () => this.ui.error('Não foi possível salvar a contraproposta.'),
       });
   }
 

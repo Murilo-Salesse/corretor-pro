@@ -58,8 +58,16 @@ export class OperationsService {
     return this.http.post<PropertyProposal>(`${this.base}/proposals`, payload);
   }
 
-  updateProposalStatus(id: string, status: ProposalStatus): Observable<PropertyProposal> {
-    return this.http.patch<PropertyProposal>(`${this.base}/proposals/${id}/status`, { status });
+  updateProposalStatus(
+    id: string,
+    status: ProposalStatus,
+    details?: { proposedValue?: number | null; notes?: string | null },
+  ): Observable<PropertyProposal> {
+    return this.http.patch<PropertyProposal>(`${this.base}/proposals/${id}/status`, {
+      status,
+      proposedValue: details?.proposedValue ?? null,
+      notes: details?.notes ?? null,
+    });
   }
 
   deleteProposal(id: string): Observable<void> {

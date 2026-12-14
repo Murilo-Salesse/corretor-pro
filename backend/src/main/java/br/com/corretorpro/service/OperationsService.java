@@ -154,10 +154,17 @@ public class OperationsService {
     }
 
     @Transactional
-    public ProposalResponse updateProposalStatus(UUID brokerId, UUID id, ProposalStatus status) {
+    public ProposalResponse updateProposalStatus(UUID brokerId, UUID id, ProposalStatus status,
+                                                 BigDecimal proposedValue, String notes) {
         PropertyProposal proposal = proposalRepository.findByIdAndBrokerIdIn(id, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Proposta não encontrada"));
         proposal.setStatus(status);
+        if (proposedValue != null && proposedValue.compareTo(BigDecimal.ZERO) > 0) {
+            proposal.setProposedValue(proposedValue);
+        }
+        if (notes != null && !notes.isBlank()) {
+            proposal.setNotes(notes.trim());
+        }
         return ProposalResponse.from(proposalRepository.saveAndFlush(proposal));
     }
 

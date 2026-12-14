@@ -186,7 +186,7 @@ import { VisitService } from '../../core/services/visit.service';
                         <span class="truncate">Visita atrasada · {{ v.visitorName }}</span>
                       </div>
                       <div class="text-[11px] text-slate-500 truncate mt-0.5">
-                        {{ v.scheduledAt | date:'dd/MM às HH:mm' }} · {{ v.propertyCode }}
+                        {{ v.scheduledAt | date:"dd/MM 'às' HH:mm" }} · {{ v.propertyCode }}
                       </div>
                     </div>
                     <a
