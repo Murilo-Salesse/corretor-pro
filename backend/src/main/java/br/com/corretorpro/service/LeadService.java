@@ -1,16 +1,20 @@
 package br.com.corretorpro.service;
 
+import br.com.corretorpro.dto.request.LeadInteractionRequest;
 import br.com.corretorpro.dto.request.LeadRequest;
 import br.com.corretorpro.dto.request.PublicLeadRequest;
+import br.com.corretorpro.dto.response.LeadInteractionResponse;
 import br.com.corretorpro.dto.response.LeadResponse;
 import br.com.corretorpro.entity.Broker;
 import br.com.corretorpro.entity.Lead;
+import br.com.corretorpro.entity.LeadInteraction;
 import br.com.corretorpro.entity.Property;
 import br.com.corretorpro.entity.enums.LeadSource;
 import br.com.corretorpro.entity.enums.LeadStage;
 import br.com.corretorpro.entity.enums.PropertyStatus;
 import br.com.corretorpro.exception.ResourceNotFoundException;
 import br.com.corretorpro.repository.BrokerRepository;
+import br.com.corretorpro.repository.LeadInteractionRepository;
 import br.com.corretorpro.repository.LeadRepository;
 import br.com.corretorpro.repository.PropertyRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +29,7 @@ import java.util.UUID;
 public class LeadService {
 
     private final LeadRepository leadRepository;
+    private final LeadInteractionRepository interactionRepository;
     private final PropertyRepository propertyRepository;
     private final BrokerRepository brokerRepository;
     private final NotificationService notificationService;
@@ -130,6 +135,41 @@ public class LeadService {
         Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
         leadRepository.delete(lead);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeadInteractionResponse> listInteractions(UUID brokerId, UUID leadId) {
+        Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
+                .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
+        return interactionRepository.findAllByLeadIdOrderByCreatedAtDesc(lead.getId())
+                .stream()
+                .map(LeadInteractionResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public LeadInteractionResponse addInteraction(UUID brokerId, UUID leadId, LeadInteractionRequest request) {
+        Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
+                .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
+        Broker author = brokerRepository.findById(brokerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Corretor não encontrado"));
+
+        LeadInteraction interaction = new LeadInteraction();
+        interaction.setLead(lead);
+        interaction.setBroker(author);
+        interaction.setType(request.type());
+        interaction.setContent(request.content().trim());
+
+        return LeadInteractionResponse.from(interactionRepository.saveAndFlush(interaction));
+    }
+
+    @Transactional
+    public void deleteInteraction(UUID brokerId, UUID leadId, UUID interactionId) {
+        Lead lead = leadRepository.findByIdAndBrokerIdIn(leadId, teamService.visibleBrokerIds(brokerId))
+                .orElseThrow(() -> new ResourceNotFoundException("Lead não encontrado"));
+        LeadInteraction interaction = interactionRepository.findByIdAndLeadId(interactionId, lead.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Interação não encontrada"));
+        interactionRepository.delete(interaction);
     }
 
     private Property resolveOwnedProperty(UUID brokerId, UUID propertyId) {

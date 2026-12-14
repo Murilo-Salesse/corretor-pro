@@ -1,7 +1,9 @@
 package br.com.corretorpro.controller;
 
+import br.com.corretorpro.dto.request.LeadInteractionRequest;
 import br.com.corretorpro.dto.request.LeadRequest;
 import br.com.corretorpro.dto.request.UpdateLeadStageRequest;
+import br.com.corretorpro.dto.response.LeadInteractionResponse;
 import br.com.corretorpro.dto.response.LeadResponse;
 import br.com.corretorpro.security.CurrentBroker;
 import br.com.corretorpro.service.LeadService;
@@ -56,5 +58,23 @@ public class LeadController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
         leadService.delete(currentBroker.id(), id);
+    }
+
+    @GetMapping("/{id}/interactions")
+    public List<LeadInteractionResponse> listInteractions(@PathVariable UUID id) {
+        return leadService.listInteractions(currentBroker.id(), id);
+    }
+
+    @PostMapping("/{id}/interactions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LeadInteractionResponse addInteraction(@PathVariable UUID id,
+                                                  @Valid @RequestBody LeadInteractionRequest request) {
+        return leadService.addInteraction(currentBroker.id(), id, request);
+    }
+
+    @DeleteMapping("/{id}/interactions/{interactionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteInteraction(@PathVariable UUID id, @PathVariable UUID interactionId) {
+        leadService.deleteInteraction(currentBroker.id(), id, interactionId);
     }
 }

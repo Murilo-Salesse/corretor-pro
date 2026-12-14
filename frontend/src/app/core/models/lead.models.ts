@@ -47,6 +47,42 @@ export interface PublicLeadRequest {
   message?: string | null;
 }
 
+export type LeadInteractionType =
+  | 'PHONE'
+  | 'WHATSAPP'
+  | 'EMAIL'
+  | 'VISIT_SCHEDULED'
+  | 'VISIT_COMPLETED'
+  | 'NOTE'
+  | 'OTHER';
+
+export interface LeadInteraction {
+  id: string;
+  type: LeadInteractionType;
+  content: string;
+  authorName: string | null;
+  createdAt: string;
+}
+
+export const LEAD_INTERACTION_LABELS: Record<LeadInteractionType, string> = {
+  PHONE: 'Contato por Telefone',
+  WHATSAPP: 'Contato por WhatsApp',
+  EMAIL: 'Contato por E-mail',
+  VISIT_SCHEDULED: 'Visita Agendada',
+  VISIT_COMPLETED: 'Visita Realizada',
+  NOTE: 'Nota',
+  OTHER: 'Outro',
+};
+
+export const LEAD_STAGE_LABELS: Record<LeadStage, string> = {
+  NEW: 'Novos',
+  CONTACTED: 'Em Contato',
+  VISIT: 'Visita',
+  PROPOSAL: 'Proposta',
+  CLOSED_WON: 'Fechado',
+  CLOSED_LOST: 'Perdido',
+};
+
 export const LEAD_STAGES: { key: LeadStage; label: string; accent: string }[] = [
   { key: 'NEW', label: 'Novos', accent: 'border-t-sky-500' },
   { key: 'CONTACTED', label: 'Em Contato', accent: 'border-t-amber-500' },

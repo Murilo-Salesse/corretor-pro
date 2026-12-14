@@ -97,10 +97,31 @@ public class PropertyImportService {
             throw new BadRequestException("Não foi possível ler o arquivo XML: " + e.getMessage());
         }
 
-        NodeList nodes = doc.getElementsByTagName("imovel");
-        if (nodes.getLength() == 0) {
-            throw new BadRequestException("Nenhum elemento <imovel> encontrado no XML.");
+        NodeList villarealNodes = doc.getElementsByTagName("imovel");
+        if (villarealNodes.getLength() > 0) {
+            return importVillarealXml(broker, villarealNodes);
         }
+
+        NodeList vrsyncNodes = doc.getElementsByTagName("Listing");
+        if (vrsyncNodes.getLength() > 0) {
+            return importVrSyncXml(broker, vrsyncNodes);
+        }
+
+        NodeList grupoProNodes = doc.getElementsByTagName("Imovel");
+        if (grupoProNodes.getLength() > 0) {
+            return importGrupoProXml(broker, grupoProNodes);
+        }
+
+        throw new BadRequestException(
+                "Formato XML não reconhecido. Suportados: Villareal (<imovel>), VRSync/Kenlo (<Listing>) e Grupo Pro (<Imovel>).");
+    }
+
+    private ImportSummaryResponse importVillarealXml(Broker broker, NodeList nodes) {
+        List<String> errors = new ArrayList<>();
+        int imported = 0;
+        int updated = 0;
+        int skipped = 0;
+        int photosImported = 0;
 
         long currentCount = propertyRepository.countByBrokerId(broker.getId());
 
@@ -205,6 +226,244 @@ public class PropertyImportService {
         }
 
         return new ImportSummaryResponse(imported, updated, skipped, photosImported, errors);
+    }
+
+    private ImportSummaryResponse importVrSyncXml(Broker broker, NodeList nodes) {
+        List<String> errors = new ArrayList<>();
+        int imported = 0;
+        int updated = 0;
+        int skipped = 0;
+        int photosImported = 0;
+        long currentCount = propertyRepository.countByBrokerId(broker.getId());
+
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Node node = nodes.item(i);
+            if (node.getNodeType() != Node.ELEMENT_NODE) continue;
+            Element el = (Element) node;
+
+            try {
+                String code = truncate(textOf(el, "ListingID"), 20);
+                if (!StringUtils.hasText(code)) code = "VRS-" + String.format("%04d", i + 1);
+
+                Optional<Property> existingOpt = propertyRepository.findByBrokerIdAndCode(broker.getId(), code);
+                if (existingOpt.isEmpty()
+                        && broker.getPlan() == BrokerPlan.ESSENTIAL
+                        && currentCount >= ESSENTIAL_PROPERTY_LIMIT) {
+                    skipped++;
+                    errors.add("Imóvel " + code + ": limite de 30 imóveis do plano Essencial atingido.");
+                    continue;
+                }
+
+                Property property = existingOpt.orElseGet(Property::new);
+                boolean isUpdate = existingOpt.isPresent();
+                property.setBroker(broker);
+                property.setCode(code);
+
+                Element detailsEl = firstChildElement(el, "Details");
+                Element locEl = firstChildElement(el, "Location");
+
+                String rawTitle = textOf(el, "Title");
+                String rawType = detailsEl != null ? textOf(detailsEl, "PropertyType") : textOf(el, "ListingType");
+                String bairro = locEl != null ? textOf(locEl, "Neighborhood") : null;
+                String cidade = locEl != null ? textOf(locEl, "City") : null;
+                String estado = locEl != null ? textOf(locEl, "State") : null;
+
+                property.setTitle(truncate(
+                        StringUtils.hasText(rawTitle) ? rawTitle : buildFallbackTitle(rawType, bairro, cidade), 150));
+                property.setDescription(stripHtml(detailsEl != null ? textOf(detailsEl, "Description") : textOf(el, "Description")));
+                property.setType(mapVrSyncType(rawType));
+                property.setStatus(PropertyStatus.AVAILABLE);
+
+                BigDecimal salePrice = parseDecimal(detailsEl != null ? textOf(detailsEl, "ListPrice") : textOf(el, "ListPrice"));
+                BigDecimal rentPrice = parseDecimal(detailsEl != null ? textOf(detailsEl, "RentalPrice") : textOf(el, "RentalPrice"));
+                BigDecimal condoFee = parseDecimal(detailsEl != null ? textOf(detailsEl, "PropertyAdministrationFee") : null);
+                BigDecimal iptu = parseDecimal(detailsEl != null ? textOf(detailsEl, "YearlyTax") : null);
+
+                property.setSalePrice(positiveOrNull(salePrice));
+                property.setRentPrice(positiveOrNull(rentPrice));
+                property.setCondoFee(positiveOrNull(condoFee));
+                property.setPropertyTax(positiveOrNull(iptu));
+                property.setPurpose(mapVrSyncPurpose(textOf(el, "TransactionType"), property.getSalePrice(), property.getRentPrice()));
+
+                if (detailsEl != null) {
+                    property.setBedrooms(parseInt(textOf(detailsEl, "Bedrooms")));
+                    property.setSuites(parseInt(textOf(detailsEl, "Suites")));
+                    property.setBathrooms(parseInt(textOf(detailsEl, "Bathrooms")));
+                    property.setParkingSpaces(parseInt(textOf(detailsEl, "Garage")));
+                    BigDecimal living = positiveOrNull(parseDecimal(textOf(detailsEl, "LivingArea")));
+                    BigDecimal lot = positiveOrNull(parseDecimal(textOf(detailsEl, "LotArea")));
+                    property.setBuiltArea(living);
+                    property.setTotalArea(lot != null ? lot : living);
+                }
+
+                if (locEl != null) {
+                    property.setZipCode(truncate(cleanZip(textOf(locEl, "PostalCode")), 9));
+                    property.setStreet(truncate(textOf(locEl, "Address"), 150));
+                    property.setNumber(truncate(textOf(locEl, "StreetNumber"), 20));
+                    property.setComplement(truncate(textOf(locEl, "Complement"), 100));
+                    property.setNeighborhood(truncate(bairro, 100));
+                    property.setCity(truncate(StringUtils.hasText(cidade) ? cidade : "Não informada", 100));
+                    property.setState(normalizeState(estado));
+                    property.setLatitude(parseCoord(textOf(locEl, "Latitude")));
+                    property.setLongitude(parseCoord(textOf(locEl, "Longitude")));
+                } else {
+                    if (!StringUtils.hasText(property.getCity())) property.setCity("Não informada");
+                    if (!StringUtils.hasText(property.getState())) property.setState("SP");
+                }
+
+                Property saved = propertyRepository.saveAndFlush(property);
+                if (isUpdate) updated++;
+                else { imported++; currentCount++; }
+
+                List<String> photoUrls = new ArrayList<>();
+                NodeList items = el.getElementsByTagName("Item");
+                for (int j = 0; j < items.getLength(); j++) {
+                    if (items.item(j).getNodeType() != Node.ELEMENT_NODE) continue;
+                    Element itemEl = (Element) items.item(j);
+                    String medium = itemEl.getAttribute("medium");
+                    if (!StringUtils.hasText(medium) || medium.equalsIgnoreCase("image")) {
+                        String url = itemEl.getTextContent();
+                        if (StringUtils.hasText(url)) photoUrls.add(url.trim());
+                    }
+                }
+                photosImported += savePhotos(saved, photoUrls);
+            } catch (Exception ex) {
+                skipped++;
+                errors.add("Listing " + (i + 1) + ": " + ex.getMessage());
+            }
+        }
+        return new ImportSummaryResponse(imported, updated, skipped, photosImported, errors);
+    }
+
+    private ImportSummaryResponse importGrupoProXml(Broker broker, NodeList nodes) {
+        List<String> errors = new ArrayList<>();
+        int imported = 0;
+        int updated = 0;
+        int skipped = 0;
+        int photosImported = 0;
+        long currentCount = propertyRepository.countByBrokerId(broker.getId());
+
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Node node = nodes.item(i);
+            if (node.getNodeType() != Node.ELEMENT_NODE) continue;
+            Element el = (Element) node;
+
+            try {
+                String code = truncate(firstNonBlank(el, "CodigoImovel", "Codigo"), 20);
+                if (!StringUtils.hasText(code)) code = "GPR-" + String.format("%04d", i + 1);
+
+                Optional<Property> existingOpt = propertyRepository.findByBrokerIdAndCode(broker.getId(), code);
+                if (existingOpt.isEmpty()
+                        && broker.getPlan() == BrokerPlan.ESSENTIAL
+                        && currentCount >= ESSENTIAL_PROPERTY_LIMIT) {
+                    skipped++;
+                    errors.add("Imóvel " + code + ": limite de 30 imóveis do plano Essencial atingido.");
+                    continue;
+                }
+
+                Property property = existingOpt.orElseGet(Property::new);
+                boolean isUpdate = existingOpt.isPresent();
+                property.setBroker(broker);
+                property.setCode(code);
+
+                String rawTitle = firstNonBlank(el, "TituloImovel", "Titulo");
+                String rawType = firstNonBlank(el, "SubTipoImovel", "TipoImovel");
+                String bairro = textOf(el, "Bairro");
+                String cidade = textOf(el, "Cidade");
+                String estado = firstNonBlank(el, "UF", "Estado");
+
+                property.setTitle(truncate(
+                        StringUtils.hasText(rawTitle) ? rawTitle : buildFallbackTitle(rawType, bairro, cidade), 150));
+                property.setDescription(stripHtml(firstNonBlank(el, "Observacao", "Descricao")));
+                property.setType(mapPropertyType(rawType, textOf(el, "NomeCondominio")));
+                property.setStatus(mapStatus(textOf(el, "Status")));
+
+                property.setSalePrice(positiveOrNull(parseDecimal(firstNonBlank(el, "PrecoVenda", "ValorVenda"))));
+                property.setRentPrice(positiveOrNull(parseDecimal(firstNonBlank(el, "PrecoLocacao", "ValorLocacao"))));
+                property.setCondoFee(positiveOrNull(parseDecimal(firstNonBlank(el, "PrecoCondominio", "ValorCondominio"))));
+                property.setPropertyTax(positiveOrNull(parseDecimal(firstNonBlank(el, "PrecoIptuImovel", "ValorIPTU"))));
+                property.setPurpose(mapPurpose(textOf(el, "Finalidade"), property.getSalePrice(), property.getRentPrice()));
+
+                property.setBedrooms(parseInt(firstNonBlank(el, "QtdDormitorios", "Dormitorios")));
+                property.setSuites(parseInt(firstNonBlank(el, "QtdSuites", "Suites")));
+                property.setBathrooms(parseInt(firstNonBlank(el, "QtdBanheiros", "Banheiros")));
+                property.setParkingSpaces(parseInt(firstNonBlank(el, "QtdVagas", "Vagas")));
+                property.setTotalArea(positiveOrNull(parseDecimal(textOf(el, "AreaTotal"))));
+                property.setBuiltArea(positiveOrNull(parseDecimal(firstNonBlank(el, "AreaUtil", "AreaPrivativa"))));
+
+                property.setZipCode(truncate(cleanZip(textOf(el, "CEP")), 9));
+                property.setStreet(truncate(firstNonBlank(el, "Endereco", "Logradouro"), 150));
+                property.setNumber(truncate(textOf(el, "Numero"), 20));
+                property.setComplement(truncate(textOf(el, "Complemento"), 100));
+                property.setNeighborhood(truncate(bairro, 100));
+                property.setCity(truncate(StringUtils.hasText(cidade) ? cidade : "Não informada", 100));
+                property.setState(normalizeState(estado));
+                property.setLatitude(parseCoord(textOf(el, "Latitude")));
+                property.setLongitude(parseCoord(textOf(el, "Longitude")));
+
+                Property saved = propertyRepository.saveAndFlush(property);
+                if (isUpdate) updated++;
+                else { imported++; currentCount++; }
+
+                List<String> photoUrls = new ArrayList<>();
+                NodeList urlNodes = el.getElementsByTagName("URLArquivo");
+                for (int j = 0; j < urlNodes.getLength(); j++) {
+                    String url = urlNodes.item(j).getTextContent();
+                    if (StringUtils.hasText(url)) photoUrls.add(url.trim());
+                }
+                if (photoUrls.isEmpty()) {
+                    photoUrls.addAll(extractXmlPhotos(el));
+                }
+                photosImported += savePhotos(saved, photoUrls);
+            } catch (Exception ex) {
+                skipped++;
+                errors.add("Imovel " + (i + 1) + ": " + ex.getMessage());
+            }
+        }
+        return new ImportSummaryResponse(imported, updated, skipped, photosImported, errors);
+    }
+
+    private String firstNonBlank(Element el, String... tags) {
+        for (String tag : tags) {
+            String val = textOf(el, tag);
+            if (StringUtils.hasText(val)) return val;
+        }
+        return null;
+    }
+
+    private PropertyType mapVrSyncType(String raw) {
+        String norm = normalizeKey(raw);
+        if (norm.contains("apartment") || norm.contains("penthouse") || norm.contains("flat") || norm.contains("kitnet")) {
+            return PropertyType.APARTMENT;
+        }
+        if (norm.contains("condo") || norm.contains("condominium")) {
+            return PropertyType.CONDO_HOUSE;
+        }
+        if (norm.contains("land") || norm.contains("lot") || norm.contains("allotment")) {
+            return PropertyType.LAND;
+        }
+        if (norm.contains("commercial") || norm.contains("office") || norm.contains("store") || norm.contains("warehouse")) {
+            return PropertyType.COMMERCIAL;
+        }
+        if (norm.contains("farm") || norm.contains("ranch")) {
+            return PropertyType.FARM;
+        }
+        if (norm.contains("home") || norm.contains("house") || norm.contains("residential")) {
+            return PropertyType.HOUSE;
+        }
+        return mapPropertyType(raw, null);
+    }
+
+    private PropertyPurpose mapVrSyncPurpose(String raw, BigDecimal salePrice, BigDecimal rentPrice) {
+        if (salePrice != null && rentPrice != null) return PropertyPurpose.SALE_AND_RENT;
+        String norm = normalizeKey(raw);
+        if (norm.contains("sale/rent") || (norm.contains("sale") && norm.contains("rent"))) {
+            return PropertyPurpose.SALE_AND_RENT;
+        }
+        if (norm.contains("rent") && !norm.contains("sale")) {
+            return PropertyPurpose.RENT;
+        }
+        return mapPurpose(raw, salePrice, rentPrice);
     }
 
     private ImportSummaryResponse importCsv(Broker broker, MultipartFile file) {

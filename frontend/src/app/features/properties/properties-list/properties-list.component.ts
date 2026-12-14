@@ -452,6 +452,12 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
             <p class="text-sm text-slate-600">
               Envie o arquivo <strong>.xml</strong> (recomendado — importa todas as fotos e descrições) ou <strong>.csv</strong> exportado do seu sistema atual. Imóveis com o mesmo código serão atualizados automaticamente.
             </p>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700 font-medium">Villareal XML</span>
+              <span class="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700 font-medium">VRSync / Kenlo / VivaReal</span>
+              <span class="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700 font-medium">Grupo Pro XML</span>
+              <span class="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700 font-medium">Planilha CSV</span>
+            </div>
 
             <label
               class="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-slate-300 hover:border-[#CFA041] rounded-sm p-6 text-center cursor-pointer transition-colors bg-slate-50/60"

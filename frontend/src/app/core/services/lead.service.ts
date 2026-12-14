@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Lead, LeadRequest, LeadStage, PublicLeadRequest } from '../models/lead.models';
+import { Lead, LeadInteraction, LeadInteractionType, LeadRequest, LeadStage, PublicLeadRequest } from '../models/lead.models';
 
 @Injectable({ providedIn: 'root' })
 export class LeadService {
@@ -32,5 +32,17 @@ export class LeadService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
+  listInteractions(leadId: string): Observable<LeadInteraction[]> {
+    return this.http.get<LeadInteraction[]>(`${this.apiUrl}/${leadId}/interactions`);
+  }
+
+  addInteraction(leadId: string, type: LeadInteractionType, content: string): Observable<LeadInteraction> {
+    return this.http.post<LeadInteraction>(`${this.apiUrl}/${leadId}/interactions`, { type, content });
+  }
+
+  deleteInteraction(leadId: string, interactionId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${leadId}/interactions/${interactionId}`);
   }
 }

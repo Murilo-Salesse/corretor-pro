@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CalendarDays, ChevronLeft, ChevronRight, List, LucideAngularModule } from 'lucide-angular';
 import { Lead } from '../../core/models/lead.models';
 import { PropertySummary } from '../../core/models/property.models';
 import { Visit, VisitStatus } from '../../core/models/visit.models';
@@ -17,7 +18,7 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
 @Component({
   selector: 'app-visits',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, AppSelectComponent, AppDatePickerComponent],
+  imports: [ReactiveFormsModule, DatePipe, AppSelectComponent, AppDatePickerComponent, LucideAngularModule],
   template: `
     <div class="space-y-6 animate-fade-up">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -82,26 +83,147 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
         </form>
       }
 
-      <!-- Status Filter -->
-      <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-        @for (f of filters; track f.key) {
+      <!-- Status Filter + View Mode Toggle -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          @for (f of filters; track f.key) {
+            <button
+              type="button"
+              (click)="statusFilter.set(f.key)"
+              class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors whitespace-nowrap text-center"
+              [class]="statusFilter() === f.key ? 'bg-[#1B2430] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#CFA041]'"
+            >
+              {{ f.label }}
+            </button>
+          }
+        </div>
+
+        <div class="inline-flex rounded-sm border border-slate-200 bg-white p-0.5 self-start sm:self-auto">
           <button
             type="button"
-            (click)="statusFilter.set(f.key)"
-            class="px-3.5 py-2 rounded-sm text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors whitespace-nowrap text-center"
-            [class]="statusFilter() === f.key ? 'bg-[#1B2430] text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#CFA041]'"
+            (click)="viewMode.set('list')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold cursor-pointer transition-colors"
+            [class]="viewMode() === 'list' ? 'bg-[#1B2430] text-white' : 'text-slate-600 hover:text-[#1B2430]'"
           >
-            {{ f.label }}
+            <lucide-icon [img]="ListIcon" class="w-3.5 h-3.5" />
+            Lista
           </button>
-        }
+          <button
+            type="button"
+            (click)="viewMode.set('calendar')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-xs font-semibold cursor-pointer transition-colors"
+            [class]="viewMode() === 'calendar' ? 'bg-[#1B2430] text-white' : 'text-slate-600 hover:text-[#1B2430]'"
+          >
+            <lucide-icon [img]="CalendarDaysIcon" class="w-3.5 h-3.5" />
+            Agenda
+          </button>
+        </div>
       </div>
 
-      <!-- Visits List -->
+      <!-- Visits Content -->
       @if (loading()) {
         <div class="space-y-3">
           @for (n of [1, 2, 3]; track n) {
             <div class="bg-white border border-slate-200 rounded-sm h-24 animate-pulse"></div>
           }
+        </div>
+      } @else if (viewMode() === 'calendar') {
+        <!-- Weekly Calendar View -->
+        <div class="bg-white border border-slate-200 rounded-sm shadow-xs overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 bg-slate-50/70">
+            <button
+              type="button"
+              (click)="goToToday()"
+              class="px-3 py-1.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-xs font-semibold text-[#1B2430] cursor-pointer"
+            >
+              Voltar para hoje
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="shiftWeek(-1)"
+                class="p-1.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 cursor-pointer"
+                title="Semana anterior"
+              >
+                <lucide-icon [img]="ChevronLeftIcon" class="w-4 h-4" />
+              </button>
+              <span class="text-sm font-semibold text-[#1B2430] min-w-[200px] text-center">
+                {{ weekRangeLabel() }}
+              </span>
+              <button
+                type="button"
+                (click)="shiftWeek(1)"
+                class="p-1.5 rounded-sm border border-slate-300 bg-white hover:border-[#CFA041] text-slate-700 cursor-pointer"
+                title="Próxima semana"
+              >
+                <lucide-icon [img]="ChevronRightIcon" class="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <div class="min-w-[760px]">
+              <!-- Day headers -->
+              <div class="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-slate-200 bg-slate-50/40">
+                <div class="p-2 text-[11px] font-semibold text-slate-400 text-center">HORA</div>
+                @for (day of weekDays(); track day.isoDate) {
+                  <div
+                    class="p-2.5 text-center border-l border-slate-200"
+                    [class]="day.isToday ? 'bg-[#CFA041]/10' : ''"
+                  >
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ day.shortName }}</div>
+                    <div
+                      class="text-lg font-semibold mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-full"
+                      [class]="day.isToday ? 'bg-[#CFA041] text-white' : 'text-[#1B2430]'"
+                    >
+                      {{ day.dayNumber }}
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Hour rows -->
+              @for (hour of calendarHours; track hour) {
+                <div class="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-slate-100 min-h-[58px]">
+                  <div class="p-2 text-[11px] font-medium text-slate-400 text-center border-r border-slate-100">
+                    {{ hour }}:00
+                  </div>
+                  @for (day of weekDays(); track day.isoDate) {
+                    <div class="p-1 border-l border-slate-100 space-y-1">
+                      @for (v of visitsForSlot(day.isoDate, hour); track v.id) {
+                        <div
+                          class="p-1.5 rounded-sm border-l-3 text-[11px] leading-tight shadow-2xs"
+                          [class]="calendarCardClass(v)"
+                        >
+                          <div class="font-semibold truncate">{{ v.visitorName }}</div>
+                          <div class="text-[10px] opacity-80 truncate">{{ v.scheduledAt | date:'HH:mm' }} • {{ v.propertyCode }}</div>
+                          @if (v.status === 'SCHEDULED') {
+                            <div class="flex items-center gap-1.5 mt-1">
+                              <button
+                                type="button"
+                                (click)="setStatus(v, 'COMPLETED')"
+                                class="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                              >
+                                ✓ Feita
+                              </button>
+                              <button
+                                type="button"
+                                (click)="setStatus(v, 'CANCELLED')"
+                                class="text-[10px] text-slate-500 hover:underline cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
         </div>
       } @else if (filteredVisits().length === 0) {
         <div class="bg-white border border-slate-200 rounded-sm p-12 text-center text-sm text-slate-500">
@@ -212,6 +334,85 @@ export class VisitsComponent implements OnInit {
   readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly statusFilter = signal<'ALL' | VisitStatus>('ALL');
+  readonly viewMode = signal<'list' | 'calendar'>('list');
+  readonly weekStart = signal<Date>(this.getMonday(new Date()));
+
+  readonly CalendarDaysIcon = CalendarDays;
+  readonly ListIcon = List;
+  readonly ChevronLeftIcon = ChevronLeft;
+  readonly ChevronRightIcon = ChevronRight;
+  readonly calendarHours = ['08', '09', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
+
+  readonly weekDays = computed(() => {
+    const start = this.weekStart();
+    const todayIso = this.toIsoDate(new Date());
+    const names = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+    return names.map((shortName, idx) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + idx);
+      const isoDate = this.toIsoDate(d);
+      return { shortName, dayNumber: d.getDate(), isoDate, isToday: isoDate === todayIso };
+    });
+  });
+
+  readonly weekRangeLabel = computed(() => {
+    const start = this.weekStart();
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const fmt = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+    return `${fmt(start)} – ${fmt(end)} de ${end.getFullYear()}`;
+  });
+
+  goToToday(): void {
+    this.weekStart.set(this.getMonday(new Date()));
+  }
+
+  shiftWeek(deltaWeeks: number): void {
+    const next = new Date(this.weekStart());
+    next.setDate(next.getDate() + deltaWeeks * 7);
+    this.weekStart.set(next);
+  }
+
+  visitsForSlot(isoDate: string, hourStr: string): Visit[] {
+    const targetHour = Number(hourStr);
+    return this.filteredVisits().filter((v) => {
+      const d = new Date(v.scheduledAt);
+      if (this.toIsoDate(d) !== isoDate) return false;
+      const h = d.getHours();
+      if (targetHour === 8 && h < 8) return true;
+      if (targetHour === 19 && h >= 19) return true;
+      return h === targetHour;
+    });
+  }
+
+  calendarCardClass(v: Visit): string {
+    if (v.status === 'COMPLETED') {
+      return 'bg-emerald-50 border-emerald-500 text-emerald-900';
+    }
+    if (v.status === 'CANCELLED') {
+      return 'bg-slate-100 border-slate-400 text-slate-500 line-through';
+    }
+    const isOverdue = new Date(v.scheduledAt).getTime() < Date.now();
+    if (isOverdue) {
+      return 'bg-red-50 border-red-500 text-red-900';
+    }
+    return 'bg-amber-50 border-[#CFA041] text-[#1B2430]';
+  }
+
+  private getMonday(date: Date): Date {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = d.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  private toIsoDate(d: Date): string {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
 
   readonly filters: { key: 'ALL' | VisitStatus; label: string }[] = [
     { key: 'ALL', label: 'Todas' },
