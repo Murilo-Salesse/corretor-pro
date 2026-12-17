@@ -16,6 +16,7 @@ import { PropertiesListComponent } from './features/properties/properties-list/p
 import { PropertyFormComponent } from './features/properties/property-form/property-form.component';
 import { PublicPortalComponent } from './features/properties/public-portal/public-portal.component';
 import { PublicPropertyComponent } from './features/properties/public-property/public-property.component';
+import { SubscriptionComponent } from './features/subscription/subscription.component';
 import { TeamComponent } from './features/team/team.component';
 import { VisitsComponent } from './features/visits/visits.component';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
@@ -44,6 +45,7 @@ export const routes: Routes = [
       { path: 'team', component: TeamComponent, canActivate: [brokerOnlyGuard] },
       { path: 'metrics', component: MetricsComponent, canActivate: [brokerOnlyGuard] },
       { path: 'profile', component: ProfileComponent },
+      { path: 'subscription', component: SubscriptionComponent },
       { path: 'admin/brokers', component: AdminBrokersComponent, canActivate: [adminGuard] },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

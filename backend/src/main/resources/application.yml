@@ -40,6 +40,12 @@ app:
   notifications:
     resend-api-key: ${RESEND_API_KEY:}
     from-email: ${MAIL_FROM:Kaza <onboarding@resend.dev>}
+  asaas:
+    api-key: ${ASAAS_API_KEY:}
+    base-url: ${ASAAS_BASE_URL:https://api-sandbox.asaas.com/v3}
+    webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
+    trial-days: 5
+    overdue-grace-days: 7
   # First ADMIN, created on startup only if no ADMIN exists.
   # Local defaults below; in production set ADMIN_EMAIL / ADMIN_PASSWORD before the first boot.
   bootstrap-admin:

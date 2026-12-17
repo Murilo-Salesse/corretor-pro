@@ -33,4 +33,8 @@ public interface BrokerRepository extends JpaRepository<Broker, UUID> {
     java.util.List<Broker> findAllByAgencyIdOrderByCreatedAtDesc(UUID agencyId);
 
     Optional<Broker> findByIdAndAgencyId(UUID id, UUID agencyId);
+
+    Optional<Broker> findByAsaasCustomerId(String asaasCustomerId);
+
+    Optional<Broker> findByAsaasSubscriptionId(String asaasSubscriptionId);
 }

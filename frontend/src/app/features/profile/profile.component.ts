@@ -33,13 +33,23 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
 
         @if (auth.broker(); as broker) {
           @if (!auth.isAdmin()) {
-            <a
-              [routerLink]="['/corretor', broker.slug || broker.id]"
-              target="_blank"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
-            >
-              Ver meu portal ↗
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (!broker.agencyId) {
+                <a
+                  routerLink="/subscription"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                >
+                  Minha Assinatura
+                </a>
+              }
+              <a
+                [routerLink]="['/corretor', broker.slug || broker.id]"
+                target="_blank"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm border border-[#1B2430] text-[#1B2430] hover:bg-[#1B2430] hover:text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+              >
+                Ver meu portal ↗
+              </a>
+            </div>
           }
         }
       </div>

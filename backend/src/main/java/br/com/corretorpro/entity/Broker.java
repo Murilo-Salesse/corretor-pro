@@ -2,6 +2,7 @@ package br.com.corretorpro.entity;
 
 import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
+import br.com.corretorpro.entity.enums.SubscriptionStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -114,6 +115,29 @@ public class Broker extends BaseEntity {
     /** Commission rate (%) defined by the agency owner for this team member. */
     @Column(name = "default_commission_rate", precision = 5, scale = 2)
     private java.math.BigDecimal defaultCommissionRate;
+
+    // ---- Asaas billing & subscription ----
+    @Column(name = "cpf_cnpj", length = 20)
+    private String cpfCnpj;
+
+    @Column(name = "asaas_customer_id", length = 60)
+    private String asaasCustomerId;
+
+    @Column(name = "asaas_subscription_id", length = 60)
+    private String asaasSubscriptionId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "subscription_status", nullable = false, length = 20)
+    private SubscriptionStatus subscriptionStatus = SubscriptionStatus.TRIAL;
+
+    @Column(name = "next_due_date")
+    private java.time.LocalDate nextDueDate;
+
+    @Column(name = "overdue_since")
+    private java.time.LocalDate overdueSince;
+
+    @Column(name = "payment_link", length = 500)
+    private String paymentLink;
 
     // ---- WhatsApp widget attendants & SEO / Marketing ----
     @Column(name = "attendants_json", columnDefinition = "TEXT")

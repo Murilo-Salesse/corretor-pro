@@ -3,6 +3,7 @@ package br.com.corretorpro.dto.response;
 import br.com.corretorpro.entity.Broker;
 import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.BrokerRole;
+import br.com.corretorpro.entity.enums.SubscriptionStatus;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -45,6 +46,11 @@ public record BrokerResponse(
         String ogImageUrl,
         String googleAnalyticsId,
         String metaPixelId,
+        String cpfCnpj,
+        SubscriptionStatus subscriptionStatus,
+        java.time.LocalDate nextDueDate,
+        java.time.LocalDate overdueSince,
+        String paymentLink,
         OffsetDateTime createdAt
 ) {
     public static BrokerResponse from(Broker broker) {
@@ -86,6 +92,11 @@ public record BrokerResponse(
                 broker.getOgImageUrl(),
                 broker.getGoogleAnalyticsId(),
                 broker.getMetaPixelId(),
+                broker.getCpfCnpj(),
+                broker.getSubscriptionStatus() != null ? broker.getSubscriptionStatus() : SubscriptionStatus.TRIAL,
+                broker.getNextDueDate(),
+                broker.getOverdueSince(),
+                broker.getPaymentLink(),
                 broker.getCreatedAt()
         );
     }
