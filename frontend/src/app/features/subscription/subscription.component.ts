@@ -198,7 +198,7 @@ export class SubscriptionComponent implements OnInit {
       name: 'Essencial',
       price: 69,
       description: 'Ideal para corretor autônomo começando.',
-      features: ['Até 30 imóveis ativos', 'Portal público padrão Kaza', 'Lista de leads e agenda de visitas'],
+      features: ['Até 300 imóveis ativos', 'Portal público padrão Kaza', 'Lista de leads e agenda de visitas'],
     },
     {
       key: 'PRO',

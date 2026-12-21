@@ -575,7 +575,7 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
       cta: 'Testar 5 dias grátis',
       featured: false,
       features: [
-        'Até 30 imóveis ativos (venda e aluguel)',
+        'Até 300 imóveis ativos (venda e aluguel)',
         'Portal público Kaza + páginas com prévia no WhatsApp',
         'BioLink (Linktree imobiliário) para a bio do Instagram',
         'Mapa interativo, visão Satélite e Simulador de Financiamento',
