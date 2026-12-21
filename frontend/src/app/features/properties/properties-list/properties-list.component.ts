@@ -478,6 +478,24 @@ import { AppSelectComponent, SelectOption } from '../../../shared/components/app
               />
             </label>
 
+            @if (importing()) {
+              <div class="p-4 rounded-sm bg-[#F6F7F9] border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-[#1B2430]">{{ importStageLabel() }}</span>
+                  <span class="font-bold text-[#CFA041]">{{ importProgress() }}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div
+                    class="h-full bg-[#CFA041] rounded-full transition-all duration-300 ease-out"
+                    [style.width.%]="importProgress()"
+                  ></div>
+                </div>
+                <p class="text-[11px] text-slate-500">
+                  Não feche esta janela — estamos processando os imóveis e fotos do arquivo.
+                </p>
+              </div>
+            }
+
             @if (importResult(); as res) {
               <div class="p-4 rounded-sm bg-emerald-50 border border-emerald-200 space-y-2 text-xs text-emerald-900">
                 <div class="font-semibold text-sm text-emerald-800">Importação concluída!</div>
@@ -555,6 +573,9 @@ export class PropertiesListComponent implements OnInit {
   readonly properties = signal<PropertySummary[]>([]);
   readonly totalElements = signal(0);
   readonly loading = signal(true);
+  readonly importProgress = signal(0);
+  readonly importStageLabel = signal('Enviando arquivo...');
+  private importTimer: ReturnType<typeof setInterval> | null = null;
   readonly copiedId = signal<string | null>(null);
   readonly portalCopied = signal(false);
   readonly bioCopied = signal(false);
@@ -685,15 +706,43 @@ export class PropertiesListComponent implements OnInit {
     const file = this.selectedFile();
     if (!file) return;
     this.importing.set(true);
+    this.importProgress.set(12);
+    this.importStageLabel.set('Enviando arquivo...');
+
+    if (this.importTimer) clearInterval(this.importTimer);
+    this.importTimer = setInterval(() => {
+      const current = this.importProgress();
+      if (current < 90) {
+        const next = Math.min(90, current + (current < 50 ? 12 : 5));
+        this.importProgress.set(next);
+        if (next >= 35 && next < 70) {
+          this.importStageLabel.set('Processando imóveis e descrições...');
+        } else if (next >= 70) {
+          this.importStageLabel.set('Importando fotos e finalizando...');
+        }
+      }
+    }, 350);
+
     this.propertyService.importFile(file).subscribe({
       next: (res) => {
-        this.importing.set(false);
-        this.importResult.set(res);
-        this.ui.success(`Importação concluída: ${res.imported} novo(s), ${res.updated} atualizado(s).`);
-        this.loadProperties();
+        if (this.importTimer) clearInterval(this.importTimer);
+        this.importProgress.set(100);
+        this.importStageLabel.set('Concluído!');
+        setTimeout(() => {
+          this.importing.set(false);
+          this.importModalOpen.set(false);
+          this.selectedFile.set(null);
+          this.importProgress.set(0);
+          this.ui.success(
+            `Importação concluída: ${res.imported} novo(s), ${res.updated} atualizado(s) e ${res.photosImported} foto(s)!`,
+          );
+          this.loadProperties();
+        }, 350);
       },
       error: (err) => {
+        if (this.importTimer) clearInterval(this.importTimer);
         this.importing.set(false);
+        this.importProgress.set(0);
         this.ui.error(err?.error?.message || 'Não foi possível importar o arquivo.');
       },
     });
