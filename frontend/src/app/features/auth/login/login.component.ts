@@ -65,9 +65,8 @@ interface PricingTier {
 
             <!-- Right CTA + Mobile Toggle -->
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                (click)="focusLogin()"
+              <a
+                routerLink="/entrar"
                 class="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] active:scale-[0.98] text-white text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -75,7 +74,7 @@ interface PricingTier {
                 </svg>
                 <span class="hidden sm:inline">Área do Corretor</span>
                 <span class="sm:hidden">Entrar</span>
-              </button>
+              </a>
 
               <button
                 type="button"
@@ -110,35 +109,34 @@ interface PricingTier {
       >
         <div class="absolute inset-0 bg-gradient-to-br from-[#1B2430]/80 via-black/50 to-[#1B2430]/75"></div>
 
-        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full grid lg:grid-cols-12 gap-10 items-center">
-          <!-- Left Copy -->
-          <div class="lg:col-span-7 space-y-5 text-white">
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full">
+          <div class="max-w-3xl space-y-6 text-white">
             <span class="inline-block px-3 py-1 rounded-sm bg-white/10 border border-white/15 text-[#CFA041] text-[11px] font-semibold uppercase tracking-[0.2em] animate-fade-up">
               Plataforma Completa • Site + CRM + BioLink
             </span>
-            <h1 class="text-4xl sm:text-5xl font-light tracking-tight leading-tight animate-fade-up delay-100">
+            <h1 class="text-4xl sm:text-6xl font-light tracking-tight leading-[1.12] animate-fade-up delay-100">
               Venda mais imóveis com seu <span class="font-semibold text-[#CFA041]">site próprio</span> e CRM inteligente
             </h1>
-            <p class="text-base sm:text-lg text-white/85 max-w-xl font-light leading-relaxed animate-fade-up delay-200">
+            <p class="text-base sm:text-lg text-white/85 max-w-2xl font-light leading-relaxed animate-fade-up delay-200">
               Portal com seu domínio, botão de WhatsApp que cria leads no funil automaticamente, BioLink para o Instagram, agenda semanal e importação de imóveis em 1 clique.
             </p>
             <div class="flex flex-wrap items-center gap-3 pt-2 animate-fade-up delay-300">
               <a
                 href="#planos"
                 (click)="scrollTo($event, 'planos')"
-                class="px-6 py-3 bg-[#CFA041] hover:bg-[#b88c35] hover:-translate-y-0.5 text-white text-xs font-semibold tracking-widest uppercase transition-all duration-200 shadow-md"
+                class="px-7 py-3.5 bg-[#CFA041] hover:bg-[#b88c35] hover:-translate-y-0.5 text-white text-xs font-semibold tracking-widest uppercase transition-all duration-200 shadow-md"
               >
                 Ver Planos e Começar
               </a>
               <a
                 href="#recursos"
                 (click)="scrollTo($event, 'recursos')"
-                class="px-6 py-3 border border-white text-white text-xs font-semibold tracking-widest uppercase hover:bg-white hover:text-[#1B2430] transition-all duration-200"
+                class="px-7 py-3.5 border border-white text-white text-xs font-semibold tracking-widest uppercase hover:bg-white hover:text-[#1B2430] transition-all duration-200"
               >
                 Conheça os Recursos
               </a>
             </div>
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 text-xs text-white/80 animate-fade-up delay-300">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs text-white/80 animate-fade-up delay-300">
               <span class="inline-flex items-center gap-1.5">
                 <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4 text-[#CFA041]" />
                 Importe sua carteira via XML/CSV
@@ -151,71 +149,6 @@ interface PricingTier {
                 <lucide-icon [img]="CheckCircle2Icon" class="w-4 h-4 text-[#CFA041]" />
                 Sem taxa de implantação
               </span>
-            </div>
-          </div>
-
-          <!-- Right Clean White Login Card -->
-          <div class="lg:col-span-5 animate-fade-up delay-300">
-            <div class="bg-white rounded-sm shadow-2xl p-6 sm:p-8 border-t-4 border-[#CFA041]">
-              <div class="mb-6">
-                <h2 class="text-xl font-semibold text-[#1B2430]">Área do Corretor</h2>
-                <p class="text-sm text-slate-500 mt-1">
-                  Entre com seu e-mail e senha para acessar o painel.
-                </p>
-              </div>
-
-              <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4">
-                @if (errorMessage()) {
-                  <div class="rounded-sm bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700">
-                    {{ errorMessage() }}
-                  </div>
-                }
-
-                <div class="space-y-1.5">
-                  <label for="email" class="text-xs font-semibold uppercase tracking-wider text-slate-600">E-mail</label>
-                  <input
-                    z-input
-                    id="email"
-                    type="email"
-                    formControlName="email"
-                    placeholder="seu@email.com"
-                    autocomplete="email"
-                    class="w-full rounded-sm border-slate-300 text-slate-800"
-                  />
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="password" class="text-xs font-semibold uppercase tracking-wider text-slate-600">Senha</label>
-                  <div class="relative">
-                    <input
-                      z-input
-                      id="password"
-                      [type]="showPassword() ? 'text' : 'password'"
-                      formControlName="password"
-                      placeholder="••••••••"
-                      autocomplete="current-password"
-                      class="w-full pr-10 rounded-sm border-slate-300 text-slate-800"
-                    />
-                    <button
-                      type="button"
-                      (click)="showPassword.set(!showPassword())"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  class="w-full py-2.5 rounded-sm bg-[#CFA041] hover:bg-[#b88c35] active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold uppercase tracking-wider transition-all cursor-pointer"
-                  [disabled]="loading() || form.invalid"
-                >
-                  {{ loading() ? 'Entrando...' : 'Entrar' }}
-                </button>
-              </form>
             </div>
           </div>
         </div>

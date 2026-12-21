@@ -3,6 +3,7 @@ import { adminGuard, authGuard, brokerOnlyGuard, changePasswordGuard, guestGuard
 import { AdminBrokersComponent } from './features/admin/admin-brokers/admin-brokers.component';
 import { ChangePasswordComponent } from './features/auth/change-password/change-password.component';
 import { LoginComponent } from './features/auth/login/login.component';
+import { SigninComponent } from './features/auth/signin/signin.component';
 import { SignupComponent } from './features/auth/signup/signup.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { FinanceComponent } from './features/finance/finance.component';
@@ -24,6 +25,7 @@ import { MainLayoutComponent } from './layout/main-layout/main-layout.component'
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
+  { path: 'entrar', component: SigninComponent, canActivate: [guestGuard] },
   { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
   { path: 'change-password', component: ChangePasswordComponent, canActivate: [changePasswordGuard] },
   { path: 'p/:id', component: PublicPropertyComponent },
