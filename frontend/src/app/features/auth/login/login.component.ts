@@ -378,7 +378,7 @@ interface PricingTier {
 
       <!-- Pricing Section (Planos) -->
       <section id="planos" class="py-20 bg-[#F6F7F9] border-t border-slate-200/70">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
           <div class="text-center max-w-2xl mx-auto mb-10 reveal">
             <span class="text-xs font-semibold uppercase tracking-[0.2em] text-[#CFA041]">Planos Transparentes</span>
             <h2 class="text-3xl sm:text-4xl font-light text-[#1B2430] mt-2">Escolha o plano ideal para sua carteira</h2>
@@ -412,7 +412,7 @@ interface PricingTier {
             </div>
           </div>
 
-          <div class="grid md:grid-cols-3 gap-6 items-stretch">
+          <div class="grid lg:grid-cols-3 gap-7 items-stretch">
             @for (tier of pricingTiers(); track tier.name) {
               <div
                 class="reveal relative flex flex-col rounded-sm transition-all duration-300"
@@ -426,7 +426,7 @@ interface PricingTier {
                   </span>
                 }
 
-                <div class="p-6 border-b" [class]="tier.featured ? 'border-white/10' : 'border-slate-100'">
+                <div class="p-7 border-b" [class]="tier.featured ? 'border-white/10' : 'border-slate-100'">
                   <h3 class="text-sm font-bold uppercase tracking-widest" [class]="tier.featured ? 'text-[#CFA041]' : 'text-[#1B2430]'">
                     {{ tier.name }}
                   </h3>
