@@ -2,6 +2,7 @@ package br.com.corretorpro.controller;
 
 import br.com.corretorpro.dto.request.ChangePasswordRequest;
 import br.com.corretorpro.dto.request.LoginRequest;
+import br.com.corretorpro.dto.request.RegisterRequest;
 import br.com.corretorpro.dto.request.UpdateProfileRequest;
 import br.com.corretorpro.dto.response.AuthResponse;
 import br.com.corretorpro.dto.response.BrokerResponse;
@@ -29,6 +30,12 @@ public class AuthController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+        return authService.register(request);
     }
 
     /** Returns the logged-in broker (requires a valid token). */

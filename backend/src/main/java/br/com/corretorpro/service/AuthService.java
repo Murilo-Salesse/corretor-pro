@@ -2,10 +2,13 @@ package br.com.corretorpro.service;
 
 import br.com.corretorpro.dto.request.ChangePasswordRequest;
 import br.com.corretorpro.dto.request.LoginRequest;
+import br.com.corretorpro.dto.request.RegisterRequest;
 import br.com.corretorpro.dto.request.UpdateProfileRequest;
 import br.com.corretorpro.dto.response.AuthResponse;
 import br.com.corretorpro.dto.response.BrokerResponse;
 import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.enums.BrokerRole;
+import br.com.corretorpro.entity.enums.SubscriptionStatus;
 import br.com.corretorpro.exception.BadRequestException;
 import br.com.corretorpro.exception.ConflictException;
 import br.com.corretorpro.exception.InvalidCredentialsException;
@@ -29,6 +32,54 @@ public class AuthService {
     private final BrokerRepository brokerRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final AsaasClient asaasClient;
+    private final SubscriptionService subscriptionService;
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String email = BrokerService.normalizeEmail(request.email());
+        if (brokerRepository.existsByEmail(email)) {
+            throw new ConflictException("Já existe uma conta cadastrada com este e-mail");
+        }
+        String cleanDoc = request.cpfCnpj().replaceAll("\\D", "");
+        if (cleanDoc.length() != 11 && cleanDoc.length() != 14) {
+            throw new BadRequestException("Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido");
+        }
+
+        Broker broker = new Broker();
+        broker.setName(request.name().trim());
+        broker.setEmail(email);
+        broker.setPasswordHash(passwordEncoder.encode(request.password()));
+        broker.setPhone(request.phone().trim());
+        broker.setCpfCnpj(cleanDoc);
+        broker.setRole(BrokerRole.BROKER);
+        broker.setPlan(request.plan());
+        broker.setActive(true);
+        broker.setMustChangePassword(false);
+        broker.setSubscriptionStatus(SubscriptionStatus.TRIAL);
+        java.time.LocalDate firstDueDate = java.time.LocalDate.now().plusDays(5);
+        broker.setNextDueDate(firstDueDate);
+
+        if (asaasClient.isConfigured()) {
+            String customerId = asaasClient.createCustomer(
+                    broker.getName(), broker.getEmail(), broker.getPhone(), cleanDoc
+            );
+            AsaasClient.CreatedSubscription created = asaasClient.createSubscription(
+                    customerId,
+                    "Assinatura Kaza - Plano " + request.plan().name(),
+                    subscriptionService.priceForPlan(request.plan()),
+                    firstDueDate,
+                    request.billingType()
+            );
+            broker.setAsaasCustomerId(customerId);
+            broker.setAsaasSubscriptionId(created.subscriptionId());
+            broker.setPaymentLink(created.paymentLink());
+        }
+
+        Broker saved = brokerRepository.saveAndFlush(broker);
+        IssuedToken token = tokenService.generate(saved);
+        return AuthResponse.bearer(token.value(), token.expiresAt(), BrokerResponse.from(saved));
+    }
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {

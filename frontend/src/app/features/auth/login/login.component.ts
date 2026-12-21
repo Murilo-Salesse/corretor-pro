@@ -459,8 +459,8 @@ interface PricingTier {
                   </div>
 
                   <a
-                    href="#contato"
-                    (click)="scrollTo($event, 'contato')"
+                    [routerLink]="['/signup']"
+                    [queryParams]="{ plan: tier.planKey }"
                     class="w-full py-2.5 rounded-sm text-center text-xs font-semibold uppercase tracking-widest transition-colors"
                     [class]="tier.featured
                       ? 'bg-[#CFA041] hover:bg-[#b88c35] text-white'

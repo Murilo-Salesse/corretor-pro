@@ -39,9 +39,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         int limit = 0;
         String bucketPrefix = null;
 
-        if ("/api/auth/login".equals(uri)) {
+        if ("/api/auth/login".equals(uri) || "/api/auth/register".equals(uri)) {
             limit = LOGIN_LIMIT;
-            bucketPrefix = "login:";
+            bucketPrefix = "auth:";
         } else if (uri.startsWith("/api/public/properties/") && uri.endsWith("/leads")) {
             limit = PUBLIC_LEAD_LIMIT;
             bucketPrefix = "lead:";

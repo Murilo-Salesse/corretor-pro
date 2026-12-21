@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { clearApiCache } from '../interceptors/cache.interceptor';
-import { AuthResponse, Broker, ChangePasswordRequest, LoginRequest, UpdateProfileRequest } from '../models/auth.models';
+import { AuthResponse, Broker, ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateProfileRequest } from '../models/auth.models';
 
 const TOKEN_KEY = 'corretorpro_token';
 const BROKER_KEY = 'corretorpro_broker';
@@ -26,6 +26,17 @@ export class AuthService {
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, request).pipe(
+      tap((response) => {
+        localStorage.setItem(TOKEN_KEY, response.accessToken);
+        localStorage.setItem(BROKER_KEY, JSON.stringify(response.broker));
+        this._token.set(response.accessToken);
+        this._broker.set(response.broker);
+      }),
+    );
+  }
+
+  register(request: RegisterRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, request).pipe(
       tap((response) => {
         localStorage.setItem(TOKEN_KEY, response.accessToken);
         localStorage.setItem(BROKER_KEY, JSON.stringify(response.broker));
