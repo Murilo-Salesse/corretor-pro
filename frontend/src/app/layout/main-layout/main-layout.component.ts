@@ -1,13 +1,23 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   BarChart3,
   Building2,
   CalendarCheck,
+  ChevronRight,
+  CreditCard,
+  ExternalLink,
+  FileText,
+  LayoutDashboard,
+  LogOut,
   LucideAngularModule,
+  Menu,
   Shield,
   User,
   Users,
+  UsersRound,
+  Wallet,
+  X,
 } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
 import { LeadService } from '../../core/services/lead.service';
@@ -19,188 +29,589 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-log
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, BrandLogoComponent, LucideAngularModule],
   template: `
-    <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
-      <header class="sticky top-0 z-40 bg-[#1B2430] text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-6">
-            <a [routerLink]="auth.isAdmin() ? '/admin/brokers' : '/dashboard'" class="hover:opacity-90 transition-opacity">
-              <app-brand-logo theme="dark" size="sm" />
-            </a>
+    <div class="min-h-screen flex bg-[#F6F7F9] text-slate-800">
+      <!-- Desktop Fixed Sidebar -->
+      <aside
+        aria-label="Menu principal"
+        class="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 bg-[#1B2230] text-white border-r border-white/10 z-40"
+      >
+        <!-- Brand Header -->
+        <div class="h-16 px-5 flex items-center border-b border-white/10 shrink-0">
+          <a
+            [routerLink]="auth.isAdmin() ? '/admin/brokers' : '/dashboard'"
+            class="hover:opacity-90 transition-opacity"
+          >
+            <app-brand-logo theme="dark" size="sm" />
+          </a>
+        </div>
 
-            <nav class="hidden sm:flex items-center gap-1 text-sm font-medium">
-              @if (auth.isAdmin()) {
+        <!-- User Profile Card -->
+        @if (auth.broker(); as broker) {
+          <div class="px-4 py-4 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-3 p-2 rounded-lg bg-white/[0.04] border border-white/[0.06]">
+              @if (broker.logoUrl) {
+                <img
+                  [src]="broker.logoUrl"
+                  [alt]="broker.name"
+                  class="h-10 w-10 rounded-full object-cover shrink-0 ring-2 ring-[#C9A24B]/40 bg-white"
+                />
+              } @else {
+                <div
+                  class="h-10 w-10 rounded-full shrink-0 bg-[#C9A24B]/20 text-[#C9A24B] ring-1 ring-[#C9A24B]/40 flex items-center justify-center font-bold text-sm"
+                >
+                  {{ initials() }}
+                </div>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-white truncate leading-tight">{{ broker.name }}</p>
+                <p class="text-[11px] text-slate-400 truncate mt-0.5">{{ broker.email }}</p>
+                <span
+                  class="inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[#C9A24B]/15 text-[#C9A24B]"
+                >
+                  {{ planLabel() }}
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Navigation -->
+        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" role="navigation">
+          @if (auth.isAdmin()) {
+            <div>
+              <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                Administração
+              </p>
+              <div class="space-y-1">
                 <a
                   routerLink="/admin/brokers"
-                  routerLinkActive="bg-[#CFA041] text-white"
-                  class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
                 >
-                  Painel Admin (SaaS)
+                  <lucide-icon [img]="ShieldIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Painel Admin (SaaS)</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
                 </a>
                 <a
                   routerLink="/profile"
-                  routerLinkActive="bg-[#CFA041] text-white"
-                  class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
                 >
-                  Minha Conta
+                  <lucide-icon [img]="UserIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Minha Conta</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+              </div>
+            </div>
+          } @else {
+            <!-- Operação -->
+            <div>
+              <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                Operação
+              </p>
+              <div class="space-y-1">
+                <a
+                  routerLink="/dashboard"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="LayoutDashboardIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Início</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+                <a
+                  routerLink="/properties"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="Building2Icon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Imóveis</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+                <a
+                  routerLink="/leads"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="UsersIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Clientes</span>
+                  @if (newLeadsCount() > 0) {
+                    <span class="ml-auto px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold leading-none">
+                      {{ newLeadsCount() }}
+                    </span>
+                  } @else {
+                    <lucide-icon
+                      [img]="ChevronRightIcon"
+                      [size]="15"
+                      class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                    ></lucide-icon>
+                  }
+                </a>
+                <a
+                  routerLink="/visits"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="CalendarCheckIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Visitas</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+                <a
+                  routerLink="/operations"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="FileTextIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Propostas</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+              </div>
+            </div>
+
+            <!-- Gestão -->
+            <div>
+              <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                Gestão
+              </p>
+              <div class="space-y-1">
+                <a
+                  routerLink="/finance"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="WalletIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Financeiro</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+                @if (!auth.broker()?.agencyId && (auth.broker()?.plan === 'ENTERPRISE' || auth.isAdmin())) {
+                  <a
+                    routerLink="/team"
+                    routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                    class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                  >
+                    <lucide-icon [img]="UsersRoundIcon" [size]="18" class="shrink-0"></lucide-icon>
+                    <span class="truncate">Equipe</span>
+                    <lucide-icon
+                      [img]="ChevronRightIcon"
+                      [size]="15"
+                      class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                    ></lucide-icon>
+                  </a>
+                }
+                <a
+                  routerLink="/metrics"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="BarChart3Icon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Métricas</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+              </div>
+            </div>
+
+            <!-- Conta -->
+            <div class="pt-3 border-t border-white/10">
+              <p class="px-3 mb-2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                Conta
+              </p>
+              <div class="space-y-1">
+                <a
+                  routerLink="/profile"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  <lucide-icon [img]="UserIcon" [size]="18" class="shrink-0"></lucide-icon>
+                  <span class="truncate">Meu Perfil</span>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    [size]="15"
+                    class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                  ></lucide-icon>
+                </a>
+                @if (!auth.broker()?.agencyId) {
+                  <a
+                    routerLink="/subscription"
+                    routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                    class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                  >
+                    <lucide-icon [img]="CreditCardIcon" [size]="18" class="shrink-0"></lucide-icon>
+                    <span class="truncate">Assinatura</span>
+                    <lucide-icon
+                      [img]="ChevronRightIcon"
+                      [size]="15"
+                      class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                    ></lucide-icon>
+                  </a>
+                }
+                @if (portalUrl(); as url) {
+                  <a
+                    [href]="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white transition-colors"
+                  >
+                    <lucide-icon [img]="ExternalLinkIcon" [size]="18" class="shrink-0"></lucide-icon>
+                    <span class="truncate">Ver Portal Público</span>
+                    <lucide-icon
+                      [img]="ChevronRightIcon"
+                      [size]="15"
+                      class="ml-auto opacity-0 group-hover:opacity-70 transition-opacity shrink-0"
+                    ></lucide-icon>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        </nav>
+
+        <!-- Logout Footer -->
+        <div class="p-3 border-t border-white/10 shrink-0">
+          <button
+            type="button"
+            (click)="auth.logout()"
+            class="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors cursor-pointer"
+          >
+            <lucide-icon [img]="LogOutIcon" [size]="18" class="shrink-0"></lucide-icon>
+            <span>Sair da conta</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Mobile / Tablet Slide-over Drawer -->
+      @if (mobileMenuOpen()) {
+        <div class="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            (click)="mobileMenuOpen.set(false)"
+          ></div>
+
+          <aside
+            aria-label="Menu mobile"
+            class="relative w-72 max-w-[85vw] h-full bg-[#1B2230] text-white flex flex-col shadow-2xl z-10"
+          >
+            <div class="h-14 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
+              <a
+                [routerLink]="auth.isAdmin() ? '/admin/brokers' : '/dashboard'"
+                (click)="mobileMenuOpen.set(false)"
+              >
+                <app-brand-logo theme="dark" size="sm" />
+              </a>
+              <button
+                type="button"
+                (click)="mobileMenuOpen.set(false)"
+                class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                aria-label="Fechar menu"
+              >
+                <lucide-icon [img]="XIcon" [size]="20"></lucide-icon>
+              </button>
+            </div>
+
+            @if (auth.broker(); as broker) {
+              <div class="px-4 py-3.5 border-b border-white/10 shrink-0">
+                <div class="flex items-center gap-3">
+                  @if (broker.logoUrl) {
+                    <img
+                      [src]="broker.logoUrl"
+                      [alt]="broker.name"
+                      class="h-10 w-10 rounded-full object-cover shrink-0 ring-2 ring-[#C9A24B]/40 bg-white"
+                    />
+                  } @else {
+                    <div
+                      class="h-10 w-10 rounded-full shrink-0 bg-[#C9A24B]/20 text-[#C9A24B] ring-1 ring-[#C9A24B]/40 flex items-center justify-center font-bold text-sm"
+                    >
+                      {{ initials() }}
+                    </div>
+                  }
+                  <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-white truncate">{{ broker.name }}</p>
+                    <p class="text-xs text-slate-400 truncate">{{ broker.email }}</p>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+              @if (auth.isAdmin()) {
+                <a
+                  routerLink="/admin/brokers"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="ShieldIcon" [size]="18"></lucide-icon>
+                  <span>Painel Admin (SaaS)</span>
+                </a>
+                <a
+                  routerLink="/profile"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="UserIcon" [size]="18"></lucide-icon>
+                  <span>Minha Conta</span>
                 </a>
               } @else {
                 <a
                   routerLink="/dashboard"
-                  routerLinkActive="bg-[#CFA041] text-white"
-                  class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
                 >
-                  Início
+                  <lucide-icon [img]="LayoutDashboardIcon" [size]="18"></lucide-icon>
+                  <span>Início</span>
                 </a>
-              <a
-                routerLink="/properties"
-                routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
-              >
-                Imóveis
-              </a>
-              <a
-                routerLink="/leads"
-                routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors inline-flex items-center gap-1.5"
-              >
-                <span>Clientes</span>
-                @if (newLeadsCount() > 0) {
-                  <span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold leading-none">
-                    {{ newLeadsCount() }}
-                  </span>
-                }
-              </a>
-              <a
-                routerLink="/visits"
-                routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
-              >
-                Visitas
-              </a>
-              <a
-                routerLink="/operations"
-                routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
-              >
-                Propostas
-              </a>
-              <a
-                routerLink="/finance"
-                routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
-              >
-                Financeiro
-              </a>
-              @if (!auth.broker()?.agencyId && (auth.broker()?.plan === 'ENTERPRISE' || auth.isAdmin())) {
                 <a
-                  routerLink="/team"
-                  routerLinkActive="bg-[#CFA041] text-white"
-                  class="px-3 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                  routerLink="/properties"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
                 >
-                  Equipe
+                  <lucide-icon [img]="Building2Icon" [size]="18"></lucide-icon>
+                  <span>Imóveis</span>
                 </a>
-              }
-              <a
-                routerLink="/metrics"
-                routerLinkActive="bg-[#CFA041] text-white"
-                class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
-              >
-                Métricas
-              </a>
+                <a
+                  routerLink="/leads"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="UsersIcon" [size]="18"></lucide-icon>
+                  <span>Clientes</span>
+                  @if (newLeadsCount() > 0) {
+                    <span class="ml-auto px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold">
+                      {{ newLeadsCount() }}
+                    </span>
+                  }
+                </a>
+                <a
+                  routerLink="/visits"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="CalendarCheckIcon" [size]="18"></lucide-icon>
+                  <span>Visitas</span>
+                </a>
+                <a
+                  routerLink="/operations"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="FileTextIcon" [size]="18"></lucide-icon>
+                  <span>Propostas</span>
+                </a>
+                <a
+                  routerLink="/finance"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="WalletIcon" [size]="18"></lucide-icon>
+                  <span>Financeiro</span>
+                </a>
+                @if (!auth.broker()?.agencyId && (auth.broker()?.plan === 'ENTERPRISE' || auth.isAdmin())) {
+                  <a
+                    routerLink="/team"
+                    routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                    (click)="mobileMenuOpen.set(false)"
+                    class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <lucide-icon [img]="UsersRoundIcon" [size]="18"></lucide-icon>
+                    <span>Equipe</span>
+                  </a>
+                }
+                <a
+                  routerLink="/metrics"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                >
+                  <lucide-icon [img]="BarChart3Icon" [size]="18"></lucide-icon>
+                  <span>Métricas</span>
+                </a>
+                <div class="my-3 border-t border-white/10"></div>
                 <a
                   routerLink="/profile"
-                  routerLinkActive="bg-[#CFA041] text-white"
-                  class="px-3.5 py-2 rounded-sm text-slate-200 hover:bg-white/10 transition-colors"
+                  routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                  (click)="mobileMenuOpen.set(false)"
+                  class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
                 >
-                  Meu Perfil
+                  <lucide-icon [img]="UserIcon" [size]="18"></lucide-icon>
+                  <span>Meu Perfil</span>
                 </a>
+                @if (!auth.broker()?.agencyId) {
+                  <a
+                    routerLink="/subscription"
+                    routerLinkActive="bg-[#C9A24B]/15 text-[#C9A24B] font-semibold"
+                    (click)="mobileMenuOpen.set(false)"
+                    class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <lucide-icon [img]="CreditCardIcon" [size]="18"></lucide-icon>
+                    <span>Assinatura</span>
+                  </a>
+                }
+                @if (portalUrl(); as url) {
+                  <a
+                    [href]="url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    (click)="mobileMenuOpen.set(false)"
+                    class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/[0.06] hover:text-white"
+                  >
+                    <lucide-icon [img]="ExternalLinkIcon" [size]="18"></lucide-icon>
+                    <span>Ver Portal Público</span>
+                  </a>
+                }
               }
             </nav>
-          </div>
 
+            <div class="p-3 border-t border-white/10 shrink-0">
+              <button
+                type="button"
+                (click)="mobileMenuOpen.set(false); auth.logout()"
+                class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 cursor-pointer"
+              >
+                <lucide-icon [img]="LogOutIcon" [size]="18"></lucide-icon>
+                <span>Sair da conta</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      }
+
+      <!-- Content Wrapper -->
+      <div class="flex-1 min-w-0 flex flex-col lg:pl-64">
+        <!-- Mobile / Tablet Top Header -->
+        <header class="lg:hidden sticky top-0 z-30 h-14 bg-[#1B2230] text-white px-4 flex items-center justify-between shadow-sm">
           <div class="flex items-center gap-3">
-            @if (auth.broker(); as broker) {
-              <div class="hidden md:flex items-center gap-2 text-sm">
-                <span class="font-medium text-white">{{ broker.name }}</span>
-                <span class="px-2 py-0.5 rounded-sm text-[11px] font-semibold uppercase tracking-wider bg-white/10 text-[#CFA041]">
-                  {{ broker.role === 'ADMIN' ? 'Admin' : broker.plan }}
-                </span>
-              </div>
-            }
             <button
               type="button"
-              (click)="auth.logout()"
-              class="px-3.5 py-1.5 rounded-sm border border-white/25 hover:bg-white hover:text-[#1B2430] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              (click)="mobileMenuOpen.set(true)"
+              class="p-2 -ml-2 rounded-lg text-slate-200 hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Abrir menu"
             >
-              Sair
+              <lucide-icon [img]="MenuIcon" [size]="20"></lucide-icon>
             </button>
+            <a [routerLink]="auth.isAdmin() ? '/admin/brokers' : '/dashboard'">
+              <app-brand-logo theme="dark" size="sm" />
+            </a>
           </div>
-        </div>
-      </header>
+          @if (auth.broker(); as broker) {
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-[#C9A24B]/15 text-[#C9A24B]">
+              {{ planLabel() }}
+            </span>
+          }
+        </header>
 
-      <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 pb-24 sm:pb-8">
-        <router-outlet />
-      </main>
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 sm:pb-8">
+          <router-outlet />
+        </main>
+      </div>
 
       <!-- Mobile Bottom Navigation Bar -->
-      <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#1B2430] border-t border-white/10 shadow-lg">
-        <div class="grid h-16" [class]="auth.isAdmin() ? 'grid-cols-6' : 'grid-cols-5'">
-          <a
-            routerLink="/properties"
-            routerLinkActive="text-[#CFA041]"
-            class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
-          >
-            <lucide-icon [img]="Building2Icon" [size]="18"></lucide-icon>
-            <span>Imóveis</span>
-          </a>
-          <a
-            routerLink="/leads"
-            routerLinkActive="text-[#CFA041]"
-            class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
-          >
-            <lucide-icon [img]="UsersIcon" [size]="18"></lucide-icon>
-            <span>Clientes</span>
-            @if (newLeadsCount() > 0) {
-              <span class="absolute top-2 right-3 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold leading-none">
-                {{ newLeadsCount() }}
-              </span>
-            }
-          </a>
-          <a
-            routerLink="/visits"
-            routerLinkActive="text-[#CFA041]"
-            class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
-          >
-            <lucide-icon [img]="CalendarCheckIcon" [size]="18"></lucide-icon>
-            <span>Visitas</span>
-          </a>
-          <a
-            routerLink="/metrics"
-            routerLinkActive="text-[#CFA041]"
-            class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
-          >
-            <lucide-icon [img]="BarChart3Icon" [size]="18"></lucide-icon>
-            <span>Métricas</span>
-          </a>
-          <a
-            routerLink="/profile"
-            routerLinkActive="text-[#CFA041]"
-            class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
-          >
-            <lucide-icon [img]="UserIcon" [size]="18"></lucide-icon>
-            <span>Perfil</span>
-          </a>
-          @if (auth.isAdmin()) {
+      <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#1B2230] border-t border-white/10 shadow-lg">
+        @if (auth.isAdmin()) {
+          <div class="grid grid-cols-2 h-16">
             <a
               routerLink="/admin/brokers"
-              routerLinkActive="text-[#CFA041]"
+              routerLinkActive="text-[#C9A24B]"
               class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
             >
               <lucide-icon [img]="ShieldIcon" [size]="18"></lucide-icon>
               <span>Admin</span>
             </a>
-          }
-        </div>
+            <a
+              routerLink="/profile"
+              routerLinkActive="text-[#C9A24B]"
+              class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
+            >
+              <lucide-icon [img]="UserIcon" [size]="18"></lucide-icon>
+              <span>Conta</span>
+            </a>
+          </div>
+        } @else {
+          <div class="grid grid-cols-5 h-16">
+            <a
+              routerLink="/dashboard"
+              routerLinkActive="text-[#C9A24B]"
+              class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
+            >
+              <lucide-icon [img]="LayoutDashboardIcon" [size]="18"></lucide-icon>
+              <span>Início</span>
+            </a>
+            <a
+              routerLink="/properties"
+              routerLinkActive="text-[#C9A24B]"
+              class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
+            >
+              <lucide-icon [img]="Building2Icon" [size]="18"></lucide-icon>
+              <span>Imóveis</span>
+            </a>
+            <a
+              routerLink="/leads"
+              routerLinkActive="text-[#C9A24B]"
+              class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
+            >
+              <lucide-icon [img]="UsersIcon" [size]="18"></lucide-icon>
+              <span>Clientes</span>
+              @if (newLeadsCount() > 0) {
+                <span class="absolute top-2 right-3 px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold leading-none">
+                  {{ newLeadsCount() }}
+                </span>
+              }
+            </a>
+            <a
+              routerLink="/visits"
+              routerLinkActive="text-[#C9A24B]"
+              class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
+            >
+              <lucide-icon [img]="CalendarCheckIcon" [size]="18"></lucide-icon>
+              <span>Visitas</span>
+            </a>
+            <a
+              routerLink="/profile"
+              routerLinkActive="text-[#C9A24B]"
+              class="flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-slate-300 transition-colors"
+            >
+              <lucide-icon [img]="UserIcon" [size]="18"></lucide-icon>
+              <span>Perfil</span>
+            </a>
+          </div>
+        }
       </nav>
     </div>
   `,
@@ -210,21 +621,64 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private readonly leadService = inject(LeadService);
   private readonly ui = inject(UiFeedbackService);
 
+  readonly LayoutDashboardIcon = LayoutDashboard;
   readonly Building2Icon = Building2;
   readonly UsersIcon = Users;
   readonly CalendarCheckIcon = CalendarCheck;
+  readonly FileTextIcon = FileText;
+  readonly WalletIcon = Wallet;
+  readonly UsersRoundIcon = UsersRound;
   readonly BarChart3Icon = BarChart3;
   readonly UserIcon = User;
+  readonly CreditCardIcon = CreditCard;
+  readonly ExternalLinkIcon = ExternalLink;
   readonly ShieldIcon = Shield;
+  readonly LogOutIcon = LogOut;
+  readonly ChevronRightIcon = ChevronRight;
+  readonly MenuIcon = Menu;
+  readonly XIcon = X;
 
+  readonly mobileMenuOpen = signal(false);
   readonly newLeadsCount = signal(0);
+
+  readonly initials = computed(() => {
+    const name = this.auth.broker()?.name?.trim() || 'KZ';
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  });
+
+  readonly planLabel = computed(() => {
+    const broker = this.auth.broker();
+    if (!broker) return '';
+    if (broker.role === 'ADMIN') return 'Admin';
+    if (broker.agencyId) return 'Equipe';
+    switch (broker.plan) {
+      case 'ENTERPRISE':
+        return 'Imobiliária';
+      case 'PRO':
+        return 'Profissional';
+      default:
+        return 'Essencial';
+    }
+  });
+
+  readonly portalUrl = computed(() => {
+    const broker = this.auth.broker();
+    if (!broker || broker.role === 'ADMIN') return null;
+    const target = broker.agencyId || broker.slug || broker.id;
+    return `/corretor/${target}`;
+  });
+
   private knownLeadIds = new Set<string>();
   private initialized = false;
   private pollTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
-    this.checkLeads();
-    this.pollTimer = setInterval(() => this.checkLeads(), 15000);
+    if (!this.auth.isAdmin()) {
+      this.checkLeads();
+      this.pollTimer = setInterval(() => this.checkLeads(), 15000);
+    }
   }
 
   ngOnDestroy(): void {
