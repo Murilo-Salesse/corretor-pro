@@ -54,6 +54,27 @@ import { VisitService } from '../../core/services/visit.service';
         </div>
       </div>
 
+      <!-- Profile Onboarding Checklist Banner -->
+      @if (missingProfileFields().length > 0 && !auth.isAdmin()) {
+        <div class="bg-amber-50/80 border border-amber-200 rounded-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-800">
+              Complete seu perfil para deixar seu portal 100% pronto
+            </div>
+            <p class="text-xs text-slate-700">
+              Ainda faltam algumas informações importantes no seu perfil:
+              <strong class="text-[#1B2430]">{{ missingProfileFields().join(', ') }}</strong>.
+            </p>
+          </div>
+          <a
+            routerLink="/profile"
+            class="shrink-0 px-4 py-2 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-xs font-semibold uppercase tracking-wider transition-colors text-center"
+          >
+            Completar Perfil →
+          </a>
+        </div>
+      }
+
       @if (loading()) {
         <div class="space-y-6 animate-pulse">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -372,6 +393,18 @@ export class DashboardComponent implements OnInit {
   firstName(): string {
     const name = this.auth.broker()?.name || 'Corretor';
     return name.split(' ')[0];
+  }
+
+  missingProfileFields(): string[] {
+    const b = this.auth.broker();
+    if (!b) return [];
+    const missing: string[] = [];
+    if (!b.phone) missing.push('WhatsApp');
+    if (!b.creci) missing.push('CRECI');
+    if (!b.city || !b.state) missing.push('Cidade/UF');
+    if (!b.businessHours) missing.push('Horário de atendimento');
+    if (!b.agencyId && !b.bio) missing.push('Biografia (Sobre)');
+    return missing;
   }
 
   daysSince(iso: string): number {

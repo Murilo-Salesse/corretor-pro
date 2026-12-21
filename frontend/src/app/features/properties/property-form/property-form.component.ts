@@ -58,6 +58,24 @@ interface ViaCepResponse {
         }
       </div>
 
+      @if (missingRequiredProfileFields().length > 0) {
+        <div class="rounded-sm bg-amber-50 border border-amber-300 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-amber-900 space-y-0.5">
+            <div class="font-bold uppercase tracking-wider">Perfil incompleto</div>
+            <p>
+              Para publicar imóveis no portal público, complete primeiro:
+              <strong>{{ missingRequiredProfileFields().join(' e ') }}</strong> no seu perfil (assim os clientes conseguem falar com você).
+            </p>
+          </div>
+          <a
+            routerLink="/profile"
+            class="shrink-0 px-4 py-2 rounded-sm bg-[#1B2430] hover:bg-slate-800 text-white text-xs font-semibold uppercase tracking-wider text-center"
+          >
+            Preencher Perfil →
+          </a>
+        </div>
+      }
+
       @if (errorMessage()) {
         <div class="rounded-sm bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
           {{ errorMessage() }}
@@ -568,6 +586,15 @@ export class PropertyFormComponent implements OnInit {
     return !!b && !b.agencyId && (b.plan === 'ENTERPRISE' || b.role === 'ADMIN');
   }
 
+  missingRequiredProfileFields(): string[] {
+    const b = this.auth.broker();
+    if (!b || this.auth.isAdmin()) return [];
+    const missing: string[] = [];
+    if (!b.phone) missing.push('WhatsApp');
+    if (!b.city || !b.state) missing.push('Cidade/UF');
+    return missing;
+  }
+
   ngOnInit(): void {
     if (this.isAgencyOwner()) {
       this.teamService.list().subscribe((list) => this.teamMembers.set(list));
@@ -642,27 +669,53 @@ export class PropertyFormComponent implements OnInit {
   private lookupCep(digits: string): void {
     this.cepLoading.set(true);
     this.cepError.set(null);
-    this.http.get<ViaCepResponse>(`https://viacep.com.br/ws/${digits}/json/`).subscribe({
-      next: (res) => {
-        this.cepLoading.set(false);
-        if (res.erro) {
-          this.cepError.set('CEP não encontrado.');
-          return;
-        }
-        this.cepLookedUp.set(true);
-        this.form.patchValue({
-          street: res.logradouro || this.form.controls.street.value,
-          neighborhood: res.bairro || this.form.controls.neighborhood.value,
-          city: res.localidade || this.form.controls.city.value,
-          state: res.uf || this.form.controls.state.value,
-        });
-        this.geocodeAddress(res.logradouro, res.bairro, res.localidade, res.uf);
-      },
-      error: () => {
-        this.cepLoading.set(false);
-        this.cepError.set('Erro ao consultar o CEP.');
-      },
-    });
+
+    // 1) Try AwesomeAPI CEP first (returns street, neighborhood, city, state AND lat/lng!)
+    this.http
+      .get<{ address?: string; district?: string; city?: string; state?: string; lat?: string; lng?: string }>(
+        `https://cep.awesomeapi.com.br/json/${digits}`,
+      )
+      .subscribe({
+        next: (res) => {
+          this.cepLoading.set(false);
+          this.cepLookedUp.set(true);
+          this.form.patchValue({
+            street: res.address || this.form.controls.street.value,
+            neighborhood: res.district || this.form.controls.neighborhood.value,
+            city: res.city || this.form.controls.city.value,
+            state: res.state || this.form.controls.state.value,
+            latitude: res.lat || '',
+            longitude: res.lng || '',
+          });
+          if (!res.lat || !res.lng) {
+            this.geocodeAddress(res.address, res.district, res.city, res.state);
+          }
+        },
+        error: () => {
+          // 2) Fallback to ViaCEP + Nominatim geocoding
+          this.http.get<ViaCepResponse>(`https://viacep.com.br/ws/${digits}/json/`).subscribe({
+            next: (res) => {
+              this.cepLoading.set(false);
+              if (res.erro) {
+                this.cepError.set('CEP não encontrado.');
+                return;
+              }
+              this.cepLookedUp.set(true);
+              this.form.patchValue({
+                street: res.logradouro || this.form.controls.street.value,
+                neighborhood: res.bairro || this.form.controls.neighborhood.value,
+                city: res.localidade || this.form.controls.city.value,
+                state: res.uf || this.form.controls.state.value,
+              });
+              this.geocodeAddress(res.logradouro, res.bairro, res.localidade, res.uf);
+            },
+            error: () => {
+              this.cepLoading.set(false);
+              this.cepError.set('Erro ao consultar o CEP.');
+            },
+          });
+        },
+      });
   }
 
   private loadProperty(id: string): void {

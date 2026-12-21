@@ -666,7 +666,7 @@ const FAVORITES_KEY = 'kaza_public_favorites';
                 [style.border-color]="type === cat.type ? accentColor() : 'transparent'"
               >
                 <img
-                  [src]="cat.image"
+                  [src]="categoryImage(cat)"
                   [alt]="cat.label"
                   class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                 />
@@ -1562,6 +1562,15 @@ export class PublicPortalComponent implements OnInit, OnDestroy {
   readonly typeLabels = PROPERTY_TYPE_LABELS;
   readonly purposeLabels = PROPERTY_PURPOSE_LABELS;
   readonly typeEntries = Object.entries(PROPERTY_TYPE_LABELS);
+
+  categoryImage(cat: { type: PropertyType; image: string }): string {
+    const match = this.properties().find((p) => {
+      if (!p.coverPhotoUrl) return false;
+      if (cat.type === 'HOUSE') return p.type === 'HOUSE' || p.type === 'CONDO_HOUSE';
+      return p.type === cat.type;
+    });
+    return match?.coverPhotoUrl || cat.image;
+  }
 
   readonly categoryCards: { type: PropertyType; label: string; subtitle: string; icon: string; image: string }[] = [
     {
