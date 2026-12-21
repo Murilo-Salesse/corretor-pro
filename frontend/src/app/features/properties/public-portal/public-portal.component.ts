@@ -51,94 +51,116 @@ const FAVORITES_KEY = 'kaza_public_favorites';
   imports: [FormsModule, RouterLink, CurrencyPipe, LucideAngularModule, AppSelectComponent],
   template: `
     <div class="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-800">
-      <!-- Floating Morphing Header (matching Kaza LP style — no ugly white top strip!) -->
-      <header class="fixed top-0 inset-x-0 z-[1100] transition-all duration-300" [class]="scrolled() ? 'px-4 pt-3' : 'px-0 pt-0'">
-        <div
-          class="mx-auto transition-all duration-300"
-          [class]="scrolled()
-            ? 'max-w-6xl rounded-md bg-[#1B2430]/95 backdrop-blur-md border border-white/10 shadow-xl'
-            : 'max-w-full bg-[#1B2430] shadow-md'"
-        >
-          <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-6">
-              <button
-                type="button"
-                (click)="setTab('properties')"
-                class="flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-sm cursor-pointer hover:opacity-95 transition-opacity"
+      <!-- Clean Editorial Header -->
+      <header
+        class="fixed top-0 inset-x-0 z-[1100] transition-all duration-200 bg-white/95 backdrop-blur-md border-b"
+        [class]="scrolled() ? 'border-slate-200/90 shadow-xs' : 'border-slate-200/60'"
+      >
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+          <button
+            type="button"
+            (click)="setTab('properties')"
+            class="flex items-center gap-2.5 cursor-pointer hover:opacity-85 transition-opacity shrink-0"
+          >
+            @if (portal()?.broker?.logoUrl) {
+              <img [src]="portal()!.broker.logoUrl!" [alt]="portal()!.broker.name" class="h-9 max-w-[160px] object-contain" />
+            } @else {
+              <span
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm"
+                [style.background-color]="accentColor()"
               >
-                @if (portal()?.broker?.logoUrl) {
-                  <img [src]="portal()!.broker.logoUrl!" [alt]="portal()!.broker.name" class="h-8 max-w-[140px] object-contain" />
-                } @else {
-                  <svg class="w-5 h-5" [style.color]="accentColor()" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/>
-                  </svg>
-                  <span class="text-sm font-extrabold text-[#1B2430]">
-                    {{ portal()?.broker?.name || 'Kaza' }}
-                  </span>
-                }
-              </button>
+                {{ (portal()?.broker?.name || 'K').charAt(0).toUpperCase() }}
+              </span>
+              <span class="text-base font-bold tracking-tight text-[#1B2230]">
+                {{ portal()?.broker?.name || 'Kaza' }}
+              </span>
+            }
+          </button>
 
-              <nav class="hidden md:flex items-center gap-1 text-sm font-medium">
-                <button
-                  type="button"
-                  (click)="setTab('properties')"
-                  class="px-3.5 py-2 rounded-sm transition-colors cursor-pointer"
-                  [style.background-color]="activeTab() === 'properties' ? accentColor() : 'transparent'"
-                  [class]="activeTab() === 'properties' ? 'text-white font-semibold' : 'text-slate-200 hover:bg-white/10'"
-                >
-                  Imóveis
-                </button>
-                <button
-                  type="button"
-                  (click)="setTab('about')"
-                  class="px-3.5 py-2 rounded-sm transition-colors cursor-pointer"
-                  [style.background-color]="activeTab() === 'about' ? accentColor() : 'transparent'"
-                  [class]="activeTab() === 'about' ? 'text-white font-semibold' : 'text-slate-200 hover:bg-white/10'"
-                >
-                  Sobre
-                </button>
-                <button
-                  type="button"
-                  (click)="setTab('financing')"
-                  class="px-3.5 py-2 rounded-sm transition-colors cursor-pointer"
-                  [style.background-color]="activeTab() === 'financing' ? accentColor() : 'transparent'"
-                  [class]="activeTab() === 'financing' ? 'text-white font-semibold' : 'text-slate-200 hover:bg-white/10'"
-                >
-                  Financiamento
-                </button>
-                <button
-                  type="button"
-                  (click)="setTab('contact')"
-                  class="px-3.5 py-2 rounded-sm transition-colors cursor-pointer"
-                  [style.background-color]="activeTab() === 'contact' ? accentColor() : 'transparent'"
-                  [class]="activeTab() === 'contact' ? 'text-white font-semibold' : 'text-slate-200 hover:bg-white/10'"
-                >
-                  Contato
-                </button>
-              </nav>
-            </div>
+          <nav class="hidden md:flex items-center gap-7 h-full text-sm">
+            <button
+              type="button"
+              (click)="setTab('properties')"
+              class="relative h-full inline-flex items-center transition-colors cursor-pointer"
+              [class]="activeTab() === 'properties' ? 'text-[#1B2230] font-semibold' : 'text-slate-500 hover:text-[#1B2230] font-medium'"
+            >
+              <span>Imóveis</span>
+              @if (activeTab() === 'properties') {
+                <span class="absolute bottom-0 inset-x-0 h-[2px] rounded-full" [style.background-color]="accentColor()"></span>
+              }
+            </button>
+            <button
+              type="button"
+              (click)="setTab('about')"
+              class="relative h-full inline-flex items-center transition-colors cursor-pointer"
+              [class]="activeTab() === 'about' ? 'text-[#1B2230] font-semibold' : 'text-slate-500 hover:text-[#1B2230] font-medium'"
+            >
+              <span>Sobre</span>
+              @if (activeTab() === 'about') {
+                <span class="absolute bottom-0 inset-x-0 h-[2px] rounded-full" [style.background-color]="accentColor()"></span>
+              }
+            </button>
+            <button
+              type="button"
+              (click)="setTab('financing')"
+              class="relative h-full inline-flex items-center transition-colors cursor-pointer"
+              [class]="activeTab() === 'financing' ? 'text-[#1B2230] font-semibold' : 'text-slate-500 hover:text-[#1B2230] font-medium'"
+            >
+              <span>Financiamento</span>
+              @if (activeTab() === 'financing') {
+                <span class="absolute bottom-0 inset-x-0 h-[2px] rounded-full" [style.background-color]="accentColor()"></span>
+              }
+            </button>
+            <button
+              type="button"
+              (click)="setTab('contact')"
+              class="relative h-full inline-flex items-center transition-colors cursor-pointer"
+              [class]="activeTab() === 'contact' ? 'text-[#1B2230] font-semibold' : 'text-slate-500 hover:text-[#1B2230] font-medium'"
+            >
+              <span>Contato</span>
+              @if (activeTab() === 'contact') {
+                <span class="absolute bottom-0 inset-x-0 h-[2px] rounded-full" [style.background-color]="accentColor()"></span>
+              }
+            </button>
+          </nav>
 
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                (click)="mobileMenuOpen.set(!mobileMenuOpen())"
-                class="md:hidden h-9 w-9 rounded-sm border border-white/20 text-white flex items-center justify-center cursor-pointer"
+          <div class="flex items-center gap-3">
+            @if (whatsappUrl(); as wa) {
+              <a
+                [href]="wa"
+                target="_blank"
+                rel="noopener"
+                class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                [style.background-color]="'#1B2230'"
               >
-                @if (mobileMenuOpen()) { ✕ } @else { ☰ }
-              </button>
-            </div>
+                <lucide-icon [img]="MessageCircleIcon" [size]="14"></lucide-icon>
+                <span>Falar no WhatsApp</span>
+              </a>
+            }
+            <button
+              type="button"
+              (click)="mobileMenuOpen.set(!mobileMenuOpen())"
+              class="md:hidden h-9 w-9 rounded-lg border border-slate-200 text-[#1B2230] flex items-center justify-center cursor-pointer hover:bg-slate-50"
+              aria-label="Abrir menu"
+            >
+              @if (mobileMenuOpen()) {
+                <lucide-icon [img]="XIcon" [size]="18"></lucide-icon>
+              } @else {
+                <span class="text-base leading-none">☰</span>
+              }
+            </button>
           </div>
-
-          <!-- Mobile Nav -->
-          @if (mobileMenuOpen()) {
-            <nav class="md:hidden px-4 pb-4 pt-2 border-t border-white/10 bg-[#1B2430] flex flex-col gap-1 text-sm text-white">
-              <button type="button" (click)="setTab('properties')" class="text-left px-3 py-2 rounded-sm hover:bg-white/10">Imóveis</button>
-              <button type="button" (click)="setTab('about')" class="text-left px-3 py-2 rounded-sm hover:bg-white/10">Sobre</button>
-              <button type="button" (click)="setTab('financing')" class="text-left px-3 py-2 rounded-sm hover:bg-white/10">Financiamento</button>
-              <button type="button" (click)="setTab('contact')" class="text-left px-3 py-2 rounded-sm hover:bg-white/10">Contato</button>
-            </nav>
-          }
         </div>
+
+        <!-- Mobile Nav -->
+        @if (mobileMenuOpen()) {
+          <nav class="md:hidden px-4 pb-4 pt-2 border-t border-slate-200 bg-white flex flex-col gap-1 text-sm text-[#1B2230]">
+            <button type="button" (click)="setTab('properties')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 font-medium">Imóveis</button>
+            <button type="button" (click)="setTab('about')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 font-medium">Sobre</button>
+            <button type="button" (click)="setTab('financing')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 font-medium">Financiamento</button>
+            <button type="button" (click)="setTab('contact')" class="text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 font-medium">Contato</button>
+          </nav>
+        }
       </header>
 
       <!-- Spacer for fixed header -->
@@ -196,92 +218,124 @@ const FAVORITES_KEY = 'kaza_public_favorites';
           }
         </main>
       } @else if (activeTab() === 'about') {
-        <!-- ABOUT TAB (Editorial 2-column layout with "Desde YYYY" badge + portrait photo) -->
+        <!-- ABOUT TAB (Clean Editorial Magazine Layout) -->
         @if (portal()?.broker; as broker) {
-          <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-12 animate-fade-up">
-            <div class="bg-white border border-slate-200 rounded-xl shadow-xs p-6 sm:p-12 grid lg:grid-cols-12 gap-10 items-center">
-              <!-- Left Column: Badge + Title + Bio + Highlights -->
-              <div class="lg:col-span-7 space-y-5">
-                @if (broker.startedYear) {
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
-                    <lucide-icon [img]="CalendarIcon" [size]="13" [style.color]="accentColor()"></lucide-icon>
-                    <span>Desde {{ broker.startedYear }}</span>
-                  </span>
-                }
-
-                <h1 class="text-3xl sm:text-4xl font-semibold text-[#1B2430] tracking-tight">
-                  Minha Jornada no Mercado Imobiliário
-                </h1>
-
-                @if (broker.bio) {
-                  <p class="text-sm sm:text-base text-slate-600 whitespace-pre-line leading-relaxed">
-                    {{ broker.bio }}
-                  </p>
-                } @else {
-                  <p class="text-sm text-slate-500">
-                    {{ broker.name }} atua com dedicação e transparência para conectar clientes ao imóvel ideal.
-                  </p>
-                }
-
-                <div class="pt-4 space-y-2.5 text-sm text-slate-700 border-t border-slate-100">
-                  @if (broker.city) {
-                    <div class="flex items-center gap-2.5">
-                      <lucide-icon [img]="MapPinIcon" [size]="16" [style.color]="accentColor()"></lucide-icon>
-                      <span>Atendimento em <strong>{{ broker.city }}{{ broker.state ? '/' + broker.state : '' }}</strong> e região</span>
-                    </div>
-                  }
-                  @if (broker.creci) {
-                    <div class="flex items-center gap-2.5">
-                      <lucide-icon [img]="AwardIcon" [size]="16" [style.color]="accentColor()"></lucide-icon>
-                      <span>Corretor credenciado — <strong>CRECI {{ broker.creci }}</strong></span>
-                    </div>
-                  }
-                  <div class="flex items-center gap-2.5">
-                    <lucide-icon [img]="PhoneIcon" [size]="16" [style.color]="accentColor()"></lucide-icon>
-                    <span>Atendimento personalizado e direto{{ broker.phone ? ' • ' + broker.phone : '' }}</span>
+          <main class="flex-1 bg-white">
+            <section class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+              <div class="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+                <!-- Left Column: Editorial Story + Key Facts -->
+                <div class="lg:col-span-7 space-y-6">
+                  <div class="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    <span class="w-8 h-[2px]" [style.background-color]="accentColor()"></span>
+                    <span>Sobre{{ broker.startedYear ? ' · Desde ' + broker.startedYear : '' }}</span>
                   </div>
-                </div>
 
-                <div class="flex flex-wrap gap-3 pt-2">
-                  <button
-                    type="button"
-                    (click)="setTab('properties')"
-                    class="px-6 py-2.5 rounded-md text-white text-xs font-semibold uppercase tracking-wider cursor-pointer hover:opacity-90 transition-opacity"
-                    [style.background-color]="accentColor()"
-                  >
-                    Ver imóveis ({{ totalElements() }})
-                  </button>
-                  @if (whatsappUrl(); as wa) {
-                    <a
-                      [href]="wa"
-                      target="_blank"
-                      rel="noopener"
-                      class="px-6 py-2.5 rounded-md bg-[#25D366] hover:bg-[#1fb858] text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                  <h1 class="text-3xl sm:text-5xl font-bold text-[#1B2230] tracking-tight leading-[1.12]">
+                    {{ broker.name }}
+                  </h1>
+
+                  @if (broker.bio) {
+                    <p class="text-base text-slate-600 whitespace-pre-line leading-[1.8]">
+                      {{ broker.bio }}
+                    </p>
+                  } @else {
+                    <p class="text-base text-slate-600 leading-[1.8]">
+                      Atendimento próximo, transparência em cada etapa e curadoria criteriosa de imóveis para quem busca comprar, vender ou alugar com segurança{{ broker.city ? ' em ' + broker.city + (broker.state ? '/' + broker.state : '') : '' }}.
+                    </p>
+                  }
+
+                  <!-- Minimal Key Facts Grid -->
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-6 border-t border-slate-200">
+                    @if (broker.city) {
+                      <div>
+                        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Região</p>
+                        <p class="text-sm font-semibold text-[#1B2230] mt-1">
+                          {{ broker.city }}{{ broker.state ? '/' + broker.state : '' }}
+                        </p>
+                      </div>
+                    }
+                    @if (broker.creci) {
+                      <div>
+                        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Registro</p>
+                        <p class="text-sm font-semibold text-[#1B2230] mt-1">CRECI {{ broker.creci }}</p>
+                      </div>
+                    }
+                    <div>
+                      <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Carteira</p>
+                      <p class="text-sm font-semibold text-[#1B2230] mt-1">{{ totalElements() }} imóveis ativos</p>
+                    </div>
+                  </div>
+
+                  @if (broker.businessHours || broker.phone) {
+                    <div class="pt-4 space-y-2 text-sm text-slate-600">
+                      @if (broker.phone) {
+                        <div class="flex items-center gap-2.5">
+                          <lucide-icon [img]="PhoneIcon" [size]="15" class="text-slate-400"></lucide-icon>
+                          <span>{{ broker.phone }}</span>
+                        </div>
+                      }
+                      @if (broker.businessHours) {
+                        <div class="flex items-center gap-2.5">
+                          <lucide-icon [img]="ClockIcon" [size]="15" class="text-slate-400"></lucide-icon>
+                          <span>{{ broker.businessHours }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  <div class="flex flex-wrap items-center gap-3 pt-4">
+                    <button
+                      type="button"
+                      (click)="setTab('properties')"
+                      class="px-6 py-3 rounded-lg bg-[#1B2230] hover:bg-slate-800 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors"
                     >
-                      Falar no WhatsApp
-                    </a>
+                      Explorar imóveis
+                    </button>
+                    @if (whatsappUrl(); as wa) {
+                      <a
+                        [href]="wa"
+                        target="_blank"
+                        rel="noopener"
+                        class="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-slate-300 hover:border-[#1B2230] text-[#1B2230] text-xs font-semibold uppercase tracking-wider transition-colors"
+                      >
+                        <lucide-icon [img]="MessageCircleIcon" [size]="14"></lucide-icon>
+                        <span>Conversar no WhatsApp</span>
+                      </a>
+                    }
+                  </div>
+                </div>
+
+                <!-- Right Column: Editorial Portrait -->
+                <div class="lg:col-span-5">
+                  @if (broker.aboutPhotoUrl) {
+                    <figure class="space-y-3">
+                      <div class="aspect-[4/5] rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                        <img [src]="broker.aboutPhotoUrl" [alt]="broker.name" class="w-full h-full object-cover" />
+                      </div>
+                      @if (broker.city || broker.creci) {
+                        <figcaption class="flex items-center justify-between text-xs text-slate-400 px-1">
+                          <span>{{ broker.name }}</span>
+                          <span>{{ broker.creci ? 'CRECI ' + broker.creci : broker.city }}</span>
+                        </figcaption>
+                      }
+                    </figure>
+                  } @else {
+                    <div class="aspect-[4/5] rounded-xl bg-[#1B2230] text-white p-10 flex flex-col justify-between border border-slate-200">
+                      <div class="w-12 h-[2px]" [style.background-color]="accentColor()"></div>
+                      <div class="space-y-2">
+                        <p class="text-xs uppercase tracking-[0.2em] text-slate-400">
+                          {{ broker.startedYear ? 'Desde ' + broker.startedYear : 'Consultoria Imobiliária' }}
+                        </p>
+                        <p class="text-2xl font-bold leading-snug">{{ broker.name }}</p>
+                        @if (broker.creci) {
+                          <p class="text-xs text-slate-400">CRECI {{ broker.creci }}</p>
+                        }
+                      </div>
+                    </div>
                   }
                 </div>
               </div>
-
-              <!-- Right Column: Portrait Photo -->
-              <div class="lg:col-span-5">
-                @if (broker.aboutPhotoUrl) {
-                  <div class="rounded-2xl overflow-hidden shadow-xl border border-slate-200 bg-slate-900">
-                    <img [src]="broker.aboutPhotoUrl" [alt]="broker.name" class="w-full h-[380px] sm:h-[440px] object-cover" />
-                  </div>
-                } @else {
-                  <div
-                    class="rounded-2xl h-[360px] flex flex-col items-center justify-center text-white p-8 text-center shadow-lg"
-                    [style.background-color]="accentColor()"
-                  >
-                    <div class="text-5xl font-bold mb-2">{{ broker.name.charAt(0).toUpperCase() }}</div>
-                    <div class="text-xl font-semibold">{{ broker.name }}</div>
-                    @if (broker.creci) { <div class="text-xs opacity-90 mt-1">CRECI {{ broker.creci }}</div> }
-                  </div>
-                }
-              </div>
-            </div>
+            </section>
           </main>
         }
       } @else if (activeTab() === 'financing') {
@@ -571,136 +625,147 @@ const FAVORITES_KEY = 'kaza_public_favorites';
       } @else {
         <!-- PROPERTIES TAB (Home or Full Catalog) -->
         @if (!catalogFullMode()) {
-        <!-- Hero Search Banner -->
+        <!-- Editorial Real Estate Hero -->
         <section
-          class="relative py-16 sm:py-24 bg-cover bg-center bg-[#1B2430]"
+          class="relative min-h-[460px] sm:min-h-[520px] flex items-end bg-cover bg-center bg-[#1B2230]"
           [style.background-image]="'url(' + heroBannerUrl() + ')'"
         >
-          <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/50 to-black/65"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-[#1B2230]/90 via-[#1B2230]/45 to-[#1B2230]/25"></div>
 
-          <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
-            <div class="space-y-2 text-white animate-fade-up">
-              <h1 class="text-3xl sm:text-5xl font-semibold tracking-tight drop-shadow-sm">
-                Encontre seu imóvel ideal
+          <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-20 pb-12 sm:pb-14 space-y-7">
+            <div class="max-w-2xl space-y-3 text-white">
+              @if (portal()?.broker?.city || portal()?.broker?.creci) {
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/75">
+                  {{ portal()?.broker?.city ? portal()!.broker.city + (portal()!.broker.state ? ' · ' + portal()!.broker.state : '') : '' }}
+                  {{ portal()?.broker?.city && portal()?.broker?.creci ? '  |  ' : '' }}
+                  {{ portal()?.broker?.creci ? 'CRECI ' + portal()!.broker.creci : '' }}
+                </p>
+              }
+              <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.1]">
+                {{ portal()?.broker?.city ? 'Imóveis em ' + portal()!.broker.city : 'Encontre o seu próximo imóvel' }}
               </h1>
-              <p class="text-sm sm:text-base text-white/85">
-                Casas, apartamentos, terrenos e salas para comprar ou alugar{{ portal()?.broker?.city ? ' em ' + portal()!.broker.city : '' }}.
+              <p class="text-sm sm:text-base text-white/80 max-w-xl">
+                Casas, apartamentos, terrenos e imóveis comerciais com atendimento direto de {{ portal()?.broker?.name }}.
               </p>
             </div>
 
-            <!-- Purpose Quick Pills -->
-            <div class="inline-flex items-center gap-2 animate-fade-up delay-100">
-              <button
-                type="button"
-                (click)="setPurpose('')"
-                class="px-5 py-2 rounded-md text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer shadow-sm"
-                [style.background-color]="purpose === '' ? accentColor() : '#FFFFFF'"
-                [class]="purpose === '' ? 'text-white' : 'text-[#1B2430] hover:bg-slate-100'"
-              >
-                Todos
-              </button>
-              <button
-                type="button"
-                (click)="setPurpose('SALE')"
-                class="px-5 py-2 rounded-md text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer shadow-sm"
-                [style.background-color]="purpose === 'SALE' ? accentColor() : '#FFFFFF'"
-                [class]="purpose === 'SALE' ? 'text-white' : 'text-[#1B2430] hover:bg-slate-100'"
-              >
-                Comprar
-              </button>
-              <button
-                type="button"
-                (click)="setPurpose('RENT')"
-                class="px-5 py-2 rounded-md text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer shadow-sm"
-                [style.background-color]="purpose === 'RENT' ? accentColor() : '#FFFFFF'"
-                [class]="purpose === 'RENT' ? 'text-white' : 'text-[#1B2430] hover:bg-slate-100'"
-              >
-                Alugar
-              </button>
-            </div>
-
-            <!-- Floating White Search Bar -->
-            <form (ngSubmit)="loadPortal()" class="bg-white rounded-xl shadow-2xl p-3 sm:p-4 text-left animate-fade-up delay-200">
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
-                <div class="lg:col-span-3">
-                  <app-select [(ngModel)]="type" name="type" [options]="typeOptions" placeholder="Tipo do imóvel" />
-                </div>
-                <div class="lg:col-span-3">
-                  <input type="text" [(ngModel)]="neighborhoodFilter" name="neighborhoodFilter" placeholder="Bairro..." class="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-800" />
-                </div>
-                <div class="lg:col-span-3">
-                  <input type="text" [(ngModel)]="search" name="search" placeholder="Código, título ou cidade..." class="w-full h-11 px-3 rounded-lg border border-slate-300 text-sm text-slate-800" />
-                </div>
-                <div class="lg:col-span-3 flex gap-2">
-                  <input type="number" [(ngModel)]="maxPrice" name="maxPrice" placeholder="Valor máx." class="w-1/2 h-11 px-2.5 rounded-lg border border-slate-300 text-sm text-slate-800" />
-                  <button
-                    type="submit"
-                    class="w-1/2 h-11 rounded-lg text-white text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
-                    [style.background-color]="accentColor()"
-                  >
-                    Buscar
-                  </button>
-                </div>
+            <!-- Unified Tabbed Search Bar (Real Estate Portal Style) -->
+            <div class="max-w-5xl">
+              <div class="inline-flex bg-[#1B2230]/75 backdrop-blur-sm rounded-t-xl p-1 gap-1 border border-b-0 border-white/15">
+                <button
+                  type="button"
+                  (click)="setPurpose('')"
+                  class="px-5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  [class]="purpose === '' ? 'bg-white text-[#1B2230] shadow-xs' : 'text-white/85 hover:text-white'"
+                >
+                  Todos
+                </button>
+                <button
+                  type="button"
+                  (click)="setPurpose('SALE')"
+                  class="px-5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  [class]="purpose === 'SALE' ? 'bg-white text-[#1B2230] shadow-xs' : 'text-white/85 hover:text-white'"
+                >
+                  Comprar
+                </button>
+                <button
+                  type="button"
+                  (click)="setPurpose('RENT')"
+                  class="px-5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  [class]="purpose === 'RENT' ? 'bg-white text-[#1B2230] shadow-xs' : 'text-white/85 hover:text-white'"
+                >
+                  Alugar
+                </button>
               </div>
-            </form>
+
+              <form
+                (ngSubmit)="loadPortal()"
+                class="bg-white rounded-b-xl rounded-tr-xl shadow-2xl p-3 sm:p-4 text-left border border-slate-200/80"
+              >
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+                  <div class="lg:col-span-3">
+                    <app-select [(ngModel)]="type" name="type" [options]="typeOptions" placeholder="Tipo do imóvel" />
+                  </div>
+                  <div class="lg:col-span-3">
+                    <input
+                      type="text"
+                      [(ngModel)]="neighborhoodFilter"
+                      name="neighborhoodFilter"
+                      placeholder="Bairro..."
+                      class="w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#1B2230] focus:outline-none text-sm text-slate-800 transition-colors"
+                    />
+                  </div>
+                  <div class="lg:col-span-3">
+                    <input
+                      type="text"
+                      [(ngModel)]="search"
+                      name="search"
+                      placeholder="Código, título ou cidade..."
+                      class="w-full h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#1B2230] focus:outline-none text-sm text-slate-800 transition-colors"
+                    />
+                  </div>
+                  <div class="lg:col-span-3 flex gap-2">
+                    <input
+                      type="number"
+                      [(ngModel)]="maxPrice"
+                      name="maxPrice"
+                      placeholder="Valor máx."
+                      class="w-1/2 h-11 px-3 rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#1B2230] focus:outline-none text-sm text-slate-800 transition-colors"
+                    />
+                    <button
+                      type="submit"
+                      class="w-1/2 h-11 rounded-lg text-white text-xs font-semibold uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
+                      [style.background-color]="accentColor()"
+                    >
+                      Buscar
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
           </div>
         </section>
 
-        <!-- Category Cards (Clean architectural photo cards with crisp SVG icons) -->
-        <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-12 pb-4">
-          <div class="text-center max-w-xl mx-auto mb-8 animate-fade-up">
-            <h2 class="text-2xl sm:text-3xl font-light text-[#1B2430]">O imóvel certo para cada momento</h2>
-            <div class="flex flex-col items-center gap-1 my-2.5">
-              <span class="w-14 h-[2px]" [style.background-color]="accentColor()"></span>
+        <!-- Category Cards (Clean Architectural Gallery) -->
+        <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-12 pb-2">
+          <div class="flex items-end justify-between gap-4 mb-6">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Categorias</p>
+              <h2 class="text-xl sm:text-2xl font-bold text-[#1B2230] mt-0.5">Explorar por tipo de imóvel</h2>
             </div>
-            <p class="text-xs sm:text-sm text-slate-500">Explore nossas categorias e filtre com um clique.</p>
+            <button
+              type="button"
+              (click)="openFullCatalog()"
+              class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1B2230] transition-colors cursor-pointer"
+            >
+              <span>Ver catálogo completo</span>
+              <lucide-icon [img]="ArrowUpRightIcon" [size]="14"></lucide-icon>
+            </button>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            @for (cat of categoryCards; track cat.type; let i = $index) {
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            @for (cat of categoryCards; track cat.type) {
               <button
                 type="button"
                 (click)="filterByCategory(cat.type)"
-                class="group relative h-56 sm:h-64 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-left cursor-pointer border-2 animate-fade-up"
-                [style.animation-delay]="(i * 70) + 'ms'"
+                class="group relative aspect-[4/3] rounded-xl overflow-hidden text-left cursor-pointer border-2 transition-all duration-300 bg-slate-900"
                 [style.border-color]="type === cat.type ? accentColor() : 'transparent'"
               >
                 <img
                   [src]="categoryImage(cat)"
                   [alt]="cat.label"
-                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10 group-hover:from-black/90 transition-colors"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
 
-                <!-- Top-right count pill -->
-                <span
-                  class="absolute top-3.5 right-3.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-sm"
-                  [style.background-color]="type === cat.type ? accentColor() : 'rgba(255,255,255,0.92)'"
-                  [class]="type === cat.type ? 'text-white' : 'text-[#1B2430]'"
-                >
-                  {{ formatCategoryCount(cat.type) }}
-                </span>
-
-                <!-- Bottom content -->
-                <div class="absolute inset-x-0 bottom-0 p-5 text-white space-y-1">
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="w-7 h-7 rounded-md flex items-center justify-center text-white shrink-0"
-                      [style.background-color]="accentColor()"
-                    >
-                      @if (cat.type === 'HOUSE') {
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20h14V9.5"/></svg>
-                      } @else if (cat.type === 'APARTMENT') {
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1"/></svg>
-                      } @else if (cat.type === 'LAND') {
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 20l6-6 4 4 8-10"/></svg>
-                      } @else {
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-                      }
-                    </span>
+                <div class="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white flex items-end justify-between gap-2">
+                  <div>
                     <h3 class="font-semibold text-base sm:text-lg leading-tight">{{ cat.label }}</h3>
+                    <p class="text-xs text-white/75 mt-0.5">{{ formatCategoryCount(cat.type) }}</p>
                   </div>
-                  <p class="text-xs text-white/80 line-clamp-2 leading-relaxed">{{ cat.subtitle }}</p>
+                  <span class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-xs flex items-center justify-center text-white group-hover:bg-white group-hover:text-[#1B2230] transition-colors shrink-0">
+                    <lucide-icon [img]="ArrowUpRightIcon" [size]="15"></lucide-icon>
+                  </span>
                 </div>
               </button>
             }
