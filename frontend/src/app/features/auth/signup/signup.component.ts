@@ -6,7 +6,7 @@ import { ArrowLeft, Check, LucideAngularModule, ShieldCheck } from 'lucide-angul
 import { BrokerPlan, ProblemDetail } from '../../../core/models/auth.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { UiFeedbackService } from '../../../core/services/ui-feedback.service';
-import { formatPhoneBR } from '../../../core/utils/phone-mask.util';
+import { formatCpfCnpj, formatPhoneBR } from '../../../core/utils/phone-mask.util';
 import { AppSelectComponent, SelectOption } from '../../../shared/components/app-select/app-select.component';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
 
@@ -119,7 +119,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
               <div class="grid sm:grid-cols-2 gap-4">
                 <div class="space-y-1">
                   <label class="text-xs font-semibold uppercase text-slate-600">CPF ou CNPJ *</label>
-                  <input formControlName="cpfCnpj" placeholder="000.000.000-00" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
+                  <input formControlName="cpfCnpj" (input)="onCpfCnpjInput($event)" maxlength="18" placeholder="000.000.000-00" class="w-full h-11 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]" />
                 </div>
                 <div class="space-y-1">
                   <label class="text-xs font-semibold uppercase text-slate-600">Crie sua senha * (mín. 8)</label>
@@ -242,6 +242,13 @@ export class SignupComponent implements OnInit {
     const formatted = formatPhoneBR(input.value);
     input.value = formatted;
     this.form.controls.phone.setValue(formatted, { emitEvent: false });
+  }
+
+  onCpfCnpjInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatCpfCnpj(input.value);
+    input.value = formatted;
+    this.form.controls.cpfCnpj.setValue(formatted, { emitEvent: false });
   }
 
   submit(): void {

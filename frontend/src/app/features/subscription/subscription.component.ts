@@ -7,6 +7,7 @@ import { BrokerPlan, ProblemDetail } from '../../core/models/auth.models';
 import { AuthService } from '../../core/services/auth.service';
 import { SubscriptionInfo, SubscriptionService } from '../../core/services/subscription.service';
 import { UiFeedbackService } from '../../core/services/ui-feedback.service';
+import { formatCpfCnpj } from '../../core/utils/phone-mask.util';
 import { AppSelectComponent, SelectOption } from '../../shared/components/app-select/app-select.component';
 
 @Component({
@@ -140,6 +141,8 @@ import { AppSelectComponent, SelectOption } from '../../shared/components/app-se
               <input
                 type="text"
                 [(ngModel)]="cpfCnpj"
+                (input)="onCpfCnpjInput($event)"
+                maxlength="18"
                 placeholder="000.000.000-00"
                 class="w-full h-10 px-3 rounded-sm border border-slate-300 text-sm focus:outline-none focus:border-[#CFA041]"
               />
@@ -225,11 +228,18 @@ export class SubscriptionComponent implements OnInit {
       next: (res) => {
         this.info.set(res);
         this.selectedPlan = res.plan;
-        this.cpfCnpj = res.cpfCnpj || '';
+        this.cpfCnpj = res.cpfCnpj ? formatCpfCnpj(res.cpfCnpj) : '';
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  onCpfCnpjInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const formatted = formatCpfCnpj(input.value);
+    input.value = formatted;
+    this.cpfCnpj = formatted;
   }
 
   startCheckout(): void {
