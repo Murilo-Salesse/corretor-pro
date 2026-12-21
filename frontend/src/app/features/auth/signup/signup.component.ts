@@ -18,7 +18,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     <div class="min-h-screen bg-[#F6F7F9] flex flex-col">
       <!-- Top Bar -->
       <header class="bg-[#1B2430] py-4 px-4 sm:px-6">
-        <div class="max-w-5xl mx-auto flex items-center justify-between">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
           <a routerLink="/login" class="hover:opacity-90 transition-opacity">
             <app-brand-logo theme="dark" size="sm" />
           </a>
@@ -29,10 +29,10 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
         </div>
       </header>
 
-      <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10">
+      <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-12">
         <div class="grid lg:grid-cols-12 gap-8 items-start">
           <!-- Left: Plan Summary -->
-          <div class="lg:col-span-5 bg-[#1B2430] text-white rounded-sm p-6 sm:p-8 border-t-4 border-[#CFA041] shadow-lg space-y-6">
+          <div class="lg:col-span-5 bg-[#1B2430] text-white rounded-sm p-7 sm:p-9 border-t-4 border-[#CFA041] shadow-lg space-y-6">
             <div class="space-y-2">
               <span class="inline-block px-2.5 py-0.5 rounded-sm bg-[#CFA041]/20 text-[#CFA041] text-[11px] font-bold uppercase tracking-widest">
                 5 dias grátis para testar
@@ -85,7 +85,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
           </div>
 
           <!-- Right: 5-Field Registration Form -->
-          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-sm p-6 sm:p-8 shadow-xs space-y-6">
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-sm p-7 sm:p-10 shadow-xs space-y-6">
             <div>
               <h2 class="text-xl font-semibold text-[#1B2430]">Criar minha conta</h2>
               <p class="text-xs text-slate-500 mt-1">

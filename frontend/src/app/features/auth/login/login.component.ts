@@ -378,7 +378,7 @@ interface PricingTier {
 
       <!-- Pricing Section (Planos) -->
       <section id="planos" class="py-20 bg-[#F6F7F9] border-t border-slate-200/70">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-8">
           <div class="text-center max-w-2xl mx-auto mb-10 reveal">
             <span class="text-xs font-semibold uppercase tracking-[0.2em] text-[#CFA041]">Planos Transparentes</span>
             <h2 class="text-3xl sm:text-4xl font-light text-[#1B2430] mt-2">Escolha o plano ideal para sua carteira</h2>
