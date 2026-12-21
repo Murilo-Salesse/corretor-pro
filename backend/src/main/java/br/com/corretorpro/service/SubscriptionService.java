@@ -1,11 +1,13 @@
 package br.com.corretorpro.service;
 
 import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.WebhookEvent;
 import br.com.corretorpro.entity.enums.BrokerPlan;
 import br.com.corretorpro.entity.enums.SubscriptionStatus;
 import br.com.corretorpro.exception.BadRequestException;
 import br.com.corretorpro.exception.ResourceNotFoundException;
 import br.com.corretorpro.repository.BrokerRepository;
+import br.com.corretorpro.repository.WebhookEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +26,7 @@ import java.util.UUID;
 public class SubscriptionService {
 
     private final BrokerRepository brokerRepository;
+    private final WebhookEventRepository webhookEventRepository;
     private final AsaasClient asaasClient;
 
     @Value("${app.asaas.trial-days:5}")
@@ -105,7 +108,16 @@ public class SubscriptionService {
     }
 
     @Transactional
-    public void handleWebhook(String event, String subscriptionId, String customerId, LocalDate dueDate, String invoiceUrl) {
+    public void handleWebhook(String eventId, String event, String subscriptionId, String customerId, LocalDate dueDate, String invoiceUrl) {
+        // Idempotency guard: ignore already-processed Asaas webhook events
+        if (StringUtils.hasText(eventId)) {
+            if (webhookEventRepository.existsById(eventId)) {
+                log.info("Duplicate Asaas webhook event {} ({}) ignored (idempotent)", eventId, event);
+                return;
+            }
+            webhookEventRepository.save(new WebhookEvent(eventId, event));
+        }
+
         Broker broker = null;
         if (StringUtils.hasText(subscriptionId)) {
             broker = brokerRepository.findByAsaasSubscriptionId(subscriptionId).orElse(null);

@@ -36,11 +36,13 @@ public class AsaasWebhookController {
             @RequestHeader(value = "asaas-access-token", required = false) String token,
             @RequestBody JsonNode payload
     ) {
-        if (StringUtils.hasText(expectedWebhookToken) && !expectedWebhookToken.equals(token)) {
-            log.warn("Rejected Asaas webhook with invalid access token");
+        // Fail-closed: reject if webhook token is not configured or does not match
+        if (!StringUtils.hasText(expectedWebhookToken) || !expectedWebhookToken.equals(token)) {
+            log.warn("Rejected Asaas webhook: missing or invalid access token");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
+        String eventId = payload.path("id").asText(null);
         String event = payload.path("event").asText("");
         JsonNode payment = payload.path("payment");
         JsonNode subscription = payload.path("subscription");
@@ -57,7 +59,7 @@ public class AsaasWebhookController {
             }
         }
 
-        subscriptionService.handleWebhook(event, subscriptionId, customerId, dueDate, invoiceUrl);
+        subscriptionService.handleWebhook(eventId, event, subscriptionId, customerId, dueDate, invoiceUrl);
         return ResponseEntity.ok().build();
     }
 }
