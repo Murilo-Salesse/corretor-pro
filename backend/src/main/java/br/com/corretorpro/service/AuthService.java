@@ -1,12 +1,15 @@
 package br.com.corretorpro.service;
 
 import br.com.corretorpro.dto.request.ChangePasswordRequest;
+import br.com.corretorpro.dto.request.ForgotPasswordRequest;
 import br.com.corretorpro.dto.request.LoginRequest;
 import br.com.corretorpro.dto.request.RegisterRequest;
+import br.com.corretorpro.dto.request.ResetPasswordRequest;
 import br.com.corretorpro.dto.request.UpdateProfileRequest;
 import br.com.corretorpro.dto.response.AuthResponse;
 import br.com.corretorpro.dto.response.BrokerResponse;
 import br.com.corretorpro.entity.Broker;
+import br.com.corretorpro.entity.PasswordResetToken;
 import br.com.corretorpro.entity.enums.BrokerRole;
 import br.com.corretorpro.entity.enums.SubscriptionStatus;
 import br.com.corretorpro.exception.BadRequestException;
@@ -14,6 +17,7 @@ import br.com.corretorpro.exception.ConflictException;
 import br.com.corretorpro.exception.InvalidCredentialsException;
 import br.com.corretorpro.exception.ResourceNotFoundException;
 import br.com.corretorpro.repository.BrokerRepository;
+import br.com.corretorpro.repository.PasswordResetTokenRepository;
 import br.com.corretorpro.security.TokenService;
 import br.com.corretorpro.security.TokenService.IssuedToken;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +26,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -29,11 +41,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Duration RESET_TOKEN_TTL = Duration.ofMinutes(30);
+
     private final BrokerRepository brokerRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final AsaasClient asaasClient;
     private final SubscriptionService subscriptionService;
+    private final NotificationService notificationService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -114,6 +131,67 @@ public class AuthService {
         broker.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         broker.setMustChangePassword(false);
         brokerRepository.save(broker);
+    }
+
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        String email = BrokerService.normalizeEmail(request.email());
+        Broker broker = brokerRepository.findByEmail(email)
+                .filter(Broker::isActive)
+                .orElse(null);
+
+        // Always return silently to prevent e-mail enumeration
+        if (broker == null) {
+            return;
+        }
+
+        passwordResetTokenRepository.deleteByBrokerId(broker.getId());
+        passwordResetTokenRepository.flush();
+
+        byte[] randomBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(randomBytes);
+        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+
+        PasswordResetToken resetToken = new PasswordResetToken();
+        resetToken.setBroker(broker);
+        resetToken.setTokenHash(sha256Hex(rawToken));
+        resetToken.setExpiresAt(Instant.now().plus(RESET_TOKEN_TTL));
+        passwordResetTokenRepository.save(resetToken);
+
+        notificationService.sendPasswordResetEmail(broker, rawToken);
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        String tokenHash = sha256Hex(request.token().trim());
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new BadRequestException("Link de redefinição inválido ou expirado. Solicite um novo."));
+
+        if (resetToken.getUsedAt() != null || resetToken.getExpiresAt().isBefore(Instant.now())) {
+            throw new BadRequestException("Link de redefinição inválido ou expirado. Solicite um novo.");
+        }
+
+        Broker broker = resetToken.getBroker();
+        if (!broker.isActive()) {
+            throw new BadRequestException("Conta inativa. Entre em contato com o suporte.");
+        }
+
+        broker.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        broker.setMustChangePassword(false);
+        resetToken.setUsedAt(Instant.now());
+
+        brokerRepository.save(broker);
+        passwordResetTokenRepository.save(resetToken);
+    }
+
+    private static String sha256Hex(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
     }
 
     @Transactional

@@ -1,8 +1,10 @@
 package br.com.corretorpro.controller;
 
 import br.com.corretorpro.dto.request.ChangePasswordRequest;
+import br.com.corretorpro.dto.request.ForgotPasswordRequest;
 import br.com.corretorpro.dto.request.LoginRequest;
 import br.com.corretorpro.dto.request.RegisterRequest;
+import br.com.corretorpro.dto.request.ResetPasswordRequest;
 import br.com.corretorpro.dto.request.UpdateProfileRequest;
 import br.com.corretorpro.dto.response.AuthResponse;
 import br.com.corretorpro.dto.response.BrokerResponse;
@@ -36,6 +38,18 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
     }
 
     /** Returns the logged-in broker (requires a valid token). */
